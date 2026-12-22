@@ -1,3 +1,5 @@
+import { sandbox } from "./isolated.ts";
+import { Answer } from "./answer.ts";
 import { adapters, type Agent, type Command } from "./adapters.ts";
 export { agents, type Agent } from "./adapters.ts";
 import { once } from "node:events";
@@ -25,10 +27,13 @@ export async function run(
   text: string,
   fixtures: Record<string, string> = {},
   command: Command | undefined = adapters().get(agent),
+  isolated = false,
 ) {
   if (!command) throw Error("Unknown ACP adapter");
   const cwd = await mkdtemp(resolve(tmpdir(), "skill-case-"));
+  let box: ReturnType<typeof sandbox> | undefined;
   try {
+    box = isolated ? sandbox(agent, cwd) : undefined;
     for (const [file, body] of Object.entries(fixtures)) {
       const path = resolve(cwd, file);
       if (!path.startsWith(cwd + "/")) throw Error("Invalid fixture");
@@ -40,15 +45,17 @@ export async function run(
     throw e;
   }
   const start = Date.now();
-  const [exe, ...args] = command;
+
+  const [exe, ...args] = box ? [box.exe, ...box.args, box.entry] : command;
   const child = spawn(exe, args, {
     cwd,
+    env: box?.env,
     detached: true,
     stdio: ["pipe", "pipe", "ignore"],
   });
   const events = new Map<string, Event>();
-  let answer = "",
-    model = "",
+  const answer = new Answer();
+  let model = "",
     version = "",
     denied = 0,
     step = "initialize";
@@ -71,8 +78,16 @@ export async function run(
           u.sessionUpdate === "agent_message_chunk" &&
           u.content.type === "text"
         )
-          answer += u.content.text;
-        if (u.sessionUpdate === "tool_call" && answer) answer += "\n";
+          answer.push(
+            u.content.text,
+            typeof u._meta?.phase === "string" ? u._meta.phase : undefined,
+            u.messageId ?? undefined,
+          );
+        if (
+          u.sessionUpdate === "tool_call" ||
+          (u.sessionUpdate === "tool_call_update" && !events.has(u.toolCallId))
+        )
+          answer.tool();
         if (
           u.sessionUpdate === "tool_call" ||
           u.sessionUpdate === "tool_call_update"
@@ -101,7 +116,10 @@ export async function run(
       });
       version = init.agentInfo?.version ?? "";
       step = "session";
-      const session = await c.request("session/new", { cwd, mcpServers: [] });
+      const session = await c.request("session/new", {
+        cwd: box ? "/work" : cwd,
+        mcpServers: [],
+      });
       model = String(
         session.configOptions?.find((o) => o.category === "model")
           ?.currentValue ?? "",
@@ -111,11 +129,23 @@ export async function run(
         sessionId: session.sessionId,
         prompt: [{ type: "text", text }],
       });
+      if (agent === "claude") {
+        const quota = result._meta?.quota as
+          { model_usage?: { model: string }[] } | undefined;
+        const ids = quota?.model_usage;
+        if (
+          ids?.length &&
+          ids.every((i) => typeof i.model === "string" && i.model.trim())
+        )
+          model = [...new Set(ids.map((i) => i.model))].sort().join("+");
+        else if (model === "default") model = "";
+      }
       return {
         agent,
+        implementation: init.agentInfo?.name,
         model,
         version,
-        answer,
+        answer: answer.finish() ?? "",
         denied,
         events: [...events.values()],
         ms: Date.now() - start,

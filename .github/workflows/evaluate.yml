@@ -45,6 +45,6 @@ jobs:
           scope: ${{ inputs.scope || 'all' }}
           base: ${{ inputs.base || 'HEAD~1' }}
           baseline: ${{ inputs.baseline }}
-          case: prose/2
+          case: prose/1
           dry-run: ${{ !(github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.live) }}
           anthropic-api-key: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.live && secrets.ANTHROPIC_API_KEY || '' }}

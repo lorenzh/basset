@@ -146,13 +146,13 @@ const docs = [
   ],
   [
     "How do I compare two runs?",
-    "Use the first run as your baseline. The planner estimates time and tokens from matching cases. Add your own USD rates per million tokens to prices.json using prices.example.json as a template. Missing data stays unknown.",
+    "Use the first run as your baseline. Comparable trials show regressions and recoveries separately from reviewer opinions. The planner estimates time and tokens from matching cases. Add your own USD rates per million tokens to prices.json using prices.example.json as a template. Missing data stays unknown.",
     benchmark +
       " --case prose/2 --agents claude,codex --review --baseline results/first/run.json --prices prices.json --dry-run",
   ],
   [
     "Can I test automatic activation?",
-    "The benchmark supplies the local skill text directly. For the installed Collie plugin, the smoke test records native tool calls and recognized file reads. Those signals show access. They cannot establish whether the instructions were followed.",
+    "The default profile supplies skill text directly. On Linux, the isolated profile stages files for discovery with a fresh home. It requires Bubblewrap and a trusted local login. Staging alone cannot confirm activation. For the installed Collie plugin, the smoke test records native tool calls and recognized file reads. Those signals show access. They cannot establish whether the instructions were followed.",
     base + "smoke --local claude codex",
   ],
   [

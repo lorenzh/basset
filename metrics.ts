@@ -79,6 +79,27 @@ export function compare(r: Row, previous: Row[]) {
     return;
   }
   if (
+    ![r, old].every(
+      (p) =>
+        p.inputsComplete === true &&
+        p.model?.trim() &&
+        p.model !== "default" &&
+        p.version?.trim() &&
+        p.adapter &&
+        p.profile &&
+        p.delivery &&
+        p.requested?.length &&
+        p.requested.every((id) => p.staged?.includes(id)) &&
+        (!p.judge ||
+          (p.review?.adapter &&
+            p.review.model?.trim() &&
+            p.review.model !== "default" &&
+            p.review.version?.trim())),
+    ) ||
+    old.profile !== r.profile ||
+    old.delivery !== r.delivery ||
+    old.adapter !== r.adapter ||
+    old.review?.adapter !== r.review?.adapter ||
     old.test !== r.test ||
     old.model !== r.model ||
     old.version !== r.version ||
@@ -93,7 +114,18 @@ export function compare(r: Row, previous: Row[]) {
     r.note = "Incompatible or incomplete";
     return;
   }
+  const decisive = (p: Row) =>
+    (p.status === "passed" && p.check?.verdict === "pass") ||
+    (p.status === "failed" && p.check?.verdict === "fail");
   r.delta = {
+    checks:
+      decisive(old) && decisive(r)
+        ? old.status === r.status
+          ? "unchanged"
+          : r.status === "failed"
+            ? "regression"
+            : "recovery"
+        : undefined,
     ms: r.ms! - old.ms!,
     tokens:
       r.usage?.totalTokens != null && old.usage?.totalTokens != null

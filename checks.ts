@@ -20,11 +20,18 @@ export function readChecks(input: unknown): Check | undefined {
   return input;
 }
 export function checkAnswer(text: string, checks?: Check) {
+  return evaluate(text, checks)?.verdict;
+}
+export function evaluate(text: string, checks?: Check) {
   if (!checks) return;
-  if (
-    checks.contains?.some((s) => !text.includes(s)) ||
-    checks.excludes?.some((s) => text.includes(s))
-  )
-    return "fail";
-  return "pass";
+  const failed: string[] = [];
+  for (const kind of ["contains", "excludes"] as const)
+    checks[kind]?.forEach((term, i) => {
+      if (text.includes(term) !== (kind === "contains"))
+        failed.push(kind + "[" + i + "]");
+    });
+  return {
+    verdict: failed.length ? ("fail" as const) : ("pass" as const),
+    failed,
+  };
 }
