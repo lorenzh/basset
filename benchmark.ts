@@ -1,11 +1,12 @@
-import { checkAnswer } from "./checks.ts";
+import { evaluate } from "./checks.ts";
 import { outcome, exitCode, type Status } from "./outcome.ts";
 import { parseArgs } from "node:util";
 import { resolve } from "node:path";
 import { mkdirSync, writeFileSync } from "node:fs";
-import { adapters, validAgent, reviewer } from "./adapters.ts";
+import { agents, adapters, validAgent, reviewer } from "./adapters.ts";
 import { run, type Agent } from "./agent.ts";
-import { plan, json, type Row } from "./plan.ts";
+import { preflight } from "./isolated.ts";
+import { hash, plan, json, type Row } from "./plan.ts";
 import { compare, cost, estimate } from "./metrics.ts";
 import { html } from "./summary.ts";
 function history(path?: string): Row[] {
@@ -54,11 +55,19 @@ export async function benchmark(args: string[]) {
       "dry-run": bool,
       review: bool,
       local: bool,
+      profile: str,
+      "use-login": bool,
       out: str,
       "max-runs": str,
       "max-cost": str,
     },
   });
+  const profile = v.profile ?? "local";
+  if (profile !== "local" && profile !== "isolated")
+    throw Error("Unknown profile");
+  const isolated = profile === "isolated";
+  if (v["use-login"] && !isolated)
+    throw Error("--use-login requires isolated profile");
   const selected = [...new Set((v.agents ?? "claude").split(","))] as Agent[];
   const commands = adapters(v.adapters ? json(v.adapters) : undefined);
   if (selected.some((a) => !commands.has(a))) throw Error("Unknown agent");
@@ -89,6 +98,9 @@ export async function benchmark(args: string[]) {
     rates,
   );
   const rows: Row[] = jobs.map(({ task, agent, n }) => ({
+    profile,
+    delivery: isolated ? "discovery" : "injected",
+    requested: task.requested,
     key: task.key,
     revision: task.revision,
     test: task.test,
@@ -138,34 +150,80 @@ export async function benchmark(args: string[]) {
       budget.usd > Number(v["max-cost"]))
   )
     throw Error("Cost unknown or over budget");
+  if (isolated) {
+    if (!v["use-login"]) throw Error("Isolated profile requires --use-login");
+    for (const name of new Set(
+      rows.flatMap((r) => (r.judge ? [r.agent, r.judge] : [r.agent])),
+    ))
+      preflight(name);
+  }
+  const identity = (
+    name: string,
+    s: { implementation?: string; version: string },
+  ) =>
+    s.implementation && s.version
+      ? hash([
+          s.implementation,
+          s.version,
+          Object.hasOwn(agents, name) ? name : commands.get(name),
+        ])
+      : undefined;
   save();
   for (const [i, job] of jobs.entries()) {
     const row = rows[i];
     let completed = false;
-    let check: ReturnType<typeof checkAnswer>;
+    let check: "pass" | "fail" | "unknown" | undefined;
     let review: "pass" | "fail" | "unknown" | undefined;
     try {
       const t = job.task;
+      const files = { ...t.files };
+      if (isolated) {
+        const prefix =
+          job.agent === "claude" ? ".claude/skills/" : ".agents/skills/";
+        for (const [path, body] of Object.entries(t.bundle))
+          files[prefix + path] = body;
+      }
       const sample = await run(
         job.agent,
-        [
-          "Apply this local skill to the task. Use only the temporary workspace. Never publish or contact others.",
-          t.body,
-          "User request",
-          t.question,
-        ].join("\n\n"),
-        t.files,
+        isolated
+          ? "Use only the temporary workspace. Never publish or contact others.\n\n" +
+              t.question
+          : [
+              "Apply this local skill to the task. Use only the temporary workspace. Never publish or contact others.",
+              t.body,
+              "User request",
+              t.question,
+            ].join("\n\n"),
+        files,
         commands.get(job.agent),
+        isolated,
       );
       Object.assign(row, {
+        activation: "unknown",
+        inputsComplete: isolated
+          ? t.requested.every((id) => Object.hasOwn(t.bundle, id + "/SKILL.md"))
+          : t.requested.length === 1 && Object.keys(t.bundle).length === 1,
+        adapter: identity(job.agent, sample),
+        staged: isolated
+          ? t.requested.filter((id) =>
+              Object.hasOwn(t.bundle, id + "/SKILL.md"),
+            )
+          : [t.skill],
         ms: sample.ms,
         usage: sample.usage,
         version: sample.version,
         model: sample.model,
       });
-      if (sample.stop !== "end_turn" || !sample.answer.trim())
-        throw Error("no answer");
-      check = checkAnswer(sample.answer, t.checks);
+      if (sample.stop !== "end_turn") throw Error("interrupted");
+      if (!sample.answer.trim()) {
+        completed = true;
+        check = "unknown";
+        row.check = { verdict: check, failed: [] };
+        review = "unknown";
+        continue;
+      }
+      row.check = evaluate(sample.answer, t.checks);
+      check = row.check?.verdict;
       const privateDir = resolve(out, "private");
       mkdirSync(privateDir, { recursive: true, mode: 0o700 });
       const store = (suffix: string, answer: string) =>
@@ -186,6 +244,7 @@ export async function benchmark(args: string[]) {
             }),
           {},
           commands.get(row.judge),
+          isolated,
         );
         store("judge", result.answer);
         if (result.events.length || result.stop !== "end_turn")
@@ -204,6 +263,7 @@ export async function benchmark(args: string[]) {
         }
         review = rating.verdict;
         row.review = {
+          adapter: identity(row.judge, result),
           model: result.model,
           version: result.version,
           ms: result.ms,

@@ -69,6 +69,12 @@ const row: Row = {
   key: "a/1",
   agent: "claude",
   n: 1,
+  inputsComplete: true,
+  profile: "local",
+  delivery: "injected",
+  adapter: "test",
+  requested: ["a"],
+  staged: ["a"],
   model: "example",
   version: "1",
   ms: 2000,
@@ -83,6 +89,21 @@ const row: Row = {
     cachedWriteTokens: 0,
   },
 };
+test("revision covers dependencies, cycles and references without unrelated edits", (t) => {
+  const { root, put } = repo(t);
+  const task = () =>
+    plan(root, "all", "", ["claude"], 1, undefined, "b/1").jobs[0].task;
+  const before = task();
+  assert.deepEqual(before.requested, ["a", "b", "c"]);
+  put("skills/d/SKILL.md", "unrelated");
+  assert.equal(task().revision, before.revision);
+  put("skills/a/SKILL.md", "updated prose");
+  const changed = task();
+  assert.notEqual(changed.revision, before.revision);
+  assert.equal(changed.test, before.test);
+  put("skills/a/references/example.md", "guide");
+  assert.notEqual(task().revision, changed.revision);
+});
 test("retry only failing agent and original trial", (t) => {
   const { root } = repo(t);
   const prev: Row[] = [
@@ -135,6 +156,12 @@ test("compare matching trials only", () => {
   compare(next, [row]);
   assert.equal(next.delta?.ms, 100);
   for (const change of [
+    { inputsComplete: false },
+    { model: "" },
+    { version: "" },
+    { adapter: "other" },
+    { staged: [] },
+    { profile: "isolated" as const },
     { model: "x" },
     { version: "2" },
     { test: "different" },
@@ -179,6 +206,41 @@ test("action entrypoint creates only portable dry-run outputs without credential
   for (const p of [page, planFile])
     assert.doesNotMatch(readFileSync(p, "utf8"), /PRIVATE|RUBRIC/);
   assert.ok(!existsSync(resolve(dirname(page), "private")));
+});
+test("isolated dry run needs no credentials or agent process", (t) => {
+  const { root } = repo(t);
+  const result = spawnSync(
+    process.execPath,
+    [
+      resolve("cli.ts"),
+      "benchmark",
+      "--profile",
+      "isolated",
+      "--repo",
+      root,
+      "--agents",
+      "claude,codex",
+      "--case",
+      "b/1",
+      "--out",
+      root,
+      "--dry-run",
+    ],
+    { env: { HOME: root }, encoding: "utf8" },
+  );
+  assert.equal(result.status, 0, result.stderr);
+  const data = json(resolve(root, "plan.json"));
+  assert.equal(data.budget.calls, 2);
+  for (const r of data.rows) {
+    assert.equal(r.profile, "isolated");
+    assert.equal(r.delivery, "discovery");
+    assert.deepEqual(r.requested, ["a", "b", "c"]);
+    assert.equal(r.staged, undefined);
+  }
+  assert.doesNotMatch(
+    JSON.stringify(data),
+    /PRIVATE|RUBRIC|Load the installed/,
+  );
 });
 test("live budget checks fail before ACP starts", (t) => {
   const { root } = repo(t);

@@ -21,6 +21,8 @@ export type Case = {
   checks?: Check;
   files: Record<string, string>;
   body: string;
+  bundle: Record<string, string>;
+  requested: string[];
   revision: string;
   test: string;
 };
@@ -33,19 +35,33 @@ export type Row = {
   status: string;
   revision: string;
   test: string;
+  profile?: "local" | "isolated";
+  delivery?: "injected" | "discovery";
+  requested?: string[];
+  staged?: string[];
+  inputsComplete?: boolean;
+  activation?: "unknown";
+  adapter?: string;
   model?: string;
   version?: string;
   usage?: Usage;
   ms?: number;
   judge?: Agent;
   review?: {
+    adapter?: string;
     model: string;
     version: string;
     ms: number;
     usage?: Usage;
     pass: boolean;
   };
-  delta?: { tokens?: number; ms: number; quality?: number };
+  check?: { verdict: "pass" | "fail" | "unknown"; failed: string[] };
+  delta?: {
+    checks?: "regression" | "recovery" | "unchanged";
+    tokens?: number;
+    ms: number;
+    quality?: number;
+  };
   note?: string;
   cost?: number;
 };
@@ -116,7 +132,9 @@ export function catalog(root: string) {
           skill,
           ...input,
           body,
-          revision: hash(body),
+          bundle: {},
+          requested: [],
+          revision: "",
           test: hash(input),
         });
       }
@@ -131,6 +149,33 @@ export function catalog(root: string) {
       deps.some((d) => !suites.has(d))
     )
       throw Error("Invalid dependencies for " + name);
+  }
+  for (const [name, suite] of suites) {
+    if (!suite.cases.length) continue;
+    const closure = new Set([name]);
+    for (const id of closure)
+      for (const dep of suites.get(id)?.deps ?? []) closure.add(dep);
+    const requested = [...closure].sort();
+    const bundle: Record<string, string> = {};
+    for (const id of requested) {
+      const dep = suites.get(id);
+      if (!dep) continue;
+      const base = resolve(root, dep.dir);
+      for (const path of [
+        "SKILL.md",
+        ...globSync("references/**/*", { cwd: base }).sort(),
+      ]) {
+        const info = lstatSync(resolve(base, path));
+        if (info.isDirectory()) continue;
+        if (!info.isFile()) throw Error("Unsupported skill reference");
+        const text = local(base, path);
+        if (text.includes("\uFFFD")) throw Error("Expected UTF-8 skill text");
+        bundle[id + "/" + path] = text;
+      }
+    }
+    const revision = hash({ requested, bundle });
+    for (const c of suite.cases)
+      Object.assign(c, { requested, bundle, revision });
   }
   return suites;
 }

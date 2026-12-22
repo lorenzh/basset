@@ -25,7 +25,7 @@ node dist/cli.js eval --repo ../collie --case prose/2 \
 
 Each agent answers once. A fresh session in the other client reviews the answer against the hidden rubric. This sends the task and selected skill to the configured providers. To run just Claude, use `--agents claude` and omit `--review`.
 
-**Use trusted inputs only.** A temporary directory separates working files. The agents inherit local permissions, environment and installed plugins. There is no security sandbox. Never give credentials to code or skills from an untrusted pull request. Put only synthetic data in fixtures.
+**Use trusted inputs only.** By default, the local profile uses a temporary working directory and inherits local permissions, environment and installed plugins. Never give credentials to code or skills from an untrusted pull request. Put only synthetic data in fixtures.
 
 ## Bring your own ACP agent
 
@@ -72,7 +72,42 @@ Place a skill in `skills/<category>/<name>/SKILL.md` and its cases in `evals/<ca
 }
 ```
 
-Checks match literal, case-sensitive text in the answer. They do not prove that a file changed. Optional text fixtures are relative to the case directory. A leading `fixtures/` is removed when staging files. The runner explicitly supplies SKILL.md. Supporting scripts and references are not staged yet. To observe automatic loading in the installed Collie plugin, use the separate `node dist/cli.js smoke --local claude codex` probe. A read or tool call alone cannot establish compliance.
+Checks match literal, case-sensitive text in the answer. They do not prove that a file changed. Optional text fixtures are relative to the case directory. A leading `fixtures/` is removed when staging files. The local profile injects the primary SKILL.md. The isolated profile stages files for discovery. To observe automatic loading in the installed Collie plugin, use the separate `node dist/cli.js smoke --local claude codex` probe. A read or tool call alone cannot establish compliance.
+
+## Isolated discovery
+
+```sh
+node dist/cli.js benchmark --repo ../collie --agents claude,codex --case prose/1 \
+  --profile isolated --dry-run --out results/plan
+node dist/cli.js benchmark --repo ../collie --agents claude,codex --case prose/1 \
+  --profile isolated --local --use-login --max-runs 2 --out results/discovery
+```
+
+Planning needs no login. Live isolation requires Linux, Bubblewrap at `/usr/bin/bwrap`, a standard npm layout and the built-in adapters. Basset checks all selected adapters and reviewers before the first prompt. Unsupported isolation fails without falling back to local execution.
+
+Each call gets a fresh home, a restricted environment and a writable workspace. The adapter can read the host system tools, Node runtime, installed dependencies and its own read-only login file (`~/.claude/.credentials.json` or `~/.codex/auth.json`). Network access remains available. Trust the host, adapter, dependencies, skills and fixtures. This setup separates skill inventories and cannot protect a credential from malicious code inside the session.
+
+Basset stages SKILL.md and UTF-8 files under references/ for the selected skill and its dependency closure under .claude/skills or .agents/skills. Review sessions start empty. The prompt contains the request without the instructions. Requested and staged names describe availability. Activation remains unknown. Scripts and assets are outside this profile.
+
+## Answer evidence
+
+Explicit `final_answer` phases take priority. Otherwise Basset uses a single untagged message after the last tool call, joining its fragments. Missing or ambiguous answers yield unknown. An interrupted session is incomplete. When a client sends progress and an answer as one unmarked stream without boundaries, ACP cannot distinguish them. Checks, private storage and advisory review use the same extracted answer.
+
+The public report lists failed check IDs such as `contains[0]`. For comparable trials `delta.checks` shows regression, recovery or unchanged. Reviewer deltas remain separate. Basset fingerprints the requested files and dependencies, adapter identity and custom launch configuration. A missing runtime identity, unstaged inputs, older records without provenance or a profile change leave a comparison gap. Claude may report several models contributing to one turn. Basset records the sorted model set and leaves pricing open without a matching rate.
+
+## Reversible Collie test
+
+After building, run these from the Basset checkout with a sibling Collie clone containing commit `647d4de`. The first command only plans. The second uses twelve model calls. The separate inventory probe makes four calls. Neither live script runs on pull requests.
+
+```sh
+node acceptance.mjs --repetitions 2 --max-runs 12
+node acceptance.mjs --repetitions 2 --max-runs 12 --live
+node probe.mjs --live
+```
+
+The acceptance script reads three pinned Git blobs into a temporary directory, calibrates the checker, then plans the original, a changed flag instruction and the byte-identical restoration. It checks literal preservation of the flag, version and platform names. A surviving mutation means the answer still satisfied those checks. Mixed or missing effects remain inconclusive. This test cannot establish code quality or prove skill activation.
+
+Share only the top-level `acceptance.json` and `index.html` in the printed results directory. Nested private files contain answers. The separate probe puts a random decoy in temporary host config directories and checks empty and workspace-only responses. An empty reply alone cannot prove absence. Synthetic ACP tests exercise transport only.
 
 ## Planning and baselines
 

@@ -107,7 +107,7 @@ async function main() {
   basset eval | benchmark [--repo PATH] [--agents NAME,NAME] [--adapters FILE] [--case skill/id]
     [--scope all|changed|affected|failed] [--base REF] [--baseline run.json]
     [--review] [--history run.json] [--prices rates.json] [--repetitions N]
-    [--max-runs N] [--max-cost USD] [--out DIR] --dry-run | --local
+    [--profile local|isolated] [--use-login] [--max-runs N] [--max-cost USD] [--out DIR] --dry-run | --local
   basset report [run.json|plan.json]
   basset smoke --local [claude|codex] [--review]  (installed Collie plugin)`);
   if (cmd === "benchmark" || cmd === "eval")

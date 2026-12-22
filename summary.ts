@@ -30,10 +30,10 @@ export function html(d: Summary) {
     .map(
       (
         r,
-      ) => `<tr><td><b>${esc(r.key)}</b> · #${num(r.n)}<br>${esc(r.agent)} ${esc(r.model ?? "")}</td>
- <td>${d.dryRun ? "Geplant" : r.status === "executed" ? "Ausgeführt" : esc(r.status)}<br><small>${r.judge ? "Review · " + esc(r.judge) + (r.review ? (r.review.pass ? " ✓" : " ✗") : "") : "Ohne Review"}</small></td>
+      ) => `<tr><td><b>${esc(r.key)}</b> · #${num(r.n)}<br>${esc(r.agent)} ${esc(r.model ?? "")}<br>${esc(r.profile)} · ${esc(r.delivery)}<br>Geplant · ${esc(r.requested?.join(", "))}<br>Bereitgestellt · ${esc(r.staged?.join(", "))}</td>
+ <td>${d.dryRun ? "Geplant" : r.status === "executed" ? "Ausgeführt" : esc(r.status)}<br>${esc(r.check?.verdict)} ${esc(r.check?.failed.join(", "))}<br><small>${r.judge ? "Review · " + esc(r.judge) + (r.review ? (r.review.pass ? " ✓" : " ✗") : "") : "Ohne Review"}</small></td>
  <td>${num(r.usage?.totalTokens)}<br>${num(r.ms)} ms</td><td>${usd(r.cost)}</td>
- <td>${esc(r.note)}${r.delta ? "<br>" + delta(r.delta.tokens) + " Tokens · " + delta(r.delta.ms) + " ms<br>Urteil " + (r.delta.quality === undefined ? "–" : r.delta.quality === 0 ? "gleich" : r.delta.quality > 0 ? "verbessert" : "verschlechtert") : ""}</td></tr>`,
+ <td>${esc(r.delta?.checks)}<br>${esc(r.note)}${r.delta ? "<br>" + delta(r.delta.tokens) + " Tokens · " + delta(r.delta.ms) + " ms<br>Urteil " + (r.delta.quality === undefined ? "–" : r.delta.quality === 0 ? "gleich" : r.delta.quality > 0 ? "verbessert" : "verschlechtert") : ""}</td></tr>`,
     )
     .join("");
   const complete = rows.every((r) => r.cost != null);
@@ -50,5 +50,5 @@ export function html(d: Summary) {
  ${s.deleted.length ? "Entfernt · " + esc(s.deleted.join(", ")) : ""}
  ${s.uncovered.length ? "Ohne Testfall · " + esc(s.uncovered.join(", ")) : ""}
  <div>${body ? "<table><thead><tr><th>Fall / Agent</th><th>Status</th><th>Testlauf</th><th>USD inkl. Review</th><th>Zur Baseline</th></tr></thead><tbody>" + body + "</tbody></table>" : "Keine passenden Fälle."}</div>
- <footer>Kosten sind Modellrechnungen mit den angegebenen Tarifen. Die Laufzeit und Tokenzahl je Zeile betreffen nur den Test. Gesamtplanung inkl. Reviews. Lokales Profil mit vorgegebenem Skilltext. Reviews sind beratend. Nur konfigurierte Prüfungen entscheiden über bestanden oder fehlgeschlagen.</footer></body></html>`;
+ <footer>Kosten sind Modellrechnungen mit den angegebenen Tarifen. Die Laufzeit und Tokenzahl je Zeile betreffen nur den Test. Gesamtplanung inkl. Reviews. Bereitgestellte Skills belegen keine Aktivierung. Reviews sind beratend. Nur konfigurierte Prüfungen entscheiden über bestanden oder fehlgeschlagen.</footer></body></html>`;
 }
