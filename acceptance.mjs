@@ -129,6 +129,22 @@ try {
         const count = (s) => selected.filter((r) => r.status === s).length;
         return {
           phase,
+          native: selected.filter(
+            (r) =>
+              r.observations?.find((o) => o.skill === "prose")?.signal ===
+              "native",
+          ).length,
+          content: selected.filter(
+            (r) =>
+              r.observations?.find((o) => o.skill === "prose")?.signal ===
+              "content",
+          ).length,
+          unobserved: selected.filter(
+            (r) =>
+              !r.observations?.some(
+                (o) => o.skill === "prose" && o.signal !== "unknown",
+              ),
+          ).length,
           passed: count("passed"),
           failed: count("failed"),
           unknown: count("unknown"),
@@ -166,7 +182,7 @@ try {
       calibration: "passed",
       clients,
       limits:
-        "Literal answer checks only. Discovery does not prove activation. Mixed or missing evidence is inconclusive. No code quality claims.",
+        "Literal answer checks only. Native records a completed skill invocation. Content means the complete staged text appeared in tool output. Neither proves compliance. Mixed or missing evidence is inconclusive. No code quality claims.",
       rows,
     };
     writeFileSync(

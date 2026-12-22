@@ -199,7 +199,12 @@ export async function benchmark(args: string[]) {
         isolated,
       );
       Object.assign(row, {
-        activation: "unknown",
+        activation:
+          sample.observations?.find((o) => o.skill === t.skill)?.signal ===
+          "native"
+            ? "native"
+            : "unknown",
+        observations: sample.observations,
         inputsComplete: isolated
           ? t.requested.every((id) => Object.hasOwn(t.bundle, id + "/SKILL.md"))
           : t.requested.length === 1 && Object.keys(t.bundle).length === 1,

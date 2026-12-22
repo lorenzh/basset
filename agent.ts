@@ -1,3 +1,4 @@
+import { collectOutput, observe } from "./activation.ts";
 import { sandbox } from "./isolated.ts";
 import { Answer } from "./answer.ts";
 import { adapters, type Agent, type Command } from "./adapters.ts";
@@ -21,6 +22,7 @@ export type Event = {
   status?: string;
   rawInput?: unknown;
   content?: unknown;
+  output?: string | null;
 };
 export async function run(
   agent: Agent,
@@ -102,6 +104,7 @@ export async function run(
             "content",
           ] as const)
             if (u[key] != null) Object.assign(e, { [key]: u[key] });
+          if (isolated && agent === "codex") collectOutput(e, u._meta);
           events.set(id, e);
         }
       });
@@ -140,14 +143,20 @@ export async function run(
           model = [...new Set(ids.map((i) => i.model))].sort().join("+");
         else if (model === "default") model = "";
       }
+      const calls = [...events.values()];
+      const observations = isolated
+        ? observe(agent, calls, fixtures, result.stopReason)
+        : undefined;
+      for (const call of calls) delete call.output;
       return {
+        observations,
         agent,
         implementation: init.agentInfo?.name,
         model,
         version,
         answer: answer.finish() ?? "",
         denied,
-        events: [...events.values()],
+        events: calls,
         ms: Date.now() - start,
         stop: result.stopReason,
         usage: (result as { usage?: Record<string, number> }).usage,

@@ -1,0 +1,99 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { observe, collectOutput } from "./activation.ts";
+import type { Event } from "./agent.ts";
+
+const body = "---\nname: prose\n---\nPrivate instructions";
+const claude = { ".claude/skills/prose/SKILL.md": body };
+const codex = { ".agents/skills/prose/SKILL.md": body };
+const native = {
+  id: "a",
+  kind: "other",
+  status: "completed",
+  title: "Load skill: prose",
+  rawInput: { skill: "prose" },
+};
+const read = {
+  id: "b",
+  kind: "execute",
+  status: "completed",
+  title: "cat .agents/skills/prose/SKILL.md",
+  output: body,
+};
+test("Claude requires a matching native skill input, label and completion", () => {
+  const signal = (event: Event) =>
+    observe("claude", [event], claude, "end_turn")[0].signal;
+  assert.equal(signal(native), "native");
+  for (const change of [
+    { title: "Load skill: prose2" },
+    { rawInput: undefined },
+    { kind: "execute" },
+    { rawInput: { skill: "other" } },
+    { status: "failed" },
+    { status: "pending" },
+  ])
+    assert.equal(signal({ ...native, ...change }), "unknown");
+});
+test("Codex output deltas support combined commands without parsing shell text", () => {
+  const event: Event = { ...read, output: undefined };
+  const push = (id: string, data: string) =>
+    collectOutput(event, { terminal_output_delta: { terminal_id: id, data } });
+  push("b", "listing\n" + body.slice(0, 12));
+  push("other", "unrelated");
+  push("b", body.slice(12) + "next command output");
+  const proof = observe("codex", [event], codex, "end_turn");
+  assert.deepEqual(proof, [{ skill: "prose", signal: "content" }]);
+  assert.doesNotMatch(JSON.stringify(proof), /Private|cat|SKILL.md/);
+});
+test("failed, partial, unrelated and interrupted events cannot prove activation", () => {
+  for (const event of [
+    { ...read, output: undefined },
+    { ...read, status: "failed" },
+    { ...read, output: body.slice(0, -1) },
+    native,
+  ]) {
+    assert.equal(
+      observe("codex", [event], codex, "end_turn")[0].signal,
+      "unknown",
+    );
+  }
+  assert.equal(
+    observe("codex", [read], codex, "cancelled")[0].signal,
+    "unknown",
+  );
+  assert.equal(
+    observe("claude", [native], claude, "cancelled")[0].signal,
+    "unknown",
+  );
+  assert.deepEqual(observe("codex", [read], {}, "end_turn"), []);
+  assert.equal(
+    observe("custom", [read], codex, "end_turn")[0].signal,
+    "unknown",
+  );
+});
+test("duplicate bodies and separate tool calls remain ambiguous", () => {
+  const files = { ...codex, ".agents/skills/copy/SKILL.md": body };
+  assert.ok(
+    observe("codex", [read], files, "end_turn").every(
+      (o) => o.signal === "unknown",
+    ),
+  );
+  assert.equal(
+    observe(
+      "codex",
+      [
+        { ...read, output: body.slice(0, 4) },
+        { ...read, id: "c", output: body.slice(4) },
+      ],
+      codex,
+      "end_turn",
+    )[0].signal,
+    "unknown",
+  );
+});
+test("oversized tool output is discarded even if followed by a matching chunk", () => {
+  const event: Event = { ...read };
+  for (const data of ["ä".repeat(262145), body])
+    collectOutput(event, { terminal_output_delta: { terminal_id: "b", data } });
+  assert.equal(event.output, null);
+});

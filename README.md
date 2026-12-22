@@ -87,7 +87,19 @@ Planning needs no login. Live isolation requires Linux, Bubblewrap at `/usr/bin/
 
 Each call gets a fresh home, a restricted environment and a writable workspace. The adapter can read the host system tools, Node runtime, installed dependencies and its own read-only login file (`~/.claude/.credentials.json` or `~/.codex/auth.json`). Network access remains available. Trust the host, adapter, dependencies, skills and fixtures. This setup separates skill inventories and cannot protect a credential from malicious code inside the session.
 
-Basset stages SKILL.md and UTF-8 files under references/ for the selected skill and its dependency closure under .claude/skills or .agents/skills. Review sessions start empty. The prompt contains the request without the instructions. Requested and staged names describe availability. Activation remains unknown. Scripts and assets are outside this profile.
+Basset stages SKILL.md and UTF-8 files under references/ for the selected skill and its dependency closure under .claude/skills or .agents/skills. Review sessions start empty. The prompt contains the request without the instructions. Requested and staged names describe availability. See the observations below for evidence of use. Scripts and assets are outside this profile.
+
+## Skill observations
+
+The isolated benchmark records one signal per staged skill in `rows[].observations`. Only a native invocation sets the primary skill's `activation` to `native`. The local profile injects text and leaves activation unknown.
+
+| Signal | Evidence from the adapter |
+| --- | --- |
+| native | Claude completed a skill call with matching skill input and label. |
+| content | A completed Codex read or command returned the full, distinct staged SKILL.md text in its terminal stream. The source path and native invocation remain unconfirmed. |
+| unknown | No qualifying evidence. This includes interrupted sessions, missing or truncated output, and unsupported adapters. |
+
+These observations rely on trusted adapters. ACP command listings show availability. A title, path, mention in an answer or successful shell exit alone is insufficient. Basset matches Codex terminal chunks by tool ID in memory up to 512 KiB per tool call and discards the buffer. A compound command may expose several skills. Neither signal proves that the agent followed the instructions. Checks and review remain independent.
 
 ## Answer evidence
 
@@ -97,7 +109,7 @@ The public report lists failed check IDs such as `contains[0]`. For comparable t
 
 ## Reversible Collie test
 
-After building, run these from the Basset checkout with a sibling Collie clone containing commit `647d4de`. The first command only plans. The second uses twelve model calls. The separate inventory probe makes four calls. Neither live script runs on pull requests.
+After building, run these from the Basset checkout with a sibling Collie clone containing commit `647d4de`. The first command only plans. The second uses twelve model calls. The separate inventory probe makes eight calls. Neither live script runs on pull requests.
 
 ```sh
 node acceptance.mjs --repetitions 2 --max-runs 12
@@ -105,9 +117,9 @@ node acceptance.mjs --repetitions 2 --max-runs 12 --live
 node probe.mjs --live
 ```
 
-The acceptance script reads three pinned Git blobs into a temporary directory, calibrates the checker, then plans the original, a changed flag instruction and the byte-identical restoration. It checks literal preservation of the flag, version and platform names. A surviving mutation means the answer still satisfied those checks. Mixed or missing effects remain inconclusive. This test cannot establish code quality or prove skill activation.
+The acceptance script reads three pinned Git blobs into a temporary directory, calibrates the checker, then plans the original, a changed flag instruction and the byte-identical restoration. It checks literal preservation of the flag, version and platform names. A surviving mutation means the answer still satisfied those checks. Mixed or missing effects remain inconclusive. The answer checks cannot establish code quality or prove activation. The report counts native calls and visible skill content separately.
 
-Share only the top-level `acceptance.json` and `index.html` in the printed results directory. Nested private files contain answers. The separate probe puts a random decoy in temporary host config directories and checks empty and workspace-only responses. An empty reply alone cannot prove absence. Synthetic ACP tests exercise transport only.
+Share only the top-level `acceptance.json` and `index.html` in the printed results directory. Nested private files contain answers. The separate probe puts a random decoy in temporary host config directories and checks empty, unrelated, automatic and explicit requests separately for each client. Each positive control uses a fresh random value known only through the staged file. The probe reports the returned marker separately from the protocol signal. An empty reply alone cannot prove absence. Synthetic ACP tests exercise transport only.
 
 ## Planning and baselines
 

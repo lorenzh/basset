@@ -40,7 +40,8 @@ export type Row = {
   requested?: string[];
   staged?: string[];
   inputsComplete?: boolean;
-  activation?: "unknown";
+  activation?: "unknown" | "native";
+  observations?: import("./activation.ts").Observation[];
   adapter?: string;
   model?: string;
   version?: string;
