@@ -104,7 +104,7 @@ async function main() {
   if (!cmd || cmd === "--help" || cmd === "help")
     return console.log(`Basset · @losoft/basset
   basset validate [--repo PATH]
-  basset eval | benchmark [--repo PATH] [--agents claude,codex] [--case skill/id]
+  basset eval | benchmark [--repo PATH] [--agents NAME,NAME] [--adapters FILE] [--case skill/id]
     [--scope all|changed|affected|failed] [--base REF] [--baseline run.json]
     [--review] [--history run.json] [--prices rates.json] [--repetitions N]
     [--max-runs N] [--max-cost USD] [--out DIR] --dry-run | --local

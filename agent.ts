@@ -1,4 +1,6 @@
-import { createRequire } from "node:module";
+import { adapters, type Agent, type Command } from "./adapters.ts";
+export { agents, type Agent } from "./adapters.ts";
+import { once } from "node:events";
 import {
   ClientApp,
   ndJsonStream,
@@ -10,8 +12,6 @@ import { mkdtemp, rm, readdir, mkdir, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { resolve, dirname } from "node:path";
 
-export const agents = { claude: "claude-agent-acp", codex: "codex-acp" };
-export type Agent = keyof typeof agents;
 export type Event = {
   id: string;
   kind?: string;
@@ -24,7 +24,9 @@ export async function run(
   agent: Agent,
   text: string,
   fixtures: Record<string, string> = {},
+  command: Command | undefined = adapters().get(agent),
 ) {
+  if (!command) throw Error("Unknown ACP adapter");
   const cwd = await mkdtemp(resolve(tmpdir(), "skill-case-"));
   try {
     for (const [file, body] of Object.entries(fixtures)) {
@@ -38,24 +40,12 @@ export async function run(
     throw e;
   }
   const start = Date.now();
-  const child = spawn(
-    process.execPath,
-    [
-      resolve(
-        dirname(
-          createRequire(import.meta.url).resolve(
-            "@agentclientprotocol/" + agents[agent] + "/package.json",
-          ),
-        ),
-        "dist/index.js",
-      ),
-    ],
-    {
-      cwd,
-      detached: true,
-      stdio: ["pipe", "pipe", "ignore"],
-    },
-  );
+  const [exe, ...args] = command;
+  const child = spawn(exe, args, {
+    cwd,
+    detached: true,
+    stdio: ["pipe", "pipe", "ignore"],
+  });
   const events = new Map<string, Event>();
   let answer = "",
     model = "",
@@ -70,6 +60,7 @@ export async function run(
       } catch {}
   }
   try {
+    await once(child, "spawn");
     const app = new ClientApp()
       .onRequest("session/request_permission", () => {
         denied++;

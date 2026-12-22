@@ -12,6 +12,7 @@ case "$REVIEW" in
   false) ;;
   *) exit 2 ;;
 esac
+[[ -z "${ADAPTERS:-}" ]] || args+=(--adapters "$ADAPTERS")
 [[ -z "$BASE" ]] || args+=(--base "$BASE")
 [[ -z "$BASELINE" ]] || args+=(--baseline "$BASELINE")
 [[ -z "$PRICES" ]] || args+=(--prices "$PRICES")

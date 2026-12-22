@@ -19,6 +19,9 @@ inputs:
   prices:
     description: Optional JSON with USD rates per million tokens
     default: ""
+  adapters:
+    description: Optional trusted ACP adapter JSON file
+    default: ""
   agents:
     description: Comma-separated ACP agents
     default: claude
@@ -67,6 +70,7 @@ runs:
         BASELINE: ${{ inputs.baseline }}
         HISTORY: ${{ inputs.history }}
         PRICES: ${{ inputs.prices }}
+        ADAPTERS: ${{ inputs.adapters }}
         AGENTS: ${{ inputs.agents }}
         CASE_ID: ${{ inputs.case }}
         PLAN_ONLY: ${{ inputs.dry-run }}

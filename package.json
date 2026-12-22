@@ -1,7 +1,7 @@
 {
   "name": "@losoft/basset",
   "version": "0.1.0-alpha.0",
-  "description": "Evaluate agent skills with Claude and Codex over ACP.",
+  "description": "Evaluate and benchmark skills with ACP-compatible agents.",
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
     "test": "tsc && node --test *.test.ts",

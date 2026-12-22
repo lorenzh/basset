@@ -1,6 +1,4 @@
 import type { Job, Row, Usage } from "./plan.ts";
-import type { Agent } from "./agent.ts";
-export const other = (a: Agent) => (a === "claude" ? "codex" : "claude");
 type Rates = Record<
   string,
   { input: number; output: number; read: number; write: number }

@@ -3,9 +3,10 @@ import { outcome, exitCode, type Status } from "./outcome.ts";
 import { parseArgs } from "node:util";
 import { resolve } from "node:path";
 import { mkdirSync, writeFileSync } from "node:fs";
-import { agents, run, type Agent } from "./agent.ts";
+import { adapters, validAgent, reviewer } from "./adapters.ts";
+import { run, type Agent } from "./agent.ts";
 import { plan, json, type Row } from "./plan.ts";
-import { compare, cost, estimate, other } from "./metrics.ts";
+import { compare, cost, estimate } from "./metrics.ts";
 import { html } from "./summary.ts";
 function history(path?: string): Row[] {
   if (!path) return [];
@@ -17,7 +18,7 @@ function history(path?: string): Row[] {
     !d.rows.every(
       (r: Row) =>
         typeof r.key === "string" &&
-        Object.hasOwn(agents, r.agent) &&
+        validAgent(r.agent) &&
         Number.isSafeInteger(r.n) &&
         r.n > 0 &&
         ["executed", "passed", "failed", "incomplete", "unknown"].includes(
@@ -47,6 +48,7 @@ export async function benchmark(args: string[]) {
       history: str,
       prices: str,
       agents: str,
+      adapters: str,
       case: str,
       repetitions: str,
       "dry-run": bool,
@@ -58,8 +60,8 @@ export async function benchmark(args: string[]) {
     },
   });
   const selected = [...new Set((v.agents ?? "claude").split(","))] as Agent[];
-  if (selected.some((a) => !Object.hasOwn(agents, a)))
-    throw Error("Unknown agent");
+  const commands = adapters(v.adapters ? json(v.adapters) : undefined);
+  if (selected.some((a) => !commands.has(a))) throw Error("Unknown agent");
   const old = v.baseline ? history(v.baseline) : undefined;
   if (
     v.scope === "failed" &&
@@ -93,7 +95,7 @@ export async function benchmark(args: string[]) {
     agent,
     n,
     status: "incomplete",
-    judge: v.review ? other(agent) : undefined,
+    judge: v.review ? reviewer(agent, selected) : undefined,
   }));
   const data = {
     schema: 1,
@@ -153,6 +155,7 @@ export async function benchmark(args: string[]) {
           t.question,
         ].join("\n\n"),
         t.files,
+        commands.get(job.agent),
       );
       Object.assign(row, {
         ms: sample.ms,
@@ -181,6 +184,8 @@ export async function benchmark(args: string[]) {
               expected: t.rubric,
               answer: sample.answer,
             }),
+          {},
+          commands.get(row.judge),
         );
         store("judge", result.answer);
         if (result.events.length || result.stop !== "end_turn")
