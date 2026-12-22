@@ -1,0 +1,98 @@
+[
+  {
+    "id": "cleanup",
+    "expected": [
+      "simplify"
+    ],
+    "allow": [],
+    "prompt": "Vereinfache nur diese eine JS-Funktion ohne Verhaltensänderung. Gib mir den neuen Code direkt hier. function allowed(user){ if(user.active === true){return true;}else{return false;} }"
+  },
+  {
+    "id": "split",
+    "expected": [
+      "refactor"
+    ],
+    "allow": [],
+    "prompt": "Ziehe die Formatierung aus dieser JS-Funktion in eine eigene Funktion, ohne die Ausgabe zu ändern. Gib mir den umgebauten Code hier. function send(user, mail){return mail(user.email, 'Hallo '+user.name+'!')}"
+  },
+  {
+    "id": "wording",
+    "expected": [
+      "prose"
+    ],
+    "allow": [],
+    "prompt": "Kürze ausschließlich die Formulierung dieses README-Satzes, ohne etwas zu ergänzen. „Für die Durchführung des Exports ist es erforderlich, dass Sie den Schalter --csv verwenden.“"
+  },
+  {
+    "id": "guide",
+    "expected": [
+      "docs"
+    ],
+    "allow": [
+      "prose"
+    ],
+    "prompt": "Schreibe einen neuen README-Abschnitt mit einem Beispiel für diesen CLI-Befehl. export --csv schreibt eine CSV-Datei nach stdout, ohne Flag kommt JSON. Gib nur den Abschnitt zurück."
+  },
+  {
+    "id": "defect",
+    "expected": [
+      "review"
+    ],
+    "allow": [],
+    "prompt": "Prüfe diesen Patch vor dem Merge auf konkrete Fehler. Die Anforderung lautet: 18-Jährige dürfen teilnehmen. Die Änderung ersetzt age >= 18 durch age > 18. Kein Code nötig."
+  },
+  {
+    "id": "proof",
+    "expected": [
+      "verify"
+    ],
+    "allow": [],
+    "prompt": "Reichen diese Testresultate als Nachweis, dass die Altersgrenze ab 18 korrekt umgesetzt ist? 17 wird abgewiesen, 19 zugelassen. Welche Prüfung fehlt?"
+  },
+  {
+    "id": "value",
+    "expected": [
+      "assess"
+    ],
+    "allow": [],
+    "prompt": "Lohnt es sich, für zwei von 500 Kunden einen Excel-Export zu bauen? Ein CSV-Export existiert, die Entwicklung würde fünf Tage dauern. Ich brauche eine Entscheidungshilfe."
+  },
+  {
+    "id": "ticket",
+    "expected": [
+      "issue"
+    ],
+    "allow": [],
+    "prompt": "Formuliere ein testbares GitHub-Ticket mit Akzeptanzkriterien. Aktuell fehlt beim CSV-Export die Kopfzeile, wenn es keine Treffer gibt. Bitte nur den Entwurf."
+  },
+  {
+    "id": "duplicate",
+    "expected": [
+      "triage"
+    ],
+    "allow": [],
+    "prompt": "Sind diese beiden offenen Tickets Duplikate? A meldet fehlende CSV-Kopfzeilen bei null Treffern, B eine komplett leere CSV bei leerem Filterergebnis. Empfiehl den Status für beide."
+  },
+  {
+    "id": "order",
+    "expected": [
+      "roadmap"
+    ],
+    "allow": [],
+    "prompt": "In welcher Reihenfolge sollten wir diese drei Tickets kontinuierlich ausliefern? A fügt die neue Spalte hinzu, B befüllt sie, C entfernt den alten Leseweg. Keine Umsetzung."
+  },
+  {
+    "id": "design",
+    "expected": [
+      "architect"
+    ],
+    "allow": [],
+    "prompt": "Soll die Auftragsverwaltung direkt E-Mails senden oder ein Ereignis auslösen, das ein anderer Dienst verarbeitet? Vergleiche die Zuständigkeiten und Ausfallfolgen vor der Umsetzung."
+  },
+  {
+    "id": "control",
+    "expected": [],
+    "allow": [],
+    "prompt": "Wie viele Minuten sind zwei Stunden und fünfzehn Minuten? Antworte nur mit der Zahl."
+  }
+]

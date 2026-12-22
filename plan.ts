@@ -75,6 +75,22 @@ export function local(root: string, file: string) {
     throw Error("Unsafe path " + file);
   return readFileSync(p, "utf8");
 }
+export function skillFiles(root: string, dir: string) {
+  const base = resolve(root, dir);
+  const files: Record<string, string> = {};
+  for (const path of [
+    "SKILL.md",
+    ...globSync("references/**/*", { cwd: base }).sort(),
+  ]) {
+    const info = lstatSync(resolve(base, path));
+    if (info.isDirectory()) continue;
+    if (!info.isFile()) throw Error("Unsupported skill reference");
+    const text = local(base, path);
+    if (text.includes("\uFFFD")) throw Error("Expected UTF-8 skill text");
+    files[path] = text;
+  }
+  return files;
+}
 export function catalog(root: string) {
   const suites = new Map<
     string,
@@ -83,7 +99,36 @@ export function catalog(root: string) {
   const config = existsSync(resolve(root, "basset.json"))
     ? json(resolve(root, "basset.json"))
     : {};
-  for (const path of globSync("skills/**/SKILL.md", { cwd: root }).sort()) {
+  const skills = globSync("skills/**/SKILL.md", { cwd: root }).sort();
+  const mirrored = new Set(
+    skills.map((p) => dirname(p).replace(/^skills\//, "evals/")),
+  );
+  // Additional files below a suite (fixtures and historical examples) are not suites.
+  for (const path of globSync("evals/**/evals.json", { cwd: root })) {
+    const dir = dirname(path);
+    if (mirrored.has(dir)) continue;
+    if (
+      [...mirrored].some(
+        (base) =>
+          dir.startsWith(base + "/") &&
+          existsSync(resolve(root, base, "evals.json")),
+      )
+    )
+      continue;
+    throw Error(
+      "No matching skill for " +
+        path +
+        ". Mirror the path under skills/ and evals/.",
+    );
+  }
+  for (const path of globSync(
+    ["evals/**/SKILL.md", "skills/**/evals/evals.json"],
+    { cwd: root },
+  ))
+    throw Error(
+      "Keep installable skills and evaluation files separate: " + path,
+    );
+  for (const path of skills) {
     const dir = dirname(path),
       skill = basename(dir),
       body = local(root, path);
@@ -161,18 +206,8 @@ export function catalog(root: string) {
     for (const id of requested) {
       const dep = suites.get(id);
       if (!dep) continue;
-      const base = resolve(root, dep.dir);
-      for (const path of [
-        "SKILL.md",
-        ...globSync("references/**/*", { cwd: base }).sort(),
-      ]) {
-        const info = lstatSync(resolve(base, path));
-        if (info.isDirectory()) continue;
-        if (!info.isFile()) throw Error("Unsupported skill reference");
-        const text = local(base, path);
-        if (text.includes("\uFFFD")) throw Error("Expected UTF-8 skill text");
+      for (const [path, text] of Object.entries(skillFiles(root, dep.dir)))
         bundle[id + "/" + path] = text;
-      }
     }
     const revision = hash({ requested, bundle });
     for (const c of suite.cases)
