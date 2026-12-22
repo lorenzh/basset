@@ -1,4 +1,3 @@
-const de = document.documentElement.lang === "de";
 const notice = document.querySelector("#notice");
 let timer;
 for (const button of document.querySelectorAll("[data-scope]")) {
@@ -14,23 +13,18 @@ for (const button of document.querySelectorAll(".copy")) {
     const code = button.nextElementSibling.querySelector("code");
     try {
       await navigator.clipboard.writeText(code.textContent);
-      notice.textContent = de ? "Kopiert" : "Copied";
+      notice.textContent = "Copied";
     } catch {
       const range = document.createRange();
       range.selectNodeContents(code);
       window.getSelection().removeAllRanges();
       window.getSelection().addRange(range);
-      notice.textContent = de
-        ? "Markiert – bitte kopieren"
-        : "Selected – copy the text";
+      notice.textContent = "Selected – copy the text";
     }
     clearTimeout(timer);
     timer = setTimeout(() => (notice.textContent = ""), 2100);
   };
 }
-document.querySelector(".lang").onclick = (e) => {
-  e.currentTarget.hash = location.hash;
-};
 const menu = document.querySelector("#menu");
 const links = document.querySelector("#links");
 function show(open) {

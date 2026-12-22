@@ -147,11 +147,6 @@ nav,
 .tools {
   gap: 30px;
 }
-.lang {
-  font-size: 14px;
-  border-left: 1px solid #b0c1d9;
-  padding-left: 28px;
-}
 .github {
   gap: 9px;
   padding: 10px 18px;
@@ -375,9 +370,6 @@ footer img {
   .actions {
     gap: 19px;
   }
-  .lang {
-    padding-left: 20px;
-  }
   .hero {
     grid-template-columns: 50% 50%;
   }
@@ -451,10 +443,6 @@ footer img {
   .github span,
   .github svg:last-child {
     display: none;
-  }
-  .lang {
-    border: 0;
-    padding: 8px 0;
   }
   .hero,
   .installer,
@@ -548,9 +536,6 @@ body {
 }
 h1 {
   font-size: min(6.1vw, 82px);
-}
-:lang(de) h1 {
-  font-size: min(5.55vw, 74px);
 }
 .grid {
   display: grid;
@@ -665,9 +650,6 @@ footer .brand {
   }
   h1 {
     font-size: min(12.8vw, 77px);
-  }
-  :lang(de) h1 {
-    font-size: min(11.9vw, 73px);
   }
   pre {
     font-size: 13px;
