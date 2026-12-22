@@ -108,15 +108,23 @@ async function main() {
     [--scope all|changed|affected|failed] [--base REF] [--baseline run.json]
     [--review] [--history run.json] [--prices rates.json] [--repetitions N]
     [--profile local|isolated] [--use-login] [--max-runs N] [--max-cost USD] [--out DIR] --dry-run | --local
+  basset discovery [--mode automatic|descriptions] --repo PATH --suite FILE [--agents claude,codex] [--case IDS] [--repetitions N] [--out DIR] --dry-run | --local --use-login --max-runs N
   basset report [run.json|plan.json]
   basset smoke --local [claude|codex] [--review]  (installed Collie plugin)`);
+  if (cmd === "discovery")
+    return (await import("./discovery.ts")).discovery(args);
   if (cmd === "benchmark" || cmd === "eval")
     return (await import("./benchmark.ts")).benchmark(args);
   if (cmd === "report") {
     const data = read(args[0] ?? "results/benchmark/run.json");
     if (data.schema !== 1) throw Error("Expected Basset run.json or plan.json");
     mkdirSync("report", { recursive: true });
-    writeFileSync("report/index.html", html(data));
+    writeFileSync(
+      "report/index.html",
+      data.kind === "discovery"
+        ? (await import("./discovery-report.ts")).discoveryHtml(data)
+        : html(data),
+    );
     return;
   }
   if (cmd === "validate") {

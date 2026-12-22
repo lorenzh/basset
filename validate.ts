@@ -12,6 +12,7 @@ export function frontmatter(name: string, source: string) {
     !data.description.trim()
   )
     throw Error("Invalid name or description for " + name);
+  return data.description as string;
 }
 export function validateRepo(path: string) {
   const root = resolve(path),

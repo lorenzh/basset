@@ -1,0 +1,58 @@
+[
+  {
+    "id": "prose-file",
+    "source": "prose/1",
+    "expected": [
+      "prose"
+    ],
+    "allow": []
+  },
+  {
+    "id": "docs-file",
+    "source": "docs/1",
+    "expected": [
+      "docs"
+    ],
+    "allow": [
+      "prose"
+    ]
+  },
+  {
+    "id": "review-file",
+    "source": "review/1",
+    "expected": [
+      "review"
+    ],
+    "allow": [
+      "verify"
+    ]
+  },
+  {
+    "id": "verify-file",
+    "source": "verify/1",
+    "expected": [
+      "verify"
+    ],
+    "allow": []
+  },
+  {
+    "id": "architect-file",
+    "source": "architect/1",
+    "expected": [
+      "architect"
+    ],
+    "allow": []
+  },
+  {
+    "id": "refactor-file",
+    "source": "refactor/1",
+    "expected": [
+      "refactor"
+    ],
+    "allow": [
+      "architect",
+      "dev",
+      "verify"
+    ]
+  }
+]

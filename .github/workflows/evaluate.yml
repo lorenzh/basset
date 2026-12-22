@@ -39,6 +39,7 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
       - run: node dist/cli.js validate --repo collie
+      - run: node dist/cli.js discovery --repo collie --suite examples/collie.json --agents claude,codex --dry-run
       - uses: ./
         with:
           repo: collie

@@ -57,7 +57,7 @@ Review opinions appear separately. A reviewer can disagree with a check. The CLI
 
 ## Case format
 
-Place a skill in `skills/<category>/<name>/SKILL.md` and its cases in `evals/<category>/<name>/evals.json`. Use a unique name, matching YAML frontmatter, a description and instructions.
+Place a skill in `skills/<category>/<name>/SKILL.md` and its cases in `evals/<category>/<name>/evals.json`. Use a unique name, matching YAML frontmatter, a description and instructions. Mirror the same relative path under both roots, even when categories move. Basset checks the declared `skill_name` and rejects orphaned suites. Keep fixtures and expected answers in `evals/`. Plugin manifests should point only at `skills/` or its categories. Basset only stages instructions and references from that root, plus explicitly requested task fixtures. A skill can participate in discovery without having its own suite.
 
 ```json
 {
@@ -101,6 +101,46 @@ The isolated benchmark records one signal per staged skill in `rows[].observatio
 
 These observations rely on trusted adapters. ACP command listings show availability. A title, path, mention in an answer or successful shell exit alone is insufficient. Basset matches Codex terminal chunks by tool ID in memory up to 512 KiB per tool call and discards the buffer. A compound command may expose several skills. Neither signal proves that the agent followed the instructions. Checks and review remain independent.
 
+## Discovery benchmark
+
+Use `discovery` to test competing skills in fresh, isolated sessions. The default `automatic` mode stages the full catalog, including skills without evals. It sends a short workspace instruction and the task. Expected skills, allowed helpers and rubrics stay out of the prompt. Live runs use the same authentication and trust model as isolated discovery above.
+
+```sh
+node dist/cli.js discovery --repo ../collie --suite examples/collie.json \
+  --agents claude,codex --out results/auto --dry-run
+node dist/cli.js discovery --repo ../collie --suite examples/collie.json \
+  --agents claude,codex --out results/auto --local --use-login --max-runs 24
+node dist/cli.js discovery --repo ../collie --suite examples/collie.json \
+  --agents claude,codex --mode descriptions --case split,defect,proof \
+  --repetitions 2 --out results/choices --local --use-login --max-runs 12
+```
+
+In `descriptions` mode the client gets only the names, descriptions and request. It chooses one primary skill or none and can suggest a competing alternative. Even repetitions reverse catalog order. Tool use or an invalid answer makes a trial incomplete. An alternative is a reason to inspect wording. Only automatic trials can show a real skill call.
+
+Use `evals/discovery.json` in your project or pass a suite path. The file is a JSON array. Use a prompt or a catalog case ID. A source reuses its prompt and, in automatic mode, its fixtures.
+
+```json
+[
+  {"id":"wording","prompt":"Shorten this README sentence without changing its meaning. The command requires a token.","expected":["prose"]},
+  {"id":"guide","source":"docs/1","expected":["docs"],"allow":["prose"]},
+  {"id":"control","prompt":"What is two plus five?","expected":[]}
+]
+```
+
+[Read the Collie pilot results](examples/collie-results.md). The Collie examples cover 11 primary skills and a negative control in `examples/collie.json`, 13 more skills in `examples/collie-workflows.json` and six fixture cases in `examples/collie-files.json`. Use `--case` with comma-separated IDs and a fresh output directory for each run.
+
+| Result | Interpretation |
+| --- | --- |
+| hit | All expected accesses were observed, or the primary choice matched. |
+| quiet | A negative control showed no unexpected signal or choice. |
+| unknown | An expected access could not be established. |
+| overlap | All targets were observed along with an extra skill. |
+| other / unexpected | A different skill appeared or a control produced an unexpected signal. |
+| miss / allowed | The description test selected none or an allowed helper instead of the primary. |
+| incomplete | The trial produced no usable evidence. |
+
+The offline HTML and JSON summarize results and competing pairs by client. No answers, fixture contents or command logs are included. Rebuild the HTML with `node dist/cli.js report results/auto/run.json`. Exit code 2 flags missing evidence or execution errors, 1 flags an unexpected result, and 0 indicates no flagged results. A quiet control cannot prove absence.
+
 ## Answer evidence
 
 Explicit `final_answer` phases take priority. Otherwise Basset uses a single untagged message after the last tool call, joining its fragments. Missing or ambiguous answers yield unknown. An interrupted session is incomplete. When a client sends progress and an answer as one unmarked stream without boundaries, ACP cannot distinguish them. Checks, private storage and advisory review use the same extracted answer.
@@ -109,7 +149,7 @@ The public report lists failed check IDs such as `contains[0]`. For comparable t
 
 ## Reversible Collie test
 
-After building, run these from the Basset checkout with a sibling Collie clone containing commit `647d4de`. The first command only plans. The second uses twelve model calls. The separate inventory probe makes eight calls. Neither live script runs on pull requests.
+After building, run these from the Basset checkout with a sibling Collie clone containing commit `647d4de`. Use `--ref HEAD` to select another committed layout containing the same prose case and fixture. The first command only plans. The second uses twelve model calls. The separate inventory probe makes eight calls. Neither live script runs on pull requests.
 
 ```sh
 node acceptance.mjs --repetitions 2 --max-runs 12

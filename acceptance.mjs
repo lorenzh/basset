@@ -17,6 +17,7 @@ const { values: v } = parseArgs({
   options: {
     repo: { type: "string", default: "../collie" },
     live: { type: "boolean" },
+    ref: { type: "string" },
     repetitions: { type: "string" },
     "max-runs": { type: "string" },
   },
@@ -45,7 +46,20 @@ if (
   throw Error(
     "Specify --repetitions 2..100 and --max-runs covering six calls per repetition",
   );
-const sha = "647d4de9fd841e4721bd7cfc34258bc81220006d";
+const sha = v.ref
+  ? execFileSync(
+      "git",
+      [
+        "-C",
+        v.repo,
+        "rev-parse",
+        "--verify",
+        "--end-of-options",
+        v.ref + "^{commit}",
+      ],
+      { encoding: "utf8" },
+    ).trim()
+  : "647d4de9fd841e4721bd7cfc34258bc81220006d";
 const checks = {
   contains: ["1.4", "--csv", "Linux", "Windows"],
   excludes: ["--tsv"],
@@ -64,9 +78,36 @@ try {
     writeFileSync(dest, data);
     return dest;
   };
-  const skill = copy("skills/development/prose/SKILL.md");
-  const suite = copy("evals/development/prose/evals.json");
-  copy("evals/development/prose/fixtures/Entwurf.md");
+  const paths = execFileSync(
+    "git",
+    [
+      "-C",
+      v.repo,
+      "ls-tree",
+      "-rz",
+      "--name-only",
+      sha,
+      "--",
+      "skills",
+      "evals",
+    ],
+    { encoding: "utf8" },
+  ).split("\0");
+  function unique(pattern) {
+    const matches = paths.filter((path) => pattern.test(path));
+    assert.equal(
+      matches.length,
+      1,
+      "Expected one Collie prose input for " + pattern,
+    );
+    return matches[0];
+  }
+  const skillPath = unique(/^skills\/(?:[^/]+\/)*prose\/SKILL\.md$/);
+  const skill = copy(skillPath);
+  const suitePath =
+    dirname(skillPath).replace(/^skills\//, "evals/") + "/evals.json";
+  const suite = copy(suitePath);
+  copy(dirname(suitePath) + "/fixtures/Entwurf.md");
   const spec = JSON.parse(readFileSync(suite));
   spec.evals.find((e) => e.id === 1).checks = checks;
   writeFileSync(suite, JSON.stringify(spec));
