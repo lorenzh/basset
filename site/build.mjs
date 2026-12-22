@@ -11,9 +11,8 @@ const asset = (file, mime) =>
   "data:" + mime + ";base64," + read(file).toString("base64");
 const mark = asset("mark.svg", "image/svg+xml");
 const trail = asset("trail.svg", "image/svg+xml");
-const style = text("style.css").replace(
-  "FONT_DATA",
-  asset("fonts/dm-sans.woff2", "font/woff2"),
+const style = text("style.css").replace(/fonts\/([a-z-]+\.woff2)/g, (path) =>
+  asset(path, "font/woff2"),
 );
 const version = JSON.parse(text("../package.json")).version;
 const project = "https://github.com/lorenzh/basset";
@@ -72,10 +71,9 @@ for (const de of [false, true]) {
     esc(s) +
     "</code></pre></div>";
   const link = t("Get started", "Loslegen");
-  const plan = t("Try the planner", "Planer testen");
   const intro = t(
-    "Basset is a CLI for testing agent skills with Claude and Codex. Plan your runs, compare results and share an offline HTML report.",
-    "Mit Basset testest du Skills für Claude und Codex im Terminal. Plane Läufe, vergleiche Ergebnisse und teile den HTML-Bericht offline.",
+    "Test skills with agents that speak the Agent Client Protocol (ACP). Plan runs in your terminal, compare results and share an offline HTML report.",
+    "Teste Skills mit Agenten, die das Agent Client Protocol (ACP) unterstützen. Plane Läufe im Terminal und teile die Ergebnisse als HTML-Bericht.",
   );
   const base = "node dist/cli.js ";
   const setup =
@@ -119,6 +117,17 @@ for (const de of [false, true]) {
     .join("");
   const docs = [
     [
+      t("Which agents can I use?", "Welche Agenten kann ich nutzen?"),
+      t(
+        "Basset uses ACP over standard input and output. Claude and Codex are the two built-in, tested adapters. For another compatible agent, install its adapter and save the first line below as adapters.json. Replace the example command with yours. Only use trusted commands.",
+        "Basset nutzt ACP über die Standardein- und -ausgabe. Die Adapter für Claude und Codex sind integriert und getestet. Für weitere kompatible Agenten installierst du den jeweiligen Adapter. Speichere die erste Zeile als adapters.json und ersetze den Beispielbefehl durch deinen eigenen. Verwende nur vertrauenswürdige Befehle.",
+      ),
+      '{"local":["my-agent","--acp"]}\n\n' +
+        benchmark +
+        " --adapters adapters.json --agents local --case prose/2 --dry-run",
+    ],
+
+    [
       t("How do I write a test case?", "Wie schreibe ich einen Testfall?"),
       t(
         "For skills/rewrite/SKILL.md, add evals/rewrite/evals.json. The agent gets the prompt and skill text. The reviewer gets the expected result separately. These checks look for exact, case-sensitive text.",
@@ -148,8 +157,8 @@ for (const de of [false, true]) {
         "Wie starte ich einen echten Testlauf?",
       ),
       t(
-        "Sign in to Claude and Codex locally. This example starts up to four sessions. Each agent answers once and reviews the other answer. Only run trusted cases. Temporary folders still share your local profile and permissions.",
-        "Melde dich lokal bei Claude und Codex an. Beide antworten einmal und prüfen die jeweils andere Antwort. So entstehen bis zu vier Sitzungen. Nutze nur vertrauenswürdige Fälle. Die temporären Ordner teilen sich dein lokales Profil und deine Berechtigungen.",
+        "For this example, sign in to Claude and Codex locally. This example starts up to four sessions. Each agent answers once and reviews the other answer. Only run trusted cases. Temporary folders still share your local profile and permissions.",
+        "Für dieses Beispiel meldest du dich lokal bei Claude und Codex an. Beide antworten einmal und prüfen die jeweils andere Antwort. So entstehen bis zu vier Sitzungen. Nutze nur vertrauenswürdige Fälle. Die temporären Ordner teilen sich dein lokales Profil und deine Berechtigungen.",
       ),
       base +
         "eval --repo ../collie --case prose/2 --agents claude,codex --review --local --max-runs 4 --out results/first",
@@ -192,26 +201,30 @@ for (const de of [false, true]) {
   ];
   const html = `<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Basset · ${t("Test agent skills", "Agent Skills testen")}</title><meta name="description" content="${intro}"><link rel="icon" href="${mark}"><style>${style}</style></head>
 <body id="top"><a class="skip" href="#main">${t("Skip to content", "Zum Inhalt")}</a>
-<div class="sky"><header class="wrap">${logo}<nav><a href="#planner">${t("Planner", "Planer")}</a><a href="#start">${t("Quickstart", "Schnellstart")}</a><a href="#docs">${t("Docs", "Doku")}</a></nav>
-<a class="lang" href="${t("de.html", "index.html")}" lang="${t("de", "en")}" aria-label="${t("Deutsch", "English")}">${icon('<circle cx="12" cy="12" r="10"/><ellipse cx="12" cy="12" rx="4" ry="10"/><path d="M2 12h20"/>')}${t("DE", "EN")}</a>
-<a class="git" aria-label="GitHub" href="${project}">${gh} GitHub</a></header>
-</div><main id="main"><div class="sky"><div class="wrap hero"><div class="pitch">
-<a class="version" href="${project}/blob/main/package.json">v${version} <span>·</span> ${t("Source preview", "Vorabversion")}</a>
-<h1>${t("Test your skills<br>with <em>real agents.</em>", "Teste Skills mit<br><em>echten Agenten.</em>")}</h1>
-<p>${intro}</p><div class="actions"><a class="primary" href="#start">${link} ${arrow}</a><a href="#planner">${icon('<path d="m4 6 6 6-6 6m9 0h7"/>')}${plan}</a></div>
-</div><img class="trail" src="${trail}" alt="" width="760" height="510"></div></div>
-<section class="wrap section grid" id="planner"><div><small>${t("Interactive example", "Interaktives Beispiel")}</small><h2>${t("Plan before <br>you run.", "Erst planen, <br>dann testen.")}</h2><p>${t("Choose which skills to test. See how many calls each scope would make with two agents and cross-review.", "Wähle den Testumfang. Du siehst, wie viele Aufrufe zwei Agenten mit gegenseitigem Review benötigen.")}</p>
-<p class="note">${t("Based on a local", "Beispiel aus einem lokalen")} <a href="https://github.com/lorenzh/collie">Collie</a>${t(" snapshot. No agents run here.", "-Stand. Hier starten keine Agenten.")}</p></div>
-<div class="panel"><div class="scope" role="group" aria-label="${t("Scope", "Testumfang")}">${scopes.map(([id]) => '<button aria-pressed="' + (id === "affected") + '" data-scope="' + id + '">' + id + "</button>").join("")}</div>
-<div aria-live="polite">${scopeCards}</div></div></section>
+<header class="wrap">${logo}<nav id="links"><a href="#planner">${t("Planner", "Planer")}</a><a href="#start">${t("Quickstart", "Schnellstart")}</a><a href="#docs">${t("Docs", "Doku")}</a></nav>
+<div class="tools"><a class="lang" href="${t("de.html", "index.html")}" hreflang="${t("de", "en")}" aria-label="${t("Deutsch", "English")}">${t("DE", "EN")}</a>
+<a class="github" aria-label="GitHub" href="${project}">${gh}<span>GitHub</span>${icon('<path d="M5 19 19 5M6 5h13v13"/>')}</a>
+<button id="menu" aria-label="${t("Menu", "Menü")}" aria-expanded="false" aria-controls="links">${icon('<path d="M2 5h20M2 12h20M2 19h20"/>')}</button></div></header>
+<main id="main"><section class="wrap hero"><div class="intro">
+<a class="version" href="${project}/blob/main/package.json"><span></span>${t("Source preview", "Vorabversion")} <i>/</i> v${version}</a>
+<h1>${t("Test skills with", "Teste Skills mit")}<br><em>${t("real agents", "echten Agenten")}<b>.</b></em></h1>
+<p>${intro}</p><div class="actions"><a class="primary" href="#start">${link} ${icon('<path d="M12 3v18m-7-7 7 7 7-7"/>')}</a><a class="textlink" href="#docs">${icon('<path d="M12 6Q8 3 2 5v15q6-2 10 1 4-3 10-1V5q-6-2-10 1v15"/>')} ${t("Read the docs", "Zur Doku")}</a></div>
+</div><img class="art" src="${trail}" alt="" width="780" height="580"></section>
+<section id="planner"><div class="wrap installer"><div><h2>${t("Plan before you run.", "Erst planen, dann testen.")}</h2><p>${t("Compare four scopes with two agents and cross-review.", "Vergleiche vier Testumfänge mit zwei Agenten und gegenseitigem Review.")}</p>
+<p class="note">${t("Example from", "Beispiel aus")} <a href="https://lorenzh.github.io/collie/">Collie</a> · ${t("No live calls", "Keine Live-Aufrufe")}</p></div>
+<div class="panel"><div class="scope options" role="group" aria-label="${t("Scope", "Testumfang")}">${scopes.map(([id]) => '<button aria-pressed="' + (id === "affected") + '" data-scope="' + id + '">' + id + "</button>").join("")}</div>
+<div aria-live="polite">${scopeCards}</div></div></div></section>
 <section id="start"><div class="wrap grid section"><div><small>${t("Quickstart", "Schnellstart")}</small><h2>${t("Your first dry run.", "Dein erster Testplan.")}</h2><p>${t("Build Basset from source on Linux with Git, Node.js 24.12+ and npm. Use Collie as a sample project. No login or API key needed.", "Baue Basset unter Linux mit Git, Node.js ab 24.12 und npm. Als Testprojekt dient Collie. Dafür brauchst du weder Anmeldung noch API-Schlüssel.")}</p></div>
 <div class="steps"><h3>1. ${t("Clone both projects and build Basset", "Beide Projekte klonen und Basset bauen")}</h3>${code(setup)}<h3>2. ${t("Validate Collie and generate a plan", "Collie prüfen und einen Plan erzeugen")}</h3>${code(base + "validate --repo ../collie\n" + benchmark + " --agents claude,codex --dry-run")}<p>${t("Open", "Öffne")} <code>results/benchmark/plan.html</code> ${t("in your browser.", "im Browser.")}</p></div></div></section>
-<section class="wrap grid section" id="docs"><div><small>${t("Documentation", "Dokumentation")}</small><h2>${t("Working with Basset.", "Basset im Einsatz.")}</h2><a class="readme" href="${project}#readme">README ${arrow}</a></div><div>${docs.map(([q, a, s]) => "<details><summary>" + q + "</summary><p>" + a + "</p>" + (s ? code(s.trim()) : "") + "</details>").join("")}</div></section></main>
+<section class="wrap grid section" id="docs"><div><small>${t("Documentation", "Dokumentation")}</small><h2>${t("Working with Basset.", "Basset im Einsatz.")}</h2><a class="readme textlink" href="${project}#readme">README ${arrow}</a></div><div class="questions">${docs.map(([q, a, s]) => "<details><summary>" + q + "</summary><p>" + a + "</p>" + (s ? code(s.trim()) : "") + "</details>").join("")}</div></section></main>
 <footer class="wrap">${logo}<a href="${project}/issues">Issues</a><a href="#top">${t("Back to top", "Nach oben")} ↑</a></footer>
-<div role="status" id="notice"></div><script>${text("app.js")}</script><!-- DM Sans license
+<div role="status" id="notice"></div><script>${text("app.js")}</script><!-- Font licenses
 ${text("fonts/dm-sans-LICENSE.txt").replaceAll("--", "- -")}
+${text("fonts/fraunces-LICENSE.txt").replaceAll("--", "- -")}
 --></body></html>`;
   write("dist/" + file, html);
 }
 write("dist/.nojekyll", "");
 write("dist/dm-sans-LICENSE.txt", text("fonts/dm-sans-LICENSE.txt"));
+
+write("dist/fraunces-LICENSE.txt", text("fonts/fraunces-LICENSE.txt"));

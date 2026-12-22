@@ -19,6 +19,6 @@ for (const [page, lang, other] of [
     s,
     /src="https?:|\/home\/|\/Users\/|FONT_DATA|undefined|<script src=/,
   );
-  assert.equal(s.match(/<details>/g).length, 6);
+  assert.equal(s.match(/<details>/g).length, 7);
   console.log(page, "OK");
 }

@@ -31,3 +31,19 @@ for (const button of document.querySelectorAll(".copy")) {
 document.querySelector(".lang").onclick = (e) => {
   e.currentTarget.hash = location.hash;
 };
+const menu = document.querySelector("#menu");
+const links = document.querySelector("#links");
+function show(open) {
+  links.classList.toggle("open", open);
+  menu.setAttribute("aria-expanded", String(open));
+}
+menu.onclick = () => show(!links.classList.contains("open"));
+document.addEventListener("click", (e) => {
+  if (!menu.contains(e.target)) show(false);
+});
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && links.classList.contains("open")) {
+    show(false);
+    menu.focus();
+  }
+});
