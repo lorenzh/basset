@@ -1,0 +1,50 @@
+name: Pages
+on:
+  pull_request:
+    paths:
+      - 'site/**'
+      - '.github/workflows/pages.yml'
+      - 'package.json'
+  workflow_dispatch:
+    inputs:
+      publish:
+        type: boolean
+        description: Publish the approved preview to GitHub Pages
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: npm run site
+      - uses: actions/upload-artifact@v7
+        with:
+          name: basset-preview
+          path: site/dist/
+      - uses: actions/upload-pages-artifact@v5
+        if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.publish
+        with:
+          path: site/dist
+  deploy:
+    needs: preview
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.publish
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    concurrency: github-pages
+    steps:
+      - uses: actions/deploy-pages@v5
+        id: deployment

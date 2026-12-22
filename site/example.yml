@@ -1,0 +1,16 @@
+on: pull_request
+permissions:
+  contents: read
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: lorenzh/basset@main
+        with:
+          scope: affected
+          agents: claude,codex
+          dry-run: 'true'
