@@ -1,0 +1,205 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { execFileSync, spawnSync } from "node:child_process";
+import {
+  mkdtempSync,
+  writeFileSync,
+  mkdirSync,
+  rmSync,
+  readFileSync,
+  existsSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { resolve, dirname } from "node:path";
+import { plan, json, type Row } from "./plan.ts";
+import { estimate, cost, compare } from "./metrics.ts";
+function repo(t: { after: (f: () => void) => void }) {
+  const root = mkdtempSync(resolve(tmpdir(), "toolkit-test-"));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const put = (file: string, data: string) => {
+    mkdirSync(dirname(resolve(root, file)), { recursive: true });
+    writeFileSync(resolve(root, file), data);
+  };
+  const git = (...args: string[]) => execFileSync("git", ["-C", root, ...args]);
+  git("init", "-q");
+  for (const s of ["a", "b", "c", "d"]) {
+    put(
+      "skills/" + s + "/SKILL.md",
+      s === "b" ? "Load the installed `a` skill" : s,
+    );
+    put(
+      "evals/" + s + "/evals.json",
+      JSON.stringify({
+        skill_name: s,
+        evals: [{ id: 1, prompt: "PRIVATE", expected_output: "RUBRIC" }],
+      }),
+    );
+  }
+  put("basset.json", JSON.stringify({ dependencies: { c: ["b"], b: ["c"] } }));
+  git("add", ".");
+  git(
+    "-c",
+    "user.name=Test",
+    "-c",
+    "user.email=test@example.org",
+    "commit",
+    "-qm",
+    "base",
+  );
+  return { root, put, git };
+}
+test("all, changed, affected respect indirect dependencies, cycles and untracked files", (t) => {
+  const { root, put, git } = repo(t);
+  const names = (scope: string) =>
+    plan(root, scope, "HEAD", ["claude"], 1, undefined).jobs.map(
+      (j) => j.task.skill,
+    );
+  assert.deepEqual(names("affected"), []);
+  put("README.md", "doc");
+  assert.deepEqual(names("changed"), []);
+  put("evals/a/fixtures/x", "file");
+  assert.deepEqual(names("changed"), ["a"]);
+  assert.deepEqual(names("affected").sort(), ["a", "b", "c"]);
+  assert.deepEqual(names("all"), ["a", "b", "c", "d"]);
+  git("add", ".");
+  assert.deepEqual(names("changed"), ["a"]);
+  assert.throws(() => plan(root, "changed", "--bad", ["codex"], 1, undefined));
+});
+const row: Row = {
+  key: "a/1",
+  agent: "claude",
+  n: 1,
+  model: "example",
+  version: "1",
+  ms: 2000,
+  status: "failed",
+  test: "id",
+  revision: "old",
+  usage: {
+    totalTokens: 100,
+    inputTokens: 70,
+    outputTokens: 20,
+    cachedReadTokens: 10,
+    cachedWriteTokens: 0,
+  },
+};
+test("retry only failing agent and original trial", (t) => {
+  const { root } = repo(t);
+  const prev: Row[] = [
+    row,
+    { ...row, agent: "codex", status: "passed" },
+    { ...row, n: 3, status: "unknown" },
+    { ...row, n: 4, status: "incomplete" },
+  ];
+  const p = plan(root, "failed", "", ["claude", "codex"], 1, prev);
+  assert.deepEqual(
+    p.jobs.map((j) => [j.agent, j.n]),
+    [
+      ["claude", 1],
+      ["claude", 3],
+      ["claude", 4],
+    ],
+  );
+  assert.throws(() => plan(root, "failed", "", ["codex"], 1, undefined));
+});
+test("budget includes review and repeated trials and never guesses missing data", (t) => {
+  const { root } = repo(t);
+  const jobs = plan(root, "all", "", ["claude"], 2, undefined, "a/1").jobs;
+  const rates = { example: { input: 1, output: 2, read: 0.5, write: 1 } };
+  const previous = {
+    ...row,
+    test: jobs[0].task.test,
+    review: {
+      model: "example",
+      version: "1",
+      pass: false,
+      ms: 1000,
+      usage: row.usage,
+    },
+  };
+  assert.equal(cost(row.usage, row.model, rates), 0.000115);
+  assert.deepEqual(estimate(jobs, [previous], true, rates), {
+    calls: 4,
+    reviews: 2,
+    known: 4,
+    priced: 4,
+    tokens: 400,
+    seconds: 6,
+    usd: 0.00046,
+  });
+  assert.equal(estimate(jobs, [previous], true, {}).usd, null);
+  assert.equal(estimate(jobs, [row], false, rates).tokens, null);
+});
+test("compare matching trials only", () => {
+  const next = { ...row, revision: "new", ms: 2100 };
+  compare(next, [row]);
+  assert.equal(next.delta?.ms, 100);
+  for (const change of [
+    { model: "x" },
+    { version: "2" },
+    { test: "different" },
+    { status: "incomplete" },
+  ]) {
+    const r = { ...row, ...change };
+    compare(r, [row]);
+    assert.equal(r.delta, undefined);
+  }
+});
+test("action entrypoint creates only portable dry-run outputs without credentials", (t) => {
+  const { root, put } = repo(t);
+  put("skills/a/SKILL.md", "new");
+  const output = resolve(root, "outputs");
+  execFileSync("bash", ["action.sh"], {
+    env: {
+      PATH: process.env.PATH,
+      GITHUB_ACTION_PATH: process.cwd(),
+      RUNNER_TEMP: root,
+      GITHUB_WORKSPACE: root,
+      GITHUB_OUTPUT: output,
+      REPO: ".",
+      SCOPE: "affected",
+      AGENTS: "claude,codex",
+      PLAN_ONLY: "true",
+      REVIEW: "true",
+      BASE: "HEAD",
+      HISTORY: "",
+      PRICES: "",
+      BASELINE: "",
+      CASE_ID: "",
+      MAX_RUNS: "10",
+      REPEATS: "2",
+    },
+  });
+  const [page, planFile] = readFileSync(output, "utf8")
+    .trim()
+    .split("\n")
+    .map((l) => l.split("=")[1]);
+  assert.equal(json(planFile).budget.calls, 24);
+  assert.deepEqual(json(planFile).rows.length, 12);
+  for (const p of [page, planFile])
+    assert.doesNotMatch(readFileSync(p, "utf8"), /PRIVATE|RUBRIC/);
+  assert.ok(!existsSync(resolve(dirname(page), "private")));
+});
+test("live budget checks fail before ACP starts", (t) => {
+  const { root } = repo(t);
+  for (const flag of ["--max-cost", "--max-runs"]) {
+    const p = spawnSync(
+      process.execPath,
+      [
+        "cli.ts",
+        "benchmark",
+        "--local",
+        "--repo",
+        root,
+        "--out",
+        resolve(root, "out"),
+        flag,
+        "1",
+      ],
+      { encoding: "utf8", timeout: 5000 },
+    );
+    assert.equal(p.status, 2);
+    assert.match(p.stderr, /budget|limit/);
+    assert.ok(!existsSync(resolve(root, "out")));
+  }
+});

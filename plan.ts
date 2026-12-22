@@ -1,0 +1,265 @@
+import { readChecks, type Check } from "./checks.ts";
+import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
+import {
+  existsSync,
+  readFileSync,
+  realpathSync,
+  globSync,
+  lstatSync,
+} from "node:fs";
+import { resolve, dirname, basename, sep } from "node:path";
+import type { Agent } from "./agent.ts";
+export const hash = (s: unknown) =>
+  createHash("sha256").update(JSON.stringify(s)).digest("hex");
+export const json = (p: string) => JSON.parse(readFileSync(p, "utf8"));
+export type Case = {
+  key: string;
+  skill: string;
+  question: string;
+  rubric: string;
+  checks?: Check;
+  files: Record<string, string>;
+  body: string;
+  revision: string;
+  test: string;
+};
+export type Job = { task: Case; agent: Agent; n: number };
+export type Usage = Record<string, number>;
+export type Row = {
+  key: string;
+  agent: Agent;
+  n: number;
+  status: string;
+  revision: string;
+  test: string;
+  model?: string;
+  version?: string;
+  usage?: Usage;
+  ms?: number;
+  judge?: Agent;
+  review?: {
+    model: string;
+    version: string;
+    ms: number;
+    usage?: Usage;
+    pass: boolean;
+  };
+  delta?: { tokens?: number; ms: number; quality?: number };
+  note?: string;
+  cost?: number;
+};
+export function local(root: string, file: string) {
+  const p = resolve(root, file);
+  if (
+    !realpathSync(p).startsWith(realpathSync(root) + sep) ||
+    lstatSync(p).isSymbolicLink()
+  )
+    throw Error("Unsafe path " + file);
+  return readFileSync(p, "utf8");
+}
+export function catalog(root: string) {
+  const suites = new Map<
+    string,
+    { dir: string; evalDir: string; deps: Set<string>; cases: Case[] }
+  >();
+  const config = existsSync(resolve(root, "basset.json"))
+    ? json(resolve(root, "basset.json"))
+    : {};
+  for (const path of globSync("skills/**/SKILL.md", { cwd: root }).sort()) {
+    const dir = dirname(path),
+      skill = basename(dir),
+      body = local(root, path);
+    if (!/^[a-z0-9_-]+$/i.test(skill) || suites.has(skill))
+      throw Error("Invalid or ambiguous skill " + skill);
+    const evalDir = dir.replace(/^skills\//, "evals/");
+    const deps = new Set<string>(config.dependencies?.[skill] ?? []);
+    for (const m of body.matchAll(
+      /\bload (?:the )?(?:installed )?`([a-z0-9-]+)`/gi,
+    ))
+      deps.add(m[1]);
+    const cases: Case[] = [];
+    const pathEval = evalDir + "/evals.json";
+    if (existsSync(resolve(root, pathEval))) {
+      const suite = JSON.parse(local(root, pathEval));
+      if (suite.skill_name !== skill || !Array.isArray(suite.evals))
+        throw Error("Invalid suite " + pathEval);
+      for (const e of suite.evals) {
+        const key = skill + "/" + e.id;
+        if (
+          !/^[\w.-]+$/.test(String(e.id ?? "")) ||
+          cases.some((c) => c.key === key) ||
+          !e.prompt?.trim() ||
+          !e.expected_output?.trim()
+        )
+          throw Error("Invalid case " + key);
+        const files: Record<string, string> = {};
+        for (const f of e.files ?? []) {
+          const name = f.replace(/^fixtures\//, "");
+          if (
+            !/^[\w.-]+(?:\/[\w.-]+)*$/.test(name) ||
+            name.split("/").some((s: string) => s.startsWith(".")) ||
+            Object.hasOwn(files, name) ||
+            name === "__proto__"
+          )
+            throw Error("Unsafe fixture " + name);
+          files[name] = local(resolve(root, evalDir), f);
+        }
+        const input = {
+          question: e.prompt,
+          rubric: e.expected_output,
+          checks: readChecks(e.checks),
+          files,
+        };
+        cases.push({
+          key,
+          skill,
+          ...input,
+          body,
+          revision: hash(body),
+          test: hash(input),
+        });
+      }
+    }
+    suites.set(skill, { dir, evalDir, deps, cases });
+  }
+  if (!suites.size) throw Error("No skills/**/SKILL.md found");
+  for (const [name, deps] of Object.entries(config.dependencies ?? {})) {
+    if (
+      !suites.has(name) ||
+      !Array.isArray(deps) ||
+      deps.some((d) => !suites.has(d))
+    )
+      throw Error("Invalid dependencies for " + name);
+  }
+  return suites;
+}
+export function changes(root: string, base: string) {
+  const git = (...args: string[]) =>
+    execFileSync("git", ["-C", root, ...args], { encoding: "utf8" }).trimEnd();
+  if (!base || base.startsWith("-"))
+    throw Error("Specify --base REF for changed/affected");
+  const sha = git(
+    "rev-parse",
+    "--verify",
+    "--end-of-options",
+    base + "^{commit}",
+  );
+  const from = git("merge-base", sha, "HEAD");
+  const paths = [
+    ...git("diff", "--no-renames", "--name-only", "-z", from, "--").split("\0"),
+    ...git("ls-files", "--others", "--exclude-standard", "-z").split("\0"),
+  ].filter(Boolean);
+  return { from, paths };
+}
+export function plan(
+  root: string,
+  scope: string,
+  base: string,
+  agents: Agent[],
+  repeats: number,
+  previous: Row[] | undefined,
+  filter?: string,
+) {
+  const suites = catalog(root);
+  if (!["all", "changed", "affected", "failed"].includes(scope))
+    throw Error("Invalid scope");
+  if (scope === "failed" && !previous)
+    throw Error("failed requires --baseline");
+  const { paths, from } =
+    scope === "changed" || scope === "affected"
+      ? changes(root, base)
+      : { paths: [], from: "" };
+  const reasons = new Map<string, string>();
+  const deleted = new Set<string>();
+  if (scope === "all") for (const s of suites.keys()) reasons.set(s, "all");
+  if (scope === "failed")
+    for (const r of previous!)
+      if (
+        !["executed", "passed"].includes(r.status) &&
+        agents.includes(r.agent)
+      )
+        reasons.set(r.key.split("/")[0], "retry");
+  for (const file of paths) {
+    if (
+      [
+        "basset.json",
+        ".claude-plugin/plugin.json",
+        ".codex-plugin/plugin.json",
+      ].includes(file)
+    )
+      for (const s of suites.keys()) reasons.set(s, file);
+    let matched = false;
+    for (const [name, s] of suites)
+      if ([s.dir, s.evalDir].some((d) => file.startsWith(d + "/"))) {
+        reasons.set(name, "changed");
+        matched = true;
+      }
+    if (!matched && /^(skills|evals)\//.test(file)) {
+      const old = basename(dirname(file));
+      if (file.endsWith("/SKILL.md")) deleted.add(old);
+      else if (scope === "affected")
+        for (const name of suites.keys())
+          if (!reasons.has(name)) reasons.set(name, "shared or removed file");
+    }
+  }
+  if (scope === "affected")
+    for (let size = -1; size !== reasons.size;) {
+      size = reasons.size;
+      for (const [name, s] of suites)
+        for (const d of s.deps)
+          if (!reasons.has(name) && (reasons.has(d) || deleted.has(d)))
+            reasons.set(name, "depends on " + d);
+    }
+  const jobs: Job[] = [];
+  if (
+    filter &&
+    ![...suites.values()].some((s) => s.cases.some((c) => c.key === filter))
+  )
+    throw Error("Unknown case " + filter);
+  const uncovered: string[] = [];
+  for (const name of reasons.keys()) {
+    const cases = suites.get(name)?.cases ?? [];
+    if (!cases.length) uncovered.push(name);
+    for (const task of cases)
+      if (!filter || task.key === filter)
+        for (const agent of agents) {
+          const trials =
+            scope === "failed"
+              ? [
+                  ...new Set(
+                    previous!
+                      .filter(
+                        (r) =>
+                          r.key === task.key &&
+                          r.agent === agent &&
+                          !["executed", "passed"].includes(r.status),
+                      )
+                      .map((r) => r.n),
+                  ),
+                ]
+              : Array.from({ length: repeats }, (_, i) => i + 1);
+          for (const n of trials) jobs.push({ task, agent, n });
+        }
+  }
+  if (scope === "failed")
+    for (const r of previous!)
+      if (
+        agents.includes(r.agent) &&
+        !["executed", "passed"].includes(r.status) &&
+        (!filter || filter === r.key) &&
+        !jobs.some((j) => j.task.key === r.key)
+      )
+        uncovered.push(r.key);
+  return {
+    jobs,
+    summary: {
+      scope,
+      from,
+      discovered: suites.size,
+      reasons: Object.fromEntries(reasons),
+      deleted: [...deleted],
+      uncovered,
+    },
+  };
+}

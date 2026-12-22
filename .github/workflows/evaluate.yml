@@ -1,0 +1,50 @@
+name: Basset
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      scope:
+        type: choice
+        options: [all, changed, affected, failed]
+        default: all
+      base:
+        description: Collie Git ref for changed or affected
+        default: HEAD~1
+      live:
+        description: Run a trusted Claude case on main
+        type: boolean
+        default: false
+      baseline:
+        description: Optional run.json path in checkout
+        default: ""
+permissions:
+  contents: read
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci --ignore-scripts && npm test && npm run build
+      - uses: actions/checkout@v4
+        with:
+          repository: lorenzh/collie
+          path: collie
+          fetch-depth: 0
+          persist-credentials: false
+      - run: node dist/cli.js validate --repo collie
+      - uses: ./
+        with:
+          repo: collie
+          scope: ${{ inputs.scope || 'all' }}
+          base: ${{ inputs.base || 'HEAD~1' }}
+          baseline: ${{ inputs.baseline }}
+          case: prose/2
+          dry-run: ${{ !(github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.live) }}
+          anthropic-api-key: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.live && secrets.ANTHROPIC_API_KEY || '' }}

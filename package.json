@@ -1,0 +1,39 @@
+{
+  "name": "@losoft/basset",
+  "version": "0.1.0-alpha.0",
+  "description": "Evaluate agent skills with Claude and Codex over ACP.",
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "test": "tsc && node --test *.test.ts",
+    "prepack": "npm run build"
+  },
+  "keywords": [],
+  "type": "module",
+  "dependencies": {
+    "@agentclientprotocol/claude-agent-acp": "^0.119.2",
+    "@agentclientprotocol/codex-acp": "^2.17.0",
+    "@agentclientprotocol/sdk": "^2.16.0",
+    "yaml": "^2.9.1"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "prettier": "^3.10.3",
+    "typescript": "^7.1.2"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/lorenzh/basset.git"
+  },
+  "bin": {
+    "basset": "dist/cli.js"
+  },
+  "engines": {
+    "node": ">=24.12"
+  },
+  "files": [
+    "dist"
+  ],
+  "publishConfig": {
+    "access": "public"
+  }
+}

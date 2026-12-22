@@ -1,0 +1,7 @@
+node_modules/
+results/
+report/
+
+dist/
+*.tgz
+.basset/

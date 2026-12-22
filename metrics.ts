@@ -1,0 +1,110 @@
+import type { Job, Row, Usage } from "./plan.ts";
+import type { Agent } from "./agent.ts";
+export const other = (a: Agent) => (a === "claude" ? "codex" : "claude");
+type Rates = Record<
+  string,
+  { input: number; output: number; read: number; write: number }
+>;
+export function cost(
+  usage: Usage | undefined,
+  model: string | undefined,
+  rates: Rates,
+) {
+  const rate = model && rates[model];
+  if (!usage || !rate) return;
+  const pairs = [
+    [usage.inputTokens, rate.input],
+    [usage.outputTokens, rate.output],
+    [usage.cachedReadTokens, rate.read],
+    [usage.cachedWriteTokens, rate.write],
+  ];
+  if (pairs.flat().some((n) => !Number.isFinite(n) || n < 0)) return;
+  return pairs.reduce((sum, [n, p]) => sum + n * p, 0) / 1e6;
+}
+export function estimate(
+  jobs: Job[],
+  history: Row[],
+  review: boolean,
+  rates: Rates,
+) {
+  let tokens = 0,
+    ms = 0,
+    usd = 0,
+    known = 0,
+    priced = 0;
+  const calls = jobs.length * (review ? 2 : 1);
+  for (const j of jobs) {
+    const samples = history.filter(
+      (r) =>
+        r.key === j.task.key &&
+        r.test === j.task.test &&
+        r.agent === j.agent &&
+        ["executed", "passed", "failed"].includes(r.status),
+    );
+    for (const judge of review ? [false, true] : [false]) {
+      const records = samples
+        .map((r) => (judge ? r.review : r))
+        .filter(
+          (r) => !!r && r.ms != null && Number.isFinite(r.usage?.totalTokens),
+        )
+        .filter((r) => r !== undefined);
+      if (!records.length) continue;
+      known++;
+      let subtotal = 0;
+      for (const r of records) {
+        tokens += r.usage!.totalTokens / records.length;
+        ms += r.ms! / records.length;
+        subtotal += (cost(r.usage, r.model, rates) ?? NaN) / records.length;
+      }
+      if (Number.isFinite(subtotal)) {
+        usd += subtotal;
+        priced++;
+      }
+    }
+  }
+  return {
+    calls,
+    reviews: calls - jobs.length,
+    known,
+    priced,
+    tokens: known === calls ? Math.round(tokens) : null,
+    seconds: known === calls ? Math.round(ms / 100) / 10 : null,
+    usd: priced === calls ? Number(usd.toFixed(6)) : null,
+  };
+}
+export function compare(r: Row, previous: Row[]) {
+  const old = previous.find(
+    (p) => p.agent === r.agent && p.key === r.key && p.n === r.n,
+  );
+  if (!old) {
+    r.note = "No matching trial";
+    return;
+  }
+  if (
+    old.test !== r.test ||
+    old.model !== r.model ||
+    old.version !== r.version ||
+    old.judge !== r.judge ||
+    old.review?.model !== r.review?.model ||
+    old.review?.version !== r.review?.version ||
+    ![r, old].every(
+      (p) =>
+        ["executed", "passed", "failed"].includes(p.status) && p.ms != null,
+    )
+  ) {
+    r.note = "Incompatible or incomplete";
+    return;
+  }
+  r.delta = {
+    ms: r.ms! - old.ms!,
+    tokens:
+      r.usage?.totalTokens != null && old.usage?.totalTokens != null
+        ? r.usage.totalTokens - old.usage.totalTokens
+        : undefined,
+    quality:
+      r.review && old.review
+        ? Number(r.review.pass) - Number(old.review.pass)
+        : undefined,
+  };
+  r.note = old.revision === r.revision ? "Same skill" : "Skill changed";
+}

@@ -1,0 +1,85 @@
+name: Basset
+description: Plan or run skill evaluations and attach a portable report
+inputs:
+  repo:
+    description: Skill repository relative to the workspace
+    default: "."
+  scope:
+    description: all, changed, affected or failed
+    default: affected
+  base:
+    description: Git reference for changed or affected
+    default: ""
+  baseline:
+    description: Downloaded run.json for comparisons or retries
+    default: ""
+  history:
+    description: Optional historical run.json for estimates
+    default: ""
+  prices:
+    description: Optional JSON with USD rates per million tokens
+    default: ""
+  agents:
+    description: Comma-separated ACP agents
+    default: claude
+  case:
+    description: Optional skill/id
+    default: ""
+  dry-run:
+    description: Set false only for trusted live runs
+    default: "true"
+  review:
+    description: Cross-review using the other agent
+    default: "false"
+  max-runs:
+    description: Maximum agent and reviewer sessions
+    default: "20"
+  repetitions:
+    description: Repeated trials per case
+    default: ""
+  artifact:
+    description: Name of the uploaded artifact
+    default: skill-report
+  anthropic-api-key:
+    description: Optional credential for trusted live Claude sessions
+    default: ""
+outputs:
+  report:
+    description: Path to the offline HTML
+    value: ${{ steps.run.outputs.report }}
+  json:
+    description: Path to plan.json or run.json
+    value: ${{ steps.run.outputs.json }}
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@v4
+      with:
+        node-version: "24"
+    - shell: bash
+      run: npm ci --ignore-scripts --prefix "$GITHUB_ACTION_PATH"
+    - id: run
+      shell: bash
+      env:
+        REPO: ${{ inputs.repo }}
+        SCOPE: ${{ inputs.scope }}
+        BASE: ${{ inputs.base || github.event.pull_request.base.sha || github.event.before }}
+        BASELINE: ${{ inputs.baseline }}
+        HISTORY: ${{ inputs.history }}
+        PRICES: ${{ inputs.prices }}
+        AGENTS: ${{ inputs.agents }}
+        CASE_ID: ${{ inputs.case }}
+        PLAN_ONLY: ${{ inputs.dry-run }}
+        REVIEW: ${{ inputs.review }}
+        MAX_RUNS: ${{ inputs.max-runs }}
+        REPEATS: ${{ inputs.repetitions }}
+        ANTHROPIC_API_KEY: ${{ inputs.anthropic-api-key }}
+      run: bash "$GITHUB_ACTION_PATH/action.sh"
+    - uses: actions/upload-artifact@v4
+      if: always() && steps.run.outputs.report != ''
+      with:
+        name: ${{ inputs.artifact }}
+        if-no-files-found: warn
+        path: |
+          ${{ steps.run.outputs.report }}
+          ${{ steps.run.outputs.json }}

@@ -1,0 +1,4 @@
+{
+  "sonnet": { "input": 3, "output": 15, "read": 0.3, "write": 3.75 },
+  "gpt-6.3-astra": { "input": 2, "output": 10, "read": 0.2, "write": 2 }
+}
