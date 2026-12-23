@@ -1,3 +1,5 @@
+import { developers } from "./developers.mjs";
+import { tutorial } from "./tutorial.mjs";
 import { guide, walkthrough } from "./guide.mjs";
 import {
   readFileSync as read,
@@ -17,6 +19,8 @@ const style = text("style.css").replace(/fonts\/([a-z-]+\.woff2)/g, (path) =>
 );
 const version = JSON.parse(text("../package.json")).version;
 const project = "https://github.com/lorenzh/basset";
+const site = "https://basset.losoft.dev/";
+const socialPreview = new URL("social-preview.png", site).href;
 const icon = (path) =>
   '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2">' +
   path +
@@ -178,8 +182,47 @@ const docs = [
     base + "smoke --local claude codex",
   ],
 ];
-function page(title, description, navigation, content, brand = logo) {
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${title}</title><meta name="description" content="${description}"><link rel="icon" href="${mark}"><style>${style}</style></head>
+function page(
+  title,
+  description,
+  navigation,
+  content,
+  brand = logo,
+  path = "",
+) {
+  const attribute = (value) => esc(value).replaceAll('"', "&quot;");
+  const metadata = [
+    ["og:type", "website"],
+    ["og:title", title],
+    ["og:description", description],
+    ["og:url", new URL(path, site).href],
+    ["og:image", socialPreview],
+    ["og:image:type", "image/png"],
+    ["og:image:width", "1280"],
+    ["og:image:height", "640"],
+    [
+      "og:image:alt",
+      "Basset – Test skills with real agents. A basset hound follows a trail in the mountains.",
+    ],
+  ].map(
+    ([property, value]) =>
+      `<meta property="${property}" content="${attribute(value)}">`,
+  );
+  metadata.push(
+    ...[
+      ["twitter:card", "summary_large_image"],
+      ["twitter:title", title],
+      ["twitter:description", description],
+      ["twitter:image", socialPreview],
+      [
+        "twitter:image:alt",
+        "Basset – Test skills with real agents. A basset hound follows a trail in the mountains.",
+      ],
+    ].map(
+      ([name, value]) => `<meta name="${name}" content="${attribute(value)}">`,
+    ),
+  );
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${title}</title><meta name="description" content="${attribute(description)}">${metadata.join("")}<link rel="icon" href="${mark}"><style>${style}</style></head>
 <body id="top"><a class="skip" href="#main">Skip to content</a>
 <header class="wrap">${brand}<nav id="links">${navigation}</nav>
 <div class="tools">
@@ -195,11 +238,11 @@ ${text("fonts/fraunces-LICENSE.txt").replaceAll("--", "- -")}
 const html = page(
   "Basset · Test agent skills",
   intro,
-  `<a href="#planner">Planner</a><a href="#start">Quickstart</a><a href="#actions">GitHub Actions</a><a href="reports/index.html">Reports</a><a href="#docs">Docs</a>`,
+  `<a href="#planner">Planner</a><a href="#start">Quickstart</a><a href="#actions">GitHub Actions</a><a href="reports/index.html">Reports</a><a href="docs/index.html">Docs</a>`,
   `<section class="wrap hero"><div class="intro">
 <a class="version" href="https://www.npmjs.com/package/@losoft/basset"><span></span>npm <i>/</i> v${version}</a>
 <h1>Test skills with<br><em>real agents<b>.</b></em></h1>
-<p>${intro}</p><div class="actions"><a class="primary" href="#start">${link} ${icon('<path d="M12 3v18m-7-7 7 7 7-7"/>')}</a><a class="textlink" href="#docs">${icon('<path d="M12 6Q8 3 2 5v15q6-2 10 1 4-3 10-1V5q-6-2-10 1v15"/>')} Read the docs</a></div>
+<p>${intro}</p><div class="actions"><a class="primary" href="#start">${link} ${icon('<path d="M12 3v18m-7-7 7 7 7-7"/>')}</a><a class="textlink" href="docs/index.html">${icon('<path d="M12 6Q8 3 2 5v15q6-2 10 1 4-3 10-1V5q-6-2-10 1v15"/>')} Read the docs</a></div>
 </div><img class="art" src="${trail}" alt="" width="780" height="580"></section>
 <section id="planner"><div class="wrap installer"><div><h2>Plan before you run.</h2><p>Choose a scope, then compare a full run with one that reuses a saved baseline. Each new trial uses one answer and one review. Incremental examples assume a previous full run in <code>results/benchmark</code>.</p>
 <p class="note">Simulation · Two agents · <a href="https://github.com/lorenzh/collie/tree/bc6308d">Collie snapshot</a> · No live calls</p></div>
@@ -217,7 +260,19 @@ const html = page(
 ${code(text("example.yml").trim(), "Copy workflow")}
 <p>Open the workflow run and download <code>skill-report</code>. Read <code>plan.html</code> in your browser or use <code>plan.json</code> in another tool.</p></div>
 </section>
-<section class="wrap grid section" id="docs"><div><small>Documentation</small><h2>Working with Basset.</h2><a class="readme textlink" href="reports/index.html">How to read a report ${arrow}</a><a class="readme textlink" href="${project}/releases/tag/v${version}">Release notes ${arrow}</a><a class="readme textlink" href="${project}#readme">README ${arrow}</a></div><div class="questions">${docs.map(([q, a, s]) => (q === "How do I run a live evaluation?" ? '<details id="live"><summary>' : "<details><summary>") + q + "</summary><p>" + a + "</p>" + (s ? code(s.trim()) : "") + "</details>").join("")}</div></section>`,
+<section class="wrap grid section" id="docs"><div><small>Documentation</small><h2>Working with Basset.</h2><a class="readme textlink" href="docs/index.html">Developer reference ${arrow}</a><a class="readme textlink" href="reports/index.html">How to read a report ${arrow}</a><a class="readme textlink" href="${project}/releases/tag/v${version}">Release notes ${arrow}</a><a class="readme textlink" href="${project}#readme">README ${arrow}</a></div><div class="questions">${docs.map(([q, a, s]) => (q === "How do I run a live evaluation?" ? '<details id="live"><summary>' : "<details><summary>") + q + "</summary><p>" + a + "</p>" + (s ? code(s.trim()) : "") + "</details>").join("")}</div></section>`,
+);
+mkdirSync("dist/docs", { recursive: true });
+write(
+  "dist/docs/index.html",
+  page(
+    "Skill developer reference · Basset",
+    "Build evaluations, configure ACP adapters and run incremental benchmarks.",
+    '<a href="../index.html">Home</a><a href="../reports/index.html">Reading reports</a><a href="../index.html#docs">FAQ</a>',
+    developers(code, text("example.yml"), version),
+    logo.replace("#top", "../index.html"),
+    "docs/",
+  ),
 );
 mkdirSync("dist/reports", { recursive: true });
 write(
@@ -225,15 +280,20 @@ write(
   page(
     "Reading reports · Basset",
     "Understand Basset results, review evidence and decide what to fix with real Collie trials.",
-    '<a href="../index.html">Home</a><a href="../index.html#docs">Documentation</a><a href="#reference">Reference</a>',
+    '<a href="../index.html">Home</a><a href="../docs/index.html">Documentation</a><a href="#reference">Reference</a>',
     `<section class="wrap guidehero"><small>Basset / Report guide</small><h1>Reading <em>reports<b>.</b></em></h1>
-<p>Open <code>plan.html</code> for a forecast or <code>index.html</code> for live results. Start with one row and see which checks determined its status.</p></section>
+<p>Follow one documentation task from the user’s request to a failed check, a one-line diff and a second run.</p></section>
+${tutorial()}
 ${walkthrough()}
 <section id="reports" class="wrap grid section"><div><small>Reference</small><h2 id="reference">From results to decisions.</h2><p>For the 0.3.0 preview examples, use the matching <a href="${project}/tree/a1f5d0f"><u>Basset</u></a> and <a href="https://github.com/lorenzh/collie/tree/28b9586"><u>Collie</u></a> checkouts.</p></div><div class="questions">${guide(text("../docs/guide.md"), project, esc, code)}</div></section>`,
     logo.replace("#top", "../index.html"),
+    "reports/",
   ),
 );
+for (const name of ["before", "after"])
+  write("dist/reports/" + name + ".html", text("examples/" + name + ".html"));
 write("dist/index.html", html);
+write("dist/social-preview.png", read("social-preview.png"));
 write("dist/.nojekyll", "");
 write("dist/dm-sans-LICENSE.txt", text("fonts/dm-sans-LICENSE.txt"));
 

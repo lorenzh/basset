@@ -10,7 +10,8 @@ for (const button of modes?.querySelectorAll("button") ?? []) {
   };
 }
 function revealLive() {
-  if (location.hash === "#live") document.getElementById("live").open = true;
+  const live = document.getElementById("live");
+  if (live && location.hash === "#live") live.open = true;
 }
 window.addEventListener("hashchange", revealLive);
 revealLive();
@@ -67,3 +68,43 @@ function selectTrial(selected) {
 }
 for (const trial of trials) trial.onclick = () => selectTrial(trial);
 selectTrial(trials[0]);
+
+const search = document.querySelector(".manual input");
+if (search) {
+  const chapters = [...document.querySelectorAll(".chapters section")];
+  const links = [...document.querySelectorAll(".topics a")];
+  const empty = document.querySelector(".chapters [role=status]");
+  function filterTopics() {
+    const query = search.value.toLowerCase().trim();
+    chapters.forEach((section, i) => {
+      const match = section.textContent.toLowerCase().includes(query);
+      section.hidden = links[i].hidden = !match;
+    });
+    empty.hidden = chapters.some((section) => !section.hidden);
+  }
+  search.oninput = filterTopics;
+  search.onkeydown = (event) => {
+    if (event.key === "Enter") links.find((link) => !link.hidden)?.click();
+  };
+  window.addEventListener("hashchange", () => {
+    const target = document.getElementById(location.hash.slice(1));
+    if (target && chapters.includes(target) && target.hidden) {
+      search.value = "";
+      filterTopics();
+      target.scrollIntoView();
+    }
+  });
+  const currentTopic = () => {
+    const current = chapters
+      .filter((c) => !c.hidden && c.getBoundingClientRect().top < 120)
+      .at(-1);
+    links.forEach((link, i) => {
+      if (chapters[i] === current)
+        link.setAttribute("aria-current", "location");
+      else link.removeAttribute("aria-current");
+    });
+  };
+  window.addEventListener("scroll", currentTopic, { passive: true });
+  search.addEventListener("input", currentTopic);
+  currentTopic();
+}
