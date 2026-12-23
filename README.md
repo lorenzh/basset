@@ -2,17 +2,18 @@
 
 Evaluate skills with agents that use the Agent Client Protocol (ACP). Preview the work before spending model quota and open the HTML report offline.
 
-Use Linux with Node.js 24.12 or newer. For a source checkout, follow the build instructions below. Once version 0.1.0 is on npm, use these commands in a skill repository.
+Use Linux with Node.js 24.12 or newer. For a source checkout, follow the build instructions below. For the npm package, use these commands in a skill repository.
 
 ```sh
-npx --yes @losoft/basset@0.1.0 --version
-npx --yes @losoft/basset@0.1.0 validate
-npx --yes @losoft/basset@0.1.0 benchmark --dry-run
+npx --yes @losoft/basset --version
+npx --yes @losoft/basset validate
+npx --yes @losoft/basset benchmark --dry-run
 ```
 
 The packaged command `basset` accepts the same arguments as `node dist/cli.js` in the examples below.
 
 See the [development guide](https://github.com/lorenzh/basset/blob/main/AGENTS.md) for the repository layout and focused tests.
+See [release instructions](https://github.com/lorenzh/basset/blob/main/docs/releasing.md) for staging, trusted publishing and recovery.
 
 ## Try it with Collie
 
