@@ -1,7 +1,7 @@
 const notice = document.querySelector("#notice");
 let timer;
 const modes = document.querySelector(".modes");
-for (const button of modes.querySelectorAll("button")) {
+for (const button of modes?.querySelectorAll("button") ?? []) {
   button.onclick = () => {
     for (const b of modes.querySelectorAll("button"))
       b.setAttribute("aria-pressed", String(b === button));
@@ -56,3 +56,14 @@ document.addEventListener("keydown", (e) => {
     menu.focus();
   }
 });
+
+const trials = document.querySelectorAll(".trial");
+function selectTrial(selected) {
+  for (const trial of trials) {
+    trial.setAttribute("aria-pressed", String(trial === selected));
+    document.getElementById(trial.getAttribute("aria-controls")).hidden =
+      trial !== selected;
+  }
+}
+for (const trial of trials) trial.onclick = () => selectTrial(trial);
+selectTrial(trials[0]);
