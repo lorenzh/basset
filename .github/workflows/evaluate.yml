@@ -36,6 +36,7 @@ jobs:
         with:
           node-version: 24
       - run: npm ci --ignore-scripts && npm test && npm run build
+      - run: node site/test-docs.mjs
       - uses: actions/checkout@v7
         with:
           repository: lorenzh/collie
