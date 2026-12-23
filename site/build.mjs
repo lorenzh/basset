@@ -1,3 +1,4 @@
+import { tutorial } from "./tutorial.mjs";
 import { guide, walkthrough } from "./guide.mjs";
 import {
   readFileSync as read,
@@ -227,12 +228,15 @@ write(
     "Understand Basset results, review evidence and decide what to fix with real Collie trials.",
     '<a href="../index.html">Home</a><a href="../index.html#docs">Documentation</a><a href="#reference">Reference</a>',
     `<section class="wrap guidehero"><small>Basset / Report guide</small><h1>Reading <em>reports<b>.</b></em></h1>
-<p>Open <code>plan.html</code> for a forecast or <code>index.html</code> for live results. Start with one row and see which checks determined its status.</p></section>
+<p>Follow one documentation task from the user’s request to a failed check, a one-line diff and a second run.</p></section>
+${tutorial()}
 ${walkthrough()}
 <section id="reports" class="wrap grid section"><div><small>Reference</small><h2 id="reference">From results to decisions.</h2><p>For the 0.3.0 preview examples, use the matching <a href="${project}/tree/a1f5d0f"><u>Basset</u></a> and <a href="https://github.com/lorenzh/collie/tree/28b9586"><u>Collie</u></a> checkouts.</p></div><div class="questions">${guide(text("../docs/guide.md"), project, esc, code)}</div></section>`,
     logo.replace("#top", "../index.html"),
   ),
 );
+for (const name of ["before", "after"])
+  write("dist/reports/" + name + ".html", text("examples/" + name + ".html"));
 write("dist/index.html", html);
 write("dist/.nojekyll", "");
 write("dist/dm-sans-LICENSE.txt", text("fonts/dm-sans-LICENSE.txt"));

@@ -23,7 +23,7 @@ assert.doesNotMatch(
 assert.equal(s.match(/<details[ >]/g).length, 9);
 assert(s.includes('href="reports/index.html"'));
 const report = readFileSync(new URL("reports/index.html", root), "utf8");
-assert.equal(report.match(/class="trial"/g).length, 5);
+assert.equal(report.match(/class="trial"/g).length, 4);
 assert(report.includes('href="../index.html#docs"'));
 for (const [, id] of report.matchAll(/(?:aria-controls="|href="#)([^"]+)"/g))
   assert(report.includes('id="' + id + '"'));
@@ -57,3 +57,28 @@ assert(
   ),
 );
 console.log(page, "OK");
+assert.equal(report.match(/name="checks"/g).length, 4);
+assert(report.includes("+ # export example documented"));
+for (const name of ["before", "after"]) {
+  const path = name + ".html";
+  assert(report.includes('href="' + path + '"'));
+  const snapshot = readFileSync(new URL("reports/" + path, root), "utf8");
+  assert(
+    snapshot.includes(
+      "Quality gate · " + (name === "before" ? "failed" : "passed"),
+    ),
+  );
+  assert.doesNotMatch(
+    snapshot,
+    /<script|<iframe|\bsrc=|\/home\/|\/Users\/|file:\/\//i,
+  );
+  assert.equal(snapshot.match(/<b>docs\/1<\/b>/g).length, 2);
+  assert.equal(
+    snapshot.match(/<b>fail<\/b>/g)?.length ?? 0,
+    name === "before" ? 2 : 0,
+  );
+  assert.equal(
+    snapshot.match(/<b>pass<\/b>/g)?.length,
+    name === "before" ? 6 : 8,
+  );
+}
