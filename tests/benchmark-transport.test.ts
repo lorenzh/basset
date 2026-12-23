@@ -105,7 +105,10 @@ test("synthetic ACP transport isolates prompt, reviewer and saved answer across 
   );
   assert.equal(read("good/run.json"), original);
   assert.equal(cli("report", "bad/run.json").status, 0);
-  assert.match(read("report/index.html"), /regression/);
+  const report = read("report/index.html");
+  assert.match(report, /lang="en"/);
+  assert.match(report, /vs. baseline/);
+  assert.match(report, /regression/);
   assert.equal(trial("unknown", "ambiguous", 2).status, "unknown");
   assert.equal(trial("cut", "interrupt", 2).status, "incomplete");
   assert.equal(existsSync(file("cut/private/0-answer.txt")), false);
