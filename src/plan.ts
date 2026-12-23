@@ -73,6 +73,7 @@ export type Row = {
     criterion?: [number, number];
   };
   check?: { verdict: "pass" | "fail" | "unknown"; failed: string[] };
+  reusedRegression?: boolean;
   delta?: {
     checks?: "regression" | "recovery" | "unchanged";
     tokens?: number;

@@ -92,6 +92,11 @@ export function select(
     ) {
       Object.assign(row, old, {
         source: "reused",
+        reusedRegression:
+          old.reusedRegression ||
+          old.delta?.checks === "regression" ||
+          old.delta?.quality === -1 ||
+          undefined,
         delta: undefined,
         note: undefined,
       });

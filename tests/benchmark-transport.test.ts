@@ -156,6 +156,32 @@ test("synthetic ACP transport isolates prompt, reviewer and saved answer across 
   const original = read("good/run.json");
   const bad = trial("bad", "broken", 1, "--baseline", "good/run.json");
   assert.equal(bad.delta.checks, "regression");
+  const reusePolicy = {
+    minCoverage: 100,
+    minPassRate: 0,
+    failOnRegression: true,
+  };
+  put("strict.json", JSON.stringify(reusePolicy));
+  const rerun = cli(
+    "benchmark",
+    "--local",
+    "--mode",
+    "incremental",
+    "--adapters",
+    "commands.json",
+    "--agents",
+    "fake",
+    "--out",
+    "reused",
+    "--baseline",
+    "bad/run.json",
+    "--gate",
+    "strict.json",
+  );
+  assert.equal(rerun.status, 1);
+  const reuse = JSON.parse(read("reused/run.json"));
+  assert.equal(reuse.measured.calls, 0);
+  assert.equal(reuse.gate.groups[0].regressions, 1);
   assert.equal(cli("gate", "bad/run.json", "gate.json").status, 1);
   assert.deepEqual(bad.check.failed, [
     "contains[0]",

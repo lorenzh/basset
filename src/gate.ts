@@ -66,6 +66,18 @@ function verdict(row: Row) {
 }
 
 export function evaluateGate(rows: Row[], p: Policy, uncovered: string[] = []) {
+  if (
+    rows.some(
+      (r) =>
+        typeof r?.agent !== "string" ||
+        !r.agent ||
+        typeof r.key !== "string" ||
+        !["unknown", "incomplete", "passed", "executed", "failed"].includes(
+          r.status,
+        ),
+    )
+  )
+    throw Error("Invalid gate trial");
   const critical = new Set(p.criticalCases);
   const groups = Array.from(
     Map.groupBy(rows, (r) => r.agent),
@@ -89,7 +101,11 @@ export function evaluateGate(rows: Row[], p: Policy, uncovered: string[] = []) {
           trial.source === "reused"
         )
           compared++;
-        if (trial.delta?.checks === "regression" || trial.delta?.quality === -1)
+        if (
+          trial.reusedRegression ||
+          trial.delta?.checks === "regression" ||
+          trial.delta?.quality === -1
+        )
           regressions++;
       }
       const decided = passed + failed;
