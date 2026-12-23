@@ -12,7 +12,7 @@ import { resolve, dirname } from "node:path";
 import { tmpdir } from "node:os";
 import { parseArgs } from "node:util";
 import assert from "node:assert/strict";
-import { checkAnswer } from "./dist/checks.js";
+import { checkAnswer } from "../dist/checks.js";
 const { values: v } = parseArgs({
   options: {
     repo: { type: "string", default: "../collie" },

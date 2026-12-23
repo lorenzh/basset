@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { Answer } from "./answer.ts";
+import { Answer } from "../src/answer.ts";
 
 type Step = "tool" | [text: string, phase?: string, messageId?: string];
 

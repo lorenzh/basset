@@ -4,6 +4,8 @@ Evaluate skills with agents that use the Agent Client Protocol (ACP). Preview th
 
 **Early development.** The npm package name is `@losoft/basset`. For now, build from source on Linux with Node.js 24.12 or newer.
 
+See the [development guide](AGENTS.md) for the repository layout and focused tests.
+
 ## Try it with Collie
 
 From the Basset checkout, with [Collie](https://github.com/lorenzh/collie) checked out next to it, run
@@ -152,9 +154,9 @@ The public report lists failed check IDs such as `contains[0]`. For comparable t
 After building, run these from the Basset checkout with a sibling Collie clone containing commit `647d4de`. Use `--ref HEAD` to select another committed layout containing the same prose case and fixture. The first command only plans. The second uses twelve model calls. The separate inventory probe makes eight calls. Neither live script runs on pull requests.
 
 ```sh
-node acceptance.mjs --repetitions 2 --max-runs 12
-node acceptance.mjs --repetitions 2 --max-runs 12 --live
-node probe.mjs --live
+node scripts/acceptance.mjs --repetitions 2 --max-runs 12
+node scripts/acceptance.mjs --repetitions 2 --max-runs 12 --live
+node scripts/probe.mjs --live
 ```
 
 The acceptance script reads three pinned Git blobs into a temporary directory, calibrates the checker, then plans the original, a changed flag instruction and the byte-identical restoration. It checks literal preservation of the flag, version and platform names. A surviving mutation means the answer still satisfied those checks. Mixed or missing effects remain inconclusive. The answer checks cannot establish code quality or prove activation. The report counts native calls and visible skill content separately.
@@ -175,7 +177,7 @@ Declare required dependencies in `basset.json`, for example `{"dependencies":{"c
 ```sh
 node dist/cli.js benchmark --repo ../collie --scope affected --base origin/main \
   --agents claude,codex --review --baseline results/first/run.json \
-  --prices prices.example.json --dry-run --out results/forecast
+  --prices examples/prices.example.json --dry-run --out results/forecast
 ```
 
 The previous run provides matched trial deltas and historical usage. Override the latter with `--history run.json`. Compare the same test, trial, model alias, adapter and reviewer settings. Model aliases and local profiles may change. Repeat close results with `--repetitions 3`. Use the original trials for retries.

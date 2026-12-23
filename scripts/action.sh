@@ -21,4 +21,4 @@ esac
 [[ -z "$REPEATS" ]] || args+=(--repetitions "$REPEATS")
 [[ -n "${ANTHROPIC_API_KEY:-}" ]] || unset ANTHROPIC_API_KEY
 printf 'report=%s/%s\njson=%s/%s\n' "$out" "$page" "$out" "$json" >> "$GITHUB_OUTPUT"
-node "$GITHUB_ACTION_PATH/cli.ts" "${args[@]}"
+node "$GITHUB_ACTION_PATH/src/cli.ts" "${args[@]}"

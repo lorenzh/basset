@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { observe, collectOutput } from "./activation.ts";
-import type { Event } from "./agent.ts";
+import { observe, collectOutput } from "../src/activation.ts";
+import type { Event } from "../src/agent.ts";
 
 const body = "---\nname: prose\n---\nPrivate instructions";
 const claude = { ".claude/skills/prose/SKILL.md": body };

@@ -1,5 +1,5 @@
-import { run } from "./dist/agent.js";
-import { preflight } from "./dist/isolated.js";
+import { run } from "../dist/agent.js";
+import { preflight } from "../dist/isolated.js";
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { resolve } from "node:path";

@@ -45,7 +45,7 @@ test("synthetic ACP transport isolates prompt, reviewer and saved answer across 
   const put = (path: string, s: string) => writeFileSync(file(path), s);
   const read = (path: string) => readFileSync(file(path), "utf8");
   const cli = (...args: string[]) =>
-    spawnSync(process.execPath, [resolve("cli.ts"), ...args], {
+    spawnSync(process.execPath, [resolve("src/cli.ts"), ...args], {
       cwd,
       encoding: "utf8",
     });

@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { adapters, reviewer } from "./adapters.ts";
-import { run } from "./agent.ts";
+import { adapters, reviewer } from "../src/adapters.ts";
+import { run } from "../src/agent.ts";
 test("extra ACP commands require explicit names and argv arrays", () => {
   for (const bad of [
     { a: "exec" },

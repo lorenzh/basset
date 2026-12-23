@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readChecks, checkAnswer } from "./checks.ts";
-import { frontmatter } from "./validate.ts";
+import { readChecks, checkAnswer } from "../src/checks.ts";
+import { frontmatter } from "../src/validate.ts";
 test("literal checks are opt-in, case-sensitive and require all evidence", () => {
   const rules = readChecks({
     contains: ["--csv", "1.4"],
