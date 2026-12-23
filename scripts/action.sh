@@ -1,10 +1,12 @@
 #!/usr/bin/env bash
 set -euo pipefail
 out=$(mktemp -d "$RUNNER_TEMP/basset.XXXXXXXX")
-args=(benchmark --repo "$GITHUB_WORKSPACE/$REPO" --scope "$SCOPE" --agents "$AGENTS" --out "$out" --max-runs "$MAX_RUNS")
+args=(benchmark --mode "${MODE:-incremental}" --cache-key "${CACHE_KEY:-}" --repo "$GITHUB_WORKSPACE/$REPO" --scope "$SCOPE" --agents "$AGENTS" --out "$out" --max-runs "$MAX_RUNS")
 case "$PLAN_ONLY" in
   true) args+=(--dry-run); page=plan.html; json=plan.json ;;
-  false) args+=(--local); page=index.html; json=run.json ;;
+  false)
+    [[ "$GITHUB_EVENT_NAME" == workflow_dispatch || ( "$GITHUB_EVENT_NAME" == push && "$MODE" != full ) ]] && [[ "$GITHUB_REF" == refs/heads/main ]] || exit 2
+    args+=(--local); page=index.html; json=run.json ;;
   *) echo "Invalid dry-run input" >&2; exit 2 ;;
 esac
 case "$REVIEW" in
@@ -20,5 +22,10 @@ esac
 [[ -z "$CASE_ID" ]] || args+=(--case "$CASE_ID")
 [[ -z "$REPEATS" ]] || args+=(--repetitions "$REPEATS")
 [[ -n "${ANTHROPIC_API_KEY:-}" ]] || unset ANTHROPIC_API_KEY
-printf 'report=%s/%s\njson=%s/%s\n' "$out" "$page" "$out" "$json" >> "$GITHUB_OUTPUT"
-node "$GITHUB_ACTION_PATH/src/cli.ts" "${args[@]}"
+status=0
+node "$GITHUB_ACTION_PATH/src/cli.ts" "${args[@]}" || status=$?
+if [[ -s "$out/plan.json" ]]; then page=plan.html; json=plan.json; fi
+if [[ -s "$out/$page" && -s "$out/$json" ]]; then
+  printf 'report=%s/%s\njson=%s/%s\n' "$out" "$page" "$out" "$json" >> "$GITHUB_OUTPUT"
+fi
+exit "$status"

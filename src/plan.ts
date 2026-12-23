@@ -29,6 +29,12 @@ export type Case = {
 export type Job = { task: Case; agent: Agent; n: number };
 export type Usage = Record<string, number>;
 export type Row = {
+  source?: "new" | "stale" | "reused" | "rerun" | "regrade";
+  execution?: string;
+  answerId?: string;
+  gradedAt?: string;
+  fingerprint?: string;
+  measuredAt?: string;
   key: string;
   agent: Agent;
   n: number;

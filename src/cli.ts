@@ -110,6 +110,7 @@ async function main() {
   basset --version
   basset validate [--repo PATH]
   basset eval | benchmark [--repo PATH] [--agents NAME,NAME] [--adapters FILE] [--case skill/id]
+    [--mode incremental|full|retry] [--cache-key STRING]
     [--scope all|changed|affected|failed] [--base REF] [--baseline run.json]
     [--review] [--history run.json] [--prices rates.json] [--repetitions N]
     [--profile local|isolated] [--use-login] [--max-runs N] [--max-cost USD] [--out DIR] --dry-run | --local

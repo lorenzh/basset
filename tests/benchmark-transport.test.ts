@@ -47,6 +47,7 @@ test("synthetic ACP transport isolates prompt, reviewer and saved answer across 
   const cli = (...args: string[]) =>
     spawnSync(process.execPath, [resolve("src/cli.ts"), ...args], {
       cwd,
+      env: { ...process.env, GITHUB_ACTIONS: "false" },
       encoding: "utf8",
     });
   for (const dir of ["skills/a", "evals/a"])
@@ -75,6 +76,8 @@ test("synthetic ACP transport isolates prompt, reviewer and saved answer across 
     const result = cli(
       "benchmark",
       "--local",
+      "--mode",
+      "full",
       "--adapters",
       "commands.json",
       "--agents",
@@ -98,7 +101,10 @@ test("synthetic ACP transport isolates prompt, reviewer and saved answer across 
     "contains[2]",
     "contains[3]",
   ]);
-  assert.equal(read("bad/private/0-answer.txt"), "Export writes a header.");
+  assert.equal(
+    read("bad/private/" + bad.answerId + "-answer.txt"),
+    "Export writes a header.",
+  );
   assert.equal(
     trial("restored", "correct", 0, "--baseline", "bad/run.json").delta.checks,
     "recovery",
@@ -111,10 +117,66 @@ test("synthetic ACP transport isolates prompt, reviewer and saved answer across 
   assert.match(report, /regression/);
   assert.equal(trial("unknown", "ambiguous", 2).status, "unknown");
   assert.equal(trial("cut", "interrupt", 2).status, "incomplete");
-  assert.equal(existsSync(file("cut/private/0-answer.txt")), false);
+  assert.equal(existsSync(file("cut/private")), false);
   const rated = trial("graded", "broken", 1, "--agents=fake,judge", "--review");
   assert.equal(rated.review.pass, true);
   assert.equal(rated.status, "failed");
+  const incremental = (...extra: string[]) =>
+    cli(
+      "eval",
+      "--local",
+      "--adapters",
+      "commands.json",
+      "--agents",
+      "fake",
+      "--out",
+      "cache",
+      ...extra,
+    );
+  const cached = () => JSON.parse(read("cache/run.json"));
+  assert.equal(incremental().status, 2);
+  assert.match(read("cache/plan.html"), /No incremental baseline/);
+  assert.ok(!existsSync(file("cache/run.json")));
+  assert.equal(incremental("--mode", "full").status, 1);
+  const measured = cached().rows[0].measuredAt;
+  assert.equal(incremental().status, 1);
+  assert.equal(cached().budget.calls, 0);
+  assert.equal(cached().rows[0].measuredAt, measured);
+  assert.equal(cached().rows[0].source, "reused");
+  assert.equal(incremental("--mode", "retry").status, 1);
+  assert.equal(cached().budget.calls, 1);
+  put("skills/a/SKILL.md", "correct");
+  assert.equal(incremental().status, 0);
+  assert.equal(cached().rows[0].source, "stale");
+  put("README.md", "new docs");
+  assert.equal(incremental().status, 0);
+  assert.equal(cached().saved.calls, 1);
+  assert.equal(incremental("--repetitions", "2", "--max-runs", "1").status, 0);
+  assert.equal(cached().budget.calls, 1);
+  assert.equal(incremental().status, 0);
+  assert.equal(cached().retained.length, 1);
+  assert.equal(incremental("--repetitions", "2").status, 0);
+  assert.equal(cached().saved.calls, 2);
+  assert.equal(incremental("--cache-key", "model-2").status, 0);
+  assert.equal(cached().budget.calls, 1);
+  assert.equal(incremental("--agents=fake,judge", "--review").status, 0);
+  assert.equal(cached().budget.calls, 4);
+  assert.equal(incremental("--agents=fake,judge", "--review").status, 0);
+  assert.equal(cached().saved.calls, 4);
+  assert.equal(cached().budget.calls, 0);
+  put(
+    "evals/a/evals.json",
+    read("evals/a/evals.json").replace("scope", "updated rubric"),
+  );
+  assert.equal(
+    incremental("--agents=fake,judge", "--review", "--max-runs", "2").status,
+    0,
+  );
+  assert.equal(cached().budget.calls, 2);
+  assert.equal(cached().budget.reviews, 2);
+  assert.equal(cached().saved.calls, 2);
+  assert.equal(cached().rows[0].source, "regrade");
+  assert.equal(incremental("--mode", "invalid").status, 2);
   put("commands.json", JSON.stringify({ fake: [...adapter, "changed"] }));
   assert.equal(
     trial("different", "correct", 0, "--baseline", "good/run.json").delta,

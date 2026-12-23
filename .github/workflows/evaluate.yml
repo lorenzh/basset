@@ -5,6 +5,10 @@ on:
   pull_request:
   workflow_dispatch:
     inputs:
+      mode:
+        type: choice
+        options: [incremental, full, retry]
+        default: incremental
       scope:
         type: choice
         options: [all, changed, affected, failed]
@@ -53,6 +57,7 @@ jobs:
       - uses: ./
         with:
           repo: collie
+          mode: ${{ inputs.mode || 'incremental' }}
           scope: ${{ inputs.scope || 'all' }}
           base: ${{ inputs.base || 'HEAD~1' }}
           baseline: ${{ inputs.baseline }}

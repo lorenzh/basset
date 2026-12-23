@@ -31,7 +31,7 @@ Open `results/benchmark/plan.html` to see the cases and call count. No agent run
 
 ```sh
 node dist/cli.js eval --repo ../collie --case prose/2 \
-  --agents claude,codex --local --review --max-runs 4 --out results/first
+  --agents claude,codex --mode full --local --review --max-runs 4 --out results/first
 ```
 
 Each agent answers once. A fresh session in the other client reviews the answer against the hidden rubric. This sends the task and selected skill to the configured providers. To run just Claude, use `--agents claude` and omit `--review`.
@@ -50,11 +50,11 @@ Basset includes tested Claude and Codex adapters. To use another local ACP stdio
 node dist/cli.js benchmark --repo ../collie --adapters adapters.json --agents local --case prose/2 --dry-run
 ```
 
-Replace `--dry-run` with `--local` for live execution. For cross-review specify two different names, for example `--agents local,codex --review`. The action also accepts an explicit `adapters` path. Never use adapter files from untrusted sources. Commands run directly without a shell. Paths containing a slash resolve from the calling directory. Configure authentication outside Basset. Use unique names for different adapter versions. The runner requires ACP initialization, session creation and prompt responses over stdio. It declines permission requests. The separate Collie smoke probe only knows Claude and Codex event formats.
+Replace `--dry-run` with `--mode full --local` for the first live run. For cross-review specify two different names, for example `--agents local,codex --review`. The action also accepts an explicit `adapters` path. Never use adapter files from untrusted sources. Commands run directly without a shell. Paths containing a slash resolve from the calling directory. Configure authentication outside Basset. Use unique names for different adapter versions. The runner requires ACP initialization, session creation and prompt responses over stdio. It declines permission requests. The separate Collie smoke probe only knows Claude and Codex event formats.
 
 ## Reading the results
 
-The report lives in `results/first/index.html`. Rebuild it with `node dist/cli.js report results/first/run.json` to write `report/index.html`. Keep the private answers and reviewer quotes in `private/` local. Choose a fresh output directory for each run.
+The report lives in `results/first/index.html`. Rebuild it with `node dist/cli.js report results/first/run.json` to write `report/index.html`. Keep the private answers and reviewer quotes in `private/` local. Use a separate output directory per project and keep it for subsequent runs.
 
 | Status | Meaning |
 | --- | --- |
@@ -91,7 +91,7 @@ Checks match literal, case-sensitive text in the answer. They do not prove that 
 node dist/cli.js benchmark --repo ../collie --agents claude,codex --case prose/1 \
   --profile isolated --dry-run --out results/plan
 node dist/cli.js benchmark --repo ../collie --agents claude,codex --case prose/1 \
-  --profile isolated --local --use-login --max-runs 2 --out results/discovery
+  --profile isolated --mode full --local --use-login --max-runs 2 --out results/discovery
 ```
 
 Planning needs no login. Live isolation requires Linux, Bubblewrap at `/usr/bin/bwrap`, a standard npm layout and the built-in adapters. Basset checks all selected adapters and reviewers before the first prompt. Unsupported isolation fails without falling back to local execution.
@@ -171,6 +171,26 @@ node scripts/probe.mjs --live
 The acceptance script reads three pinned Git blobs into a temporary directory, calibrates the checker, then plans the original, a changed flag instruction and the byte-identical restoration. It checks literal preservation of the flag, version and platform names. A surviving mutation means the answer still satisfied those checks. Mixed or missing effects remain inconclusive. The answer checks cannot establish code quality or prove activation. The report counts native calls and visible skill content separately.
 
 Share only the top-level `acceptance.json` and `index.html` in the printed results directory. Nested private files contain answers. The separate probe puts a random decoy in temporary host config directories and checks empty, unrelated, automatic and explicit requests separately for each client. Each positive control uses a fresh random value known only through the staged file. The probe reports the returned marker separately from the protocol signal. An empty reply alone cannot prove absence. Synthetic ACP tests exercise transport only.
+
+## Incremental evaluation
+
+In the 0.2 source build, `eval` and `benchmark` default to `incremental`. Scope selects cases. Mode decides which of those cases need new measurements.
+
+```sh
+# Seed a trusted project once, after checking the plan and call limit.
+basset benchmark --mode full --local --max-runs 20
+# Read results/benchmark/run.json and preview the remaining calls.
+basset benchmark --dry-run
+basset benchmark --local --max-runs 20
+# Retry failed, incomplete and unknown trials with their original trial numbers.
+basset benchmark --mode retry --local --max-runs 20
+```
+
+Keep the same agents, review settings and output directory. Set `--baseline FILE` to read another trusted run. Plans and pre-0.2 reports cannot seed reuse. Missing reusable history or exceeded limits leave a plan and stop live execution with exit code 2. A dry run never changes the live report. Results outside the selected scope stay in the JSON under `retained` for later runs. Unchanged failures keep their original status and exit code. Use `--mode full` to deliberately refresh all selected trials.
+
+Basset fingerprints each trial using the skill, its references and declared dependencies, case inputs, fixtures, checks, review settings, profile and adapter configuration. A change to checks or the rubric alone can reuse a matching private answer locally. Without that answer Basset runs the case again. Public reports contain no answer text. Never upload `private/`.
+
+Use `--cache-key` to identify a model or harness configuration that the CLI cannot see before a session starts. Change it when a provider switches an alias, a PATH-installed agent changes or you edit external settings. A new key can invalidate every case. Automatic GitHub workflows stop at a plan when the entire catalog needs new measurements. Preview the plan first. Savings are estimates based on historical usage, separate from the budget for new calls.
 
 ## Planning and baselines
 

@@ -24,22 +24,28 @@ export function estimate(
   history: Row[],
   review: boolean,
   rates: Rates,
+  regrade = new Set<Job>(),
+  saved = false,
 ) {
   let tokens = 0,
     ms = 0,
     usd = 0,
     known = 0,
     priced = 0;
-  const calls = jobs.length * (review ? 2 : 1);
+  let calls = 0,
+    reviews = 0;
   for (const j of jobs) {
     const samples = history.filter(
       (r) =>
         r.key === j.task.key &&
-        r.test === j.task.test &&
+        (saved ? r.n === j.n : r.test === j.task.test) &&
         r.agent === j.agent &&
         ["executed", "passed", "failed"].includes(r.status),
     );
     for (const judge of review ? [false, true] : [false]) {
+      if (regrade.has(j) && judge === saved) continue;
+      calls++;
+      if (judge) reviews++;
       const records = samples
         .map((r) => (judge ? r.review : r))
         .filter(
@@ -62,7 +68,7 @@ export function estimate(
   }
   return {
     calls,
-    reviews: calls - jobs.length,
+    reviews,
     known,
     priced,
     tokens: known === calls ? Math.round(tokens) : null,

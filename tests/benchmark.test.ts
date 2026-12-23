@@ -65,6 +65,82 @@ test("all, changed, affected respect indirect dependencies, cycles and untracked
   assert.deepEqual(names("changed"), ["a"]);
   assert.throws(() => plan(root, "changed", "--bad", ["codex"], 1, undefined));
 });
+test("incremental plans invalidate references transitively and fixtures per case", (t) => {
+  const { root, put } = repo(t);
+  const trial = (...extra: string[]) => {
+    execFileSync(process.execPath, [
+      "src/cli.ts",
+      "benchmark",
+      "--repo",
+      root,
+      "--out",
+      root + "/plans",
+      "--dry-run",
+      ...extra,
+    ]);
+    return json(root + "/plans/plan.json");
+  };
+  put("evals/d/fixtures/example.txt", "before");
+  put(
+    "evals/d/evals.json",
+    JSON.stringify({
+      skill_name: "d",
+      evals: [
+        {
+          id: 1,
+          prompt: "one",
+          expected_output: "ok",
+          files: ["fixtures/example.txt"],
+        },
+        { id: 2, prompt: "two", expected_output: "ok" },
+      ],
+    }),
+  );
+  const initial = trial();
+  initial.dryRun = false;
+  for (const r of initial.rows) {
+    r.status = "executed";
+    r.measuredAt = initial.at;
+  }
+  put("plans/run.json", JSON.stringify(initial));
+  assert.equal(trial().budget.calls, 0);
+  put("skills/a/references/note.md", "updated");
+  const stale = () =>
+    trial()
+      .rows.filter((r: Row) => r.source === "stale")
+      .map((r: Row) => r.key);
+  assert.deepEqual(stale(), ["a/1", "b/1", "c/1"]);
+  put("evals/d/fixtures/example.txt", "after");
+  assert.deepEqual(stale(), ["a/1", "b/1", "c/1", "d/1"]);
+  assert.equal(trial("--mode", "full").budget.calls, 5);
+  const automatic = spawnSync(
+    process.execPath,
+    [
+      "src/cli.ts",
+      "benchmark",
+      "--local",
+      "--repo",
+      root,
+      "--out",
+      root + "/plans",
+      "--cache-key",
+      "model-change",
+    ],
+    {
+      env: {
+        ...process.env,
+        GITHUB_ACTIONS: "true",
+        GITHUB_EVENT_NAME: "push",
+      },
+      encoding: "utf8",
+      timeout: 5000,
+    },
+  );
+  assert.equal(automatic.status, 2);
+  assert.match(automatic.stderr, /manual workflow/);
+  assert.equal(trial("--profile", "isolated").budget.calls, 5);
+  assert.deepEqual(json(root + "/plans/run.json"), initial);
+});
 const row: Row = {
   key: "a/1",
   agent: "claude",
@@ -267,7 +343,8 @@ test("live budget checks fail before ACP starts", (t) => {
     );
     assert.equal(p.status, 2);
     assert.match(p.stderr, /budget|limit/);
-    assert.ok(!existsSync(resolve(root, "out")));
+    assert.ok(existsSync(resolve(root, "out/plan.json")));
+    assert.ok(!existsSync(resolve(root, "out/run.json")));
   }
 });
 
