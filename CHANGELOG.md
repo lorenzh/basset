@@ -1,3 +1,11 @@
+## v0.2.0
+<!-- base: 28b84fe13b95ec9054fcbc69718f2be3399b8d65 -->
+<!-- bump: minor -->
+
+npm package @losoft/basset@0.2.0
+
+- Reuse unchanged benchmark trials and verify skill setup with richer review evidence (#19)
+
 ## v0.1.2
 <!-- base: 36aff284ceb6ed8ba5d71630754e35bea72a757c -->
 <!-- bump: patch -->

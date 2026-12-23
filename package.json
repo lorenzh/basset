@@ -1,6 +1,6 @@
 {
   "name": "@losoft/basset",
-  "version": "0.1.2",
+  "version": "0.2.0",
   "description": "Evaluate and benchmark skills with ACP-compatible agents.",
   "scripts": {
     "build": "tsc -p tsconfig.build.json",

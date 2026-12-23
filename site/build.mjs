@@ -35,23 +35,27 @@ const esc = (s) => s.replaceAll("&", "&amp;").replaceAll("<", "&lt;");
 const scopes = [
   [
     "all",
-    108,
-    "All 108 cases across 24 skills. Use this for a full check before a release.",
+    120,
+    28,
+    "Select all 120 cases across 24 skills. A change to prose affects 14 cases across three skills.",
   ],
   [
     "changed",
-    28,
-    "Only the four skills with local changes to their instructions or tests.",
+    3,
+    6,
+    "Select the three cases for prose, the only skill edited in this example.",
   ],
   [
     "affected",
-    31,
-    "Four skills changed. Basset adds collie-help because it loads prose, one of the changed skills.",
+    14,
+    28,
+    "Include collie and collie-help because they depend on prose. All 14 selected cases need fresh results.",
   ],
   [
     "failed",
     1,
-    "One failed trial in an earlier prototype run. Today, a negative review alone no longer counts as a failed test.",
+    1,
+    "Retry one failed trial from a previous run with its original agent and reviewer. A negative review alone does not count as a failed check.",
   ],
 ];
 const code = (s, label = "Copy command") =>
@@ -64,45 +68,46 @@ const code = (s, label = "Copy command") =>
   "</code></pre></div>";
 const link = "Get started";
 const intro =
-  "Test skills with agents that speak the Agent Client Protocol (ACP). Plan runs in your terminal, compare results and share an offline HTML report.";
+  "Test skills with agents that speak the Agent Client Protocol (ACP). Run only what changed, compare answers and share an offline HTML report.";
 const base = "basset ";
 const setup =
   "npm install -g @losoft/basset\ngit clone https://github.com/lorenzh/collie.git";
 const benchmark = base + "benchmark --repo ./collie";
+const fixture =
+  " --fixture-script ./collie/evals/development/worktrees/make-fixture.sh";
 const scopeCards = scopes
-  .map(([scope, n, en]) => {
-    const trials = scope === "failed" ? 1 : n * 2;
-    const flags = ["changed", "affected"].includes(scope)
-      ? " --base HEAD"
-      : scope === "failed"
-        ? " --baseline results/first/run.json"
-        : "";
-    return (
-      '<div class="view" data-id="' +
-      scope +
-      '" ' +
-      (scope === "affected" ? "" : "hidden") +
-      "><p>" +
-      en +
-      '</p><div class="numbers">' +
-      [
-        [n, "Cases"],
-        [trials, "Agent runs"],
-        [trials, "Reviews"],
-        [trials * 2, "Total calls"],
-      ]
-        .map(([v, k]) => "<div><strong>" + v + "</strong>" + k + "</div>")
-        .join("") +
-      "</div>" +
-      code(
-        benchmark +
+  .map(([scope, n, fresh, description]) => {
+    const retry = scope === "failed";
+    const flags = scope === "all" ? fixture : retry ? "" : " --base HEAD";
+    const plans = (retry ? ["retry"] : ["incremental", "full"])
+      .map((mode) => {
+        const total = retry ? 1 : n * 2;
+        const runs = mode === "full" ? total : fresh;
+        const baseline =
+          mode === "full" ? "" : " --baseline results/benchmark/run.json --out results/next";
+        const command =
+          benchmark +
           " --scope " +
           scope +
           flags +
-          " --agents claude,codex --review --dry-run",
-      ) +
-      "</div>"
-    );
+          " --mode " +
+          mode +
+          baseline +
+          " --agents claude,codex --review --dry-run";
+        return `<div data-plan="${mode}" ${mode === "full" ? "hidden" : ""}>
+      <div class="numbers">${[
+        [n, "Cases"],
+        [total - runs, "Trials reused"],
+        [2 * (total - runs), "Calls saved"],
+        [2 * runs, "New calls"],
+      ]
+        .map(([v, k]) => `<div><strong>${v}</strong>${k}</div>`)
+        .join("")}</div>
+      <div class="meter" aria-hidden="true"><span style="width:${(100 * runs) / total}%"></span></div>
+      ${code(command)}</div>`;
+      })
+      .join("");
+    return `<div class="view" data-id="${scope}" ${scope === "all" ? "" : "hidden"}><p>${description}</p>${plans}</div>`;
   })
   .join("");
 const docs = [
@@ -136,9 +141,23 @@ const docs = [
   ],
   [
     "How do I run a live evaluation?",
-    "For this example, sign in to Claude and Codex locally. This example starts up to four sessions. Each agent answers once and reviews the other answer. Only run trusted cases. Temporary folders still share your local profile and permissions.",
+    "Sign in to Claude and Codex locally. Start with one trusted case in full mode to create a baseline. This example starts up to four sessions. Each agent answers once and reviews the other answer. Only run trusted cases. Temporary folders still share your local profile and permissions.",
     base +
-      "eval --repo ./collie --case prose/2 --agents claude,codex --review --local --max-runs 4 --out results/first",
+      "eval --repo ./collie --case prose/2 --agents claude,codex --review --mode full --local --max-runs 4 --out results/first",
+  ],
+  [
+    "How do I reuse previous results?",
+    "A baseline is a saved run.json. After the first live run, keep the same output directory and omit --mode full. Incremental mode reuses matching trials by default. Try the plan below, then replace --dry-run with --local to run it. Change --cache-key when you switch models or external settings.",
+    benchmark +
+      " --case prose/2 --agents claude,codex --review --out results/first --dry-run",
+  ],
+  [
+    "What does the reviewer see?",
+    "A fresh session receives the task, grading criteria, answer, starting files, file changes and available command output in chronological order. Missing evidence can leave a review undecided. Keep private/reviews.html local. It contains reasons and excerpts from the run.",
+  ],
+  [
+    "How do I test setup twice?",
+    'Set <code>"repeat": true</code> on a case to repeat its request in a fresh session in the same workspace. Basset compares the visible project text files after each session. With cross-review, budget two answers and one review per agent. For named fixtures, inspect the builder before supplying <code>--fixture-script</code>. A live builder runs with your permissions.',
   ],
   [
     "What counts as a pass?",
@@ -148,7 +167,7 @@ const docs = [
     "How do I compare two runs?",
     `Use the first run as your baseline. Comparable trials show regressions and recoveries separately from reviewer opinions. The planner estimates time and tokens from matching cases. Add your own USD rates per million tokens to prices.json using the <a href="${project}/blob/main/examples/prices.example.json">example prices file</a> as a template. Missing data stays unknown.`,
     benchmark +
-      " --case prose/2 --agents claude,codex --review --baseline results/first/run.json --prices prices.json --dry-run",
+      " --case prose/2 --agents claude,codex --review --mode full --baseline results/first/run.json --prices prices.json --dry-run",
   ],
   [
     "Can I test automatic activation?",
@@ -167,22 +186,23 @@ const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta n
 <h1>Test skills with<br><em>real agents<b>.</b></em></h1>
 <p>${intro}</p><div class="actions"><a class="primary" href="#start">${link} ${icon('<path d="M12 3v18m-7-7 7 7 7-7"/>')}</a><a class="textlink" href="#docs">${icon('<path d="M12 6Q8 3 2 5v15q6-2 10 1 4-3 10-1V5q-6-2-10 1v15"/>')} Read the docs</a></div>
 </div><img class="art" src="${trail}" alt="" width="780" height="580"></section>
-<section id="planner"><div class="wrap installer"><div><h2>Plan before you run.</h2><p>Compare four scopes with two agents and cross-review.</p>
-<p class="note">Example from <a href="https://lorenzh.github.io/collie/">Collie</a> · No live calls</p></div>
-<div class="panel"><div class="scope options" role="group" aria-label="Scope">${scopes.map(([id]) => '<button aria-pressed="' + (id === "affected") + '" data-scope="' + id + '">' + id + "</button>").join("")}</div>
+<section id="planner"><div class="wrap installer"><div><h2>Plan before you run.</h2><p>Choose a scope, then compare a full run with one that reuses a saved baseline. Each new trial uses one answer and one review. Incremental examples assume a previous full run in <code>results/benchmark</code>.</p>
+<p class="note">Simulation · Two agents · <a href="https://github.com/lorenzh/collie/tree/bc6308d">Collie snapshot</a> · No live calls</p></div>
+<div class="panel"><div class="scope options" role="group" aria-label="Scope">${scopes.map(([id]) => '<button aria-pressed="' + (id === "all") + '" data-scope="' + id + '">' + id + "</button>").join("")}</div>
+<div class="modes" role="group" aria-label="Run mode"><button data-mode="incremental" aria-pressed="true">Incremental</button><button data-mode="full" aria-pressed="false">Full</button></div>
 <div aria-live="polite">${scopeCards}</div></div></div></section>
 <section id="start"><div class="wrap grid section"><div><small>Quickstart</small><h2>Your first dry run.</h2><p>Install the CLI on Linux with Node.js 24.12+ and npm, then try it on Collie with Git. No login or API key needed.</p></div>
-<div class="steps"><h3>1. Install Basset and clone Collie</h3>${code(setup)}<h3>2. Validate Collie and generate a plan</h3>${code(base + "validate --repo ./collie\n" + benchmark + " --agents claude,codex --dry-run")}<p>Open <code>results/benchmark/plan.html</code> in your browser.</p></div></div></section>
+<div class="steps"><h3>1. Install Basset and clone Collie</h3>${code(setup)}<h3>2. Validate Collie and generate a plan</h3>${code(base + "validate --repo ./collie\n" + benchmark + fixture + " --mode full --agents claude,codex --review --dry-run")}<p>Open <code>results/benchmark/plan.html</code> in your browser. The plan reads the fixture script without executing it. For your first live run, <a href="#live">start with one case</a>.</p></div></div></section>
 <section id="actions" class="wrap grid section">
 <div><small>GitHub Actions</small><h2>Plan each pull request.</h2>
-<p>See which skills a change affects and how many agent calls to expect. This workflow runs without API keys or model calls.</p>
+<p>See which skills a change affects and how many agent calls to expect. The Marketplace Action uses its own version. This v0.1.2 example plans pull requests without API keys or model calls. Use the CLI for incremental runs.</p>
 <a class="primary" href="https://github.com/marketplace/actions/basset-skill-evaluation">${gh} GitHub Marketplace ${arrow}</a>
 <a class="textlink" href="https://github.com/lorenzh/collie/blob/main/.github/workflows/checks.yml">See how Collie pins the commit ${arrow}</a></div>
 <div class="steps"><h3>Save as <code>.github/workflows/basset.yml</code></h3>
 ${code(text("example.yml").trim(), "Copy workflow")}
 <p>Open the workflow run and download <code>skill-report</code>. Read <code>plan.html</code> in your browser or use <code>plan.json</code> in another tool.</p></div>
 </section>
-<section class="wrap grid section" id="docs"><div><small>Documentation</small><h2>Working with Basset.</h2><a class="readme textlink" href="${project}#readme">README ${arrow}</a></div><div class="questions">${docs.map(([q, a, s]) => "<details><summary>" + q + "</summary><p>" + a + "</p>" + (s ? code(s.trim()) : "") + "</details>").join("")}</div></section></main>
+<section class="wrap grid section" id="docs"><div><small>Documentation</small><h2>Working with Basset.</h2><a class="readme textlink" href="${project}/releases/tag/v${version}">Release notes ${arrow}</a><a class="readme textlink" href="${project}#readme">README ${arrow}</a></div><div class="questions">${docs.map(([q, a, s]) => (q === "How do I run a live evaluation?" ? '<details id="live"><summary>' : "<details><summary>") + q + "</summary><p>" + a + "</p>" + (s ? code(s.trim()) : "") + "</details>").join("")}</div></section></main>
 <footer class="wrap">${logo}<a href="${project}/issues">Issues</a><a href="#top">Back to top ↑</a></footer>
 <div role="status" id="notice"></div><script>${text("app.js")}</script><!-- Font licenses
 ${text("fonts/dm-sans-LICENSE.txt").replaceAll("--", "- -")}

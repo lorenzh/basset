@@ -698,3 +698,46 @@ footer .brand {
     padding: 14px 12px;
   }
 }
+.modes {
+  margin-top: 20px;
+  background: #0b203e;
+  padding: 4px;
+  border-radius: 12px;
+  width: fit-content;
+}
+.modes button {
+  transition: none;
+  font-size: 15px;
+  padding: 8px 14px;
+  border-radius: 9px;
+  color: #cedef4;
+}
+.modes button[aria-pressed="true"] {
+  background: var(--yellow);
+  color: var(--ink);
+}
+.meter {
+  background: #5980ac;
+  height: 7px;
+  border-radius: 5px;
+  overflow: hidden;
+  margin-bottom: 20px;
+}
+.meter span {
+  display: block;
+  height: 100%;
+  background: var(--yellow);
+}
+.steps p a {
+  text-decoration: underline;
+}
+#live {
+  scroll-margin-top: 32px;
+}
+@media (max-width: 470px) {
+  .numbers {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+  }
+}

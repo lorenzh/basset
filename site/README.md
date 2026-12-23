@@ -2,6 +2,6 @@
 
 Run `npm run site` at the repository root and open `site/dist/index.html`. The English page embeds the artwork, styles, scripts and DM Sans font for offline use.
 
-The scope planner illustrates one local Collie snapshot, with two clients and cross-review. The failed example uses a historical prototype verdict. It does not read user files or contact model providers.
+The scope planner illustrates Collie bc6308d with two clients and cross-review. A simulated baseline covers all 120 cases, including one failed trial. Editing prose affects 14 cases including dependents. Basset 0.2.0 plans 56 new calls and saves 424. It does not read user files or contact model providers.
 
 Pull requests build a downloadable preview. Publishing requires GitHub Pages set to GitHub Actions and a manual Pages run on main with publish enabled. Keep the site unpublished until the owner approves the preview.
