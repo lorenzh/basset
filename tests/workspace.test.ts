@@ -117,3 +117,48 @@ test("stage nested references and companion resources for each agent without eva
     assert.doesNotMatch(JSON.stringify(files), /hidden|evals/);
   }
 });
+
+test("long edits and scripts leave room for each test result", (t) => {
+  const { dir, put } = fixture(t);
+  for (let i = 0; i < 8; i++) put("edit" + i, "x".repeat(9000));
+  const { evidence, summary } = capture(dir, {}, [
+    {
+      id: "a",
+      kind: "execute",
+      rawInput: { command: "npm test " + "x".repeat(6000) },
+      stdout: "ok".repeat(4000),
+      stderr: "token=private\n1 failure",
+      exitCode: 1,
+    },
+    {
+      id: "b",
+      kind: "execute",
+      title: "check",
+      resultText: "done",
+      output: "suite passed",
+      exitCode: 0,
+    },
+  ]);
+  assert.match(
+    evidence["command-1"],
+    /truncated.*Exit code: 1.*Stdout.*Stderr.*1 failure/s,
+  );
+  assert.doesNotMatch(evidence["command-1"], /private/);
+  assert.match(evidence["command-2"], /Exit code: 0.*suite passed.*done/s);
+  assert.ok(summary.skipped > 0);
+});
+
+test("redact before truncation and report oversized streams", (t) => {
+  const { dir } = fixture(t);
+  const { evidence, summary } = capture(dir, {}, [
+    {
+      kind: "execute",
+      id: "a",
+      output: null,
+      stdout: '{"password":"secret phrase"} token=' + "private".repeat(900),
+    },
+  ]);
+  assert.doesNotMatch(evidence["command-1"], /private|secret phrase/);
+  assert.match(evidence["command-1"], /omitted, too large/);
+  assert.equal(summary.skipped, 1);
+});

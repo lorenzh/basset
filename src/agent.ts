@@ -36,6 +36,9 @@ export type Event = {
   rawInput?: unknown;
   content?: unknown;
   output?: string | null;
+  stdout?: string | null;
+  stderr?: string | null;
+  resultText?: string | null;
   exitCode?: number;
 };
 export async function run(
@@ -139,13 +142,26 @@ export async function run(
               if ((originals || rules) && e.kind === "execute") {
                 const exit = u._meta?.terminal_exit as
                   { terminal_id?: string; exit_code?: number } | undefined;
+                const raw = u.rawOutput;
+                const result =
+                  raw && typeof raw === "object"
+                    ? (raw as Record<string, unknown>)
+                    : {};
                 const code =
-                  exit?.terminal_id === id
-                    ? exit.exit_code
-                    : (u.rawOutput as { exit_code?: number })?.exit_code;
-                if (typeof code === "number") e.exitCode = code;
-                if (typeof u.rawOutput === "string")
-                  e.output = u.rawOutput.slice(-10000);
+                  (exit?.terminal_id === id ? exit.exit_code : undefined) ??
+                  result.exit_code ??
+                  result.exitCode;
+                if (typeof code === "number" && Number.isSafeInteger(code))
+                  e.exitCode = code;
+                // Keep final results distinct from streamed terminal evidence.
+                // Some adapters send a shorter summary after the last delta.
+                for (const key of ["stdout", "stderr"] as const) {
+                  const value = result[key];
+                  if (typeof value === "string")
+                    e[key] = Buffer.byteLength(value) > 524288 ? null : value;
+                }
+                if (typeof raw === "string" && raw)
+                  e.resultText = Buffer.byteLength(raw) > 524288 ? null : raw;
               }
               events.set(id, e);
             }
@@ -207,12 +223,18 @@ export async function run(
               JSON.stringify(
                 observations.filter((o) => o.signal !== "unknown"),
               );
-          for (const call of calls) delete call.output;
+          const assertions =
+            result.stopReason === "end_turn"
+              ? inspect?.(calls, observations)
+              : undefined;
+          for (const call of calls) {
+            delete call.output;
+            delete call.stdout;
+            delete call.stderr;
+            delete call.resultText;
+          }
           return {
-            assertions:
-              result.stopReason === "end_turn"
-                ? inspect?.(calls, observations)
-                : undefined,
+            assertions,
             workspace,
             observations,
             agent,
@@ -311,6 +333,17 @@ export async function run(
 
       if (second.stop !== "end_turn" || !second.answer.trim())
         first.stop = "cancelled";
+    }
+    const { workspace, assertions } = first;
+    if (workspace && assertions && rules) {
+      workspace.evidence.postconditions = JSON.stringify(
+        assertions.flatMap((a, i) => {
+          const rule = rules[i];
+          return "path" in rule
+            ? [{ type: a.type, path: rule.path, verdict: a.verdict }]
+            : [];
+        }),
+      );
     }
     return { ...first, repeatUsage, repeatChanges };
   } finally {

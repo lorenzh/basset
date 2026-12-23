@@ -9,6 +9,7 @@ type Rule =
         | "file.exists"
         | "file.absent"
         | "file.unchanged"
+        | "symlink.unchanged"
         | "file.changed"
         | "directory.absent"
         | "directory.exists";
@@ -71,6 +72,7 @@ export function readAssertions(value: unknown): Assertion[] | undefined {
       case "file.sha256":
       case "file.exists":
       case "file.absent":
+      case "symlink.unchanged":
       case "file.unchanged":
       case "file.changed":
       case "directory.exists":
@@ -199,7 +201,9 @@ export function prepareAssertions(
   agent?: string,
 ) {
   const start = rules.map((r) =>
-    "path" in r ? fileState(root, r.path) : undefined,
+    "path" in r
+      ? fileState(root, r.path, r.type === "symlink.unchanged")
+      : undefined,
   );
   return (events: Event[], observation: Observation[] = []) =>
     rules.map((r, i): Finding => {
@@ -218,7 +222,11 @@ export function prepareAssertions(
                 { kind: "file", digest: r.digest },
                 fileState(root, r.path),
               )
-            : fileVerdict(r.type, start[i]!, fileState(root, r.path));
+            : fileVerdict(
+                r.type === "symlink.unchanged" ? "file.unchanged" : r.type,
+                start[i]!,
+                fileState(root, r.path, r.type === "symlink.unchanged"),
+              );
         return finding(
           v,
           v === "unknown"

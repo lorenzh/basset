@@ -5,6 +5,7 @@ import {
   writeFileSync,
   rmSync,
   mkdirSync,
+  symlinkSync,
   unlinkSync,
 } from "node:fs";
 import { join } from "node:path";
@@ -251,4 +252,33 @@ test("file.sha256 checks exact bytes even for new files and keeps the digest pri
   assert.equal(check([])[0].verdict, "fail");
   writeFileSync(join(cwd, "sample"), Buffer.alloc(1024 * 1024 + 1));
   assert.equal(check([])[0].verdict, "unknown");
+});
+
+test("symlink.unchanged compares link bytes without following parents or targets", (t) => {
+  const root = mkdtempSync(join(tmpdir(), "basset-link-"));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const link = join(root, "link");
+  const check = () =>
+    prepareAssertions(
+      readAssertions([{ type: "symlink.unchanged", path: "link" }])!,
+      root,
+    );
+  const missing = check();
+  symlinkSync("../missing", link);
+  assert.equal(missing([])[0].verdict, "unknown");
+  const inspect = check();
+  assert.equal(inspect([])[0].verdict, "pass");
+  unlinkSync(link);
+  assert.equal(inspect([])[0].verdict, "fail");
+  symlinkSync("../changed", link);
+  assert.equal(inspect([])[0].verdict, "fail");
+  unlinkSync(link);
+  writeFileSync(link, "../missing");
+  assert.equal(inspect([])[0].verdict, "fail");
+  symlinkSync(".", join(root, "parent"));
+  const unsafe = prepareAssertions(
+    [{ type: "symlink.unchanged", path: "parent/link" }],
+    root,
+  );
+  assert.equal(unsafe([])[0].verdict, "unknown");
 });

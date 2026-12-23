@@ -26,25 +26,34 @@ export function capture(
     changes = 0,
     fixtures = 0,
     commands = 0;
+  // Mask whole values before head/tail sampling can separate a secret from its key.
+  function redact(text: string) {
+    return text
+      .replace(
+        /((?:authorization|password|token|api[_-]?key|secret)["']?\s*[:=]\s*)(?:"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|(?:bearer\s+)?[^\s,;]+)/gi,
+        "$1[redacted]",
+      )
+      .replace(/\b(?:gh[pousr]_|github_pat_|sk-)[\w-]{16,}/g, "[redacted]");
+  }
   function add(key: string, body: string, limit: number) {
     const size = Math.min(limit, remaining);
     if (size < 80) {
       skipped++;
       return;
     }
+    body = redact(body);
     if (body.length > size) {
       skipped++;
       body =
         body.slice(0, size / 2) + "\n[truncated]\n" + body.slice(-size / 2);
     }
     remaining -= body.length;
-    evidence[key] = body
-      .replace(
-        /(authorization:\s*(?:bearer\s+)?|(?:password|token|api[_-]?key|secret)\s*[:=]\s*)[^\s,;]+/gi,
-        "$1[redacted]",
-      )
-      .replace(/\b(?:gh[pousr]_|github_pat_|sk-)[\w-]{16,}/g, "[redacted]");
+    evidence[key] = body;
   }
+  const executions = events.filter((e) => e.kind === "execute");
+  // Leave room for execution results even after a large diff.
+  const reserve = Math.min(16000, executions.length * 3600);
+  remaining -= reserve;
   const { seen, complete, omitted } = scan(cwd, (path, text) => {
     const tracked = Object.hasOwn(originals, path);
     if (!tracked || originals[path] !== text)
@@ -67,8 +76,8 @@ export function capture(
       )
         add("change-" + ++changes, "Deleted " + path, 512);
     }
-  for (const e of events) {
-    if (e.kind !== "execute") continue;
+  remaining += reserve;
+  for (const e of executions) {
     const raw = (e.rawInput as { command?: unknown })?.command;
     const command =
       typeof raw === "string"
@@ -76,23 +85,58 @@ export function capture(
         : Array.isArray(raw)
           ? raw.join(" ")
           : e.title;
-    const output =
-      e.output ??
-      (e.content as { content?: { text?: string } }[] | undefined)
-        ?.map((x) => x.content?.text)
-        .filter(Boolean)
+    const parts: [string, string][] = [];
+    for (const [label, value] of [
+      ["Stdout", e.stdout],
+      ["Stderr", e.stderr],
+      ["Terminal", e.output],
+      ["Result", e.resultText],
+    ] as const) {
+      if (value === null) {
+        skipped++;
+        parts.push([label, "[omitted, too large]"]);
+      } else if (value && !parts.some(([, v]) => v === value))
+        parts.push([label, value]);
+    }
+    if (!parts.length && Array.isArray(e.content)) {
+      const text = e.content
+        .map((x) => x?.content?.text)
+        .filter((x) => typeof x === "string")
         .join("\n");
+      if (text) parts.push(["Output", text]);
+    }
+    if (!parts.length) parts.push(["Output", "[not captured]"]);
+    // Bound each part independently. A long shell script must never clip
+    // the adapter status, exit code or a short diagnostic on stderr.
+    const budget = Math.min(
+      3600,
+      Math.floor(remaining / (executions.length - commands)),
+    );
+    const clip = (value: string, limit: number) => {
+      value = redact(value);
+      if (value.length <= limit) return value;
+      skipped++;
+      const half = Math.floor((limit - 16) / 2);
+      return value.slice(0, half) + "\n[truncated]\n" + value.slice(-half);
+    };
+    const header =
+      "Command: " +
+      clip(command || "unreported", Math.max(40, Math.floor(budget / 3))) +
+      "\nACP status: " +
+      (e.status || "unknown") +
+      "\nExit code: " +
+      (e.exitCode ?? "not reported");
+    const limit = Math.max(
+      40,
+      Math.floor((budget - header.length) / parts.length) - 14,
+    );
     add(
       "command-" + ++commands,
-      "Command: " +
-        (command || "unreported") +
-        "\nACP status: " +
-        (e.status || "unknown") +
-        "\nExit code: " +
-        (e.exitCode ?? "not reported") +
-        "\nOutput:\n" +
-        (output ?? "[not captured]"),
-      1800,
+      header +
+        parts
+          .map(([label, value]) => "\n" + label + ":\n" + clip(value, limit))
+          .join(""),
+      budget,
     );
   }
   for (const [path, text] of Object.entries(originals)) {
