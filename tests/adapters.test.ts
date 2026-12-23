@@ -45,3 +45,26 @@ test("missing adapter fails cleanly", async () => {
     run("missing", "hi", {}, ["/missing-basset-test/agent"]),
   );
 });
+
+test("Codex negotiates phase metadata without guessing for other ACP agents", async () => {
+  const fixture = `
+ require("node:readline").createInterface({input:process.stdin}).on("line",line=>{
+  const {id,method,params}=JSON.parse(line);
+  const send=data=>console.log(JSON.stringify({jsonrpc:"2.0",...data}));
+  let result;
+  if(method==="initialize"){
+   global.air=!!params.clientCapabilities?._meta?.jetbrains?.air;
+   result={protocolVersion:params.protocolVersion,agentCapabilities:{}};
+  }else if(method==="session/new")result={sessionId:"s"};
+  else if(method==="session/prompt"){
+   for(const [phase,text] of [["commentary","Working"],["final_answer","Done"],["commentary","More progress"]]){
+    send({method:"session/update",params:{sessionId:"s",update:{sessionUpdate:"agent_message_chunk",messageId:text,content:{type:"text",text},_meta:global.air?{jetbrains:{air:{phase}}}:{}}}});
+   }
+   result={stopReason:"end_turn"};
+  }else return;
+  send({id,result});
+ })`;
+  const cmd: [string, string, string] = [process.execPath, "-e", fixture];
+  assert.equal((await run("codex", "test", {}, cmd)).answer, "Done");
+  assert.equal((await run("custom", "test", {}, cmd)).answer, "");
+});

@@ -144,3 +144,35 @@ export function compare(r: Row, previous: Row[]) {
   };
   r.note = old.revision === r.revision ? "Same skill" : "Skill changed";
 }
+
+// Count only sessions attempted in this run. Regraded rows retain the original
+// answer's usage as evidence, but only their reviewer can spend new tokens.
+export function measuredUsage(rows: Row[]) {
+  let calls = 0,
+    known = 0,
+    reviews = 0,
+    tokens = 0;
+  function add(usage?: Usage) {
+    calls++;
+    const value = usage?.totalTokens;
+    if (value !== undefined && Number.isSafeInteger(value) && value >= 0) {
+      known++;
+      tokens += value;
+    }
+  }
+  for (const row of rows) {
+    if (row.source === "reused") continue;
+    if (row.source !== "regrade" && row.measuredAt) add(row.usage);
+    if (row.reviewStarted || row.review) {
+      reviews++;
+      add(row.review?.usage);
+    }
+  }
+  return {
+    calls,
+    reviews,
+    known,
+    tokens: known === calls ? tokens : null,
+    reportedTokens: tokens,
+  };
+}

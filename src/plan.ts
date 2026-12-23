@@ -54,6 +54,7 @@ export type Row = {
   usage?: Usage;
   ms?: number;
   judge?: Agent;
+  reviewStarted?: boolean;
   review?: {
     adapter?: string;
     model: string;

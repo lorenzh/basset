@@ -135,6 +135,8 @@ test("synthetic ACP transport isolates prompt, reviewer and saved answer across 
   );
   assert.equal(unrated.review.usage.totalTokens, 7);
   assert.equal(unrated.review.pass, undefined);
+  assert.equal(JSON.parse(read("unrated/run.json")).measured.tokens, 28);
+  assert.match(read("unrated/index.html"), /28<\/strong>Measured tokens/);
   assert.match(read("unrated/index.html"), /Unrated/);
   put(
     "evals/a/evals.json",
@@ -182,6 +184,10 @@ test("synthetic ACP transport isolates prompt, reviewer and saved answer across 
   assert.equal(cached().budget.calls, 4);
   assert.equal(incremental("--agents=fake,judge", "--review").status, 0);
   assert.equal(cached().saved.calls, 4);
+  assert.equal(cached().measured.calls, 0);
+  assert.equal(cached().measured.tokens, 0);
+  assert.equal(cached().saved.tokens, 28);
+  assert.match(read("cache/index.html"), /0<\/strong>Measured tokens/);
   assert.equal(cached().budget.calls, 0);
   put(
     "evals/a/evals.json",
@@ -193,6 +199,9 @@ test("synthetic ACP transport isolates prompt, reviewer and saved answer across 
   );
   assert.equal(cached().budget.calls, 2);
   assert.equal(cached().budget.reviews, 2);
+  assert.equal(cached().measured.tokens, 14);
+  assert.equal(cached().measured.reviews, 2);
+  assert.equal(cached().saved.tokens, 14);
   assert.equal(cached().saved.calls, 2);
   assert.equal(cached().rows[0].source, "regrade");
   assert.equal(incremental("--mode", "invalid").status, 2);

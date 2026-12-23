@@ -28,7 +28,7 @@ function runtimeKeys(commands: Map<string, Command>, salt?: string) {
       keys.set(
         name,
         hash([
-          name,
+          name === "codex" ? "codex:air-phase-v1" : name,
           process.platform,
           process.arch,
           process.version,

@@ -154,7 +154,7 @@ The offline HTML and JSON summarize results and competing pairs by client. No an
 
 ## Answer evidence
 
-Explicit `final_answer` phases take priority. Otherwise Basset uses a single untagged message after the last tool call, joining its fragments. Missing or ambiguous answers yield unknown. An interrupted session is incomplete. When a client sends progress and an answer as one unmarked stream without boundaries, ACP cannot distinguish them. Checks, private storage and advisory review use the same extracted answer.
+Basset requests the JetBrains Air metadata extension from the bundled Codex adapter to distinguish progress messages from final answers. Explicit `final_answer` phases take priority. Otherwise Basset uses a single untagged message after the last tool call, joining its fragments. Missing or ambiguous answers yield unknown. An interrupted session is incomplete. When a client sends progress and an answer as one unmarked stream without boundaries, ACP cannot distinguish them. Checks, private storage and advisory review use the same extracted answer.
 
 The public report lists failed check IDs such as `contains[0]`. For comparable trials `delta.checks` shows regression, recovery or unchanged. Reviewer deltas remain separate. Basset fingerprints the requested files and dependencies, adapter identity and custom launch configuration. A missing runtime identity, unstaged inputs, older records without provenance or a profile change leave a comparison gap. Claude may report several models contributing to one turn. Basset records the sorted model set and leaves pricing open without a matching rate.
 
@@ -208,6 +208,8 @@ node dist/cli.js benchmark --repo ../collie --scope affected --base origin/main 
   --agents claude,codex --review --baseline results/first/run.json \
   --prices examples/prices.example.json --dry-run --out results/forecast
 ```
+
+Live HTML and JSON reports separate measured tokens from the forecast. `measured.tokens` includes only new sessions, including reviews. Regrading a stored answer counts only the new review. When any attempted session lacks token data, the total is null and `measured.reportedTokens` shows the known subtotal. A replay without calls uses zero tokens. Savings use historical usage and may differ from a fresh run or a provider bill.
 
 The previous run provides matched trial deltas and historical usage. Override the latter with `--history run.json`. Compare the same test, trial, model alias, adapter and reviewer settings. Model aliases and local profiles may change. Repeat close results with `--repetitions 3`. Use the original trials for retries.
 

@@ -15,6 +15,15 @@ import { mkdtemp, rm, readdir, mkdir, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { resolve, dirname } from "node:path";
 
+// codex-acp exposes message phases through the JetBrains Air extension.
+function messagePhase(meta?: Record<string, unknown> | null) {
+  if (typeof meta?.phase === "string") return meta.phase;
+  const extension = meta?.jetbrains as
+    { air?: { phase?: unknown } } | undefined;
+  const phase = extension?.air?.phase;
+  return typeof phase === "string" ? phase : undefined;
+}
+
 export type Event = {
   id: string;
   kind?: string;
@@ -82,7 +91,7 @@ export async function run(
         )
           answer.push(
             u.content.text,
-            typeof u._meta?.phase === "string" ? u._meta.phase : undefined,
+            messagePhase(u._meta),
             u.messageId ?? undefined,
           );
         if (
@@ -115,7 +124,8 @@ export async function run(
     return await app.connectWith(stream, async (c) => {
       const init = await c.request("initialize", {
         protocolVersion: PROTOCOL_VERSION,
-        clientCapabilities: {},
+        clientCapabilities:
+          agent === "codex" ? { _meta: { jetbrains: { air: {} } } } : {},
       });
       version = init.agentInfo?.version ?? "";
       step = "session";

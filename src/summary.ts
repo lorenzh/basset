@@ -1,8 +1,9 @@
 import type { Row } from "./plan.ts";
-import type { estimate } from "./metrics.ts";
+import type { estimate, measuredUsage } from "./metrics.ts";
 type Summary = {
   at: string;
   mode?: string;
+  measured?: ReturnType<typeof measuredUsage>;
   saved?: ReturnType<typeof estimate>;
   blocked?: string;
   rows: Row[];
@@ -42,6 +43,11 @@ export function html(d: Summary) {
     )
     .join("");
   const current = rows.filter((r) => r.source !== "reused");
+  const m = d.measured;
+  const measured =
+    !d.dryRun && m
+      ? `<section><span><strong>${num(m.tokens)}</strong>Measured tokens</span><span><strong>${num(m.calls - m.reviews)} + ${num(m.reviews)}</strong>Tests + reviews attempted</span><span><strong>${num(m.known)} / ${num(m.calls)}</strong>Calls reporting tokens</span></section>${m.tokens == null ? "Incomplete usage · " + num(m.reportedTokens) + " tokens reported so far" : ""}`
+      : "";
   const complete = current.every((r) => r.cost != null);
   return `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none';style-src 'unsafe-inline'"><title>${heading} · Basset</title>
  <style>*{box-sizing:border-box}body{max-width:1080px;padding:4vw;margin:auto;background:#f4f4ef;color:#143e3d;font:16px/1.5 system-ui}h1{font-size:clamp(34px,6vw,58px);letter-spacing:-.05em;line-height:1.1;margin:20px 0}section,div,details{background:white;border-radius:16px;padding:20px;margin:18px 0}section{display:flex;flex-wrap:wrap;gap:22px;justify-content:space-between}strong{display:block;font-size:26px}small,footer{color:#486765}div{overflow:auto}table{width:100%;border-collapse:collapse;white-space:nowrap}th,td{text-align:left;padding:12px;border-bottom:1px solid #d9e1df;font-size:14px}summary{cursor:pointer}code{overflow-wrap:anywhere}</style>
@@ -49,8 +55,9 @@ export function html(d: Summary) {
  ${s.from ? "Base commit <code>" + esc(s.from.slice(0, 12)) + "</code> · " : ""}${count(s.discovered, "skill")} found · ${count(new Set(rows.map((r) => r.key)).size, "case")} selected
  ${d.mode ? "<p>Mode · " + esc(d.mode) + "</p>" : ""}
  ${d.blocked ? "<strong>" + esc(d.blocked) + "</strong>" : ""}
- ${d.saved ? "<p>Reused " + num(rows.length - current.length) + " trials · " + count(d.saved.calls, "call") + " saved · Estimated savings " + num(d.saved.tokens) + " tokens · " + num(d.saved.seconds) + " s · " + usd(d.saved.usd) + "</p>" : ""}
- <section><span><strong>${b.calls - b.reviews} + ${b.reviews}</strong>Tests + reviews</span><span><strong>${num(b.tokens)}</strong>Estimated tokens</span><span><strong>${b.seconds == null ? "–" : num(b.seconds) + " s"}</strong>Estimated time</span><span><strong>${usd(b.usd)}</strong>Estimated cost</span></section>
+ ${measured}
+ ${d.saved ? "<p>Reused " + num(rows.length - current.length) + " trials · " + count(d.saved.calls, "call") + " saved · Estimated savings from reuse " + num(d.saved.tokens) + " tokens · " + num(d.saved.seconds) + " s · " + usd(d.saved.usd) + "</p>" : ""}
+ <section><span><strong>${b.calls - b.reviews} + ${b.reviews}</strong>Planned tests + reviews</span><span><strong>${num(b.tokens)}</strong>Estimated tokens</span><span><strong>${b.seconds == null ? "–" : num(b.seconds) + " s"}</strong>Estimated time</span><span><strong>${usd(b.usd)}</strong>Estimated cost</span></section>
  Historical data for ${num(b.known)} of ${count(b.calls, "call")} · Pricing for ${num(b.priced)} of ${num(b.calls)}
  ${!d.dryRun && complete ? " · Cost based on measured tokens " + usd(current.reduce((a, r) => a + r.cost!, 0)) : ""}
  <details><summary>Selected skills before case filtering</summary>${Object.entries(
@@ -61,5 +68,5 @@ export function html(d: Summary) {
  ${s.deleted.length ? "Removed · " + esc(s.deleted.join(", ")) : ""}
  ${s.uncovered.length ? "No test cases · " + esc(s.uncovered.join(", ")) : ""}
  <div>${body ? "<table><thead><tr><th>Case / agent</th><th>Status</th><th>Test run</th><th>USD incl. review</th><th>vs. baseline</th></tr></thead><tbody>" + body + "</tbody></table>" : "No matching cases."}</div>
- <footer>Cost estimates use the rates you supply. Each row shows runtime and tokens for the test alone. Totals include reviews and exclude reused trials. Reused rows show historical measurements. A native call or full skill text in tool output shows access. An unknown signal means there is no reliable evidence of access. Access alone cannot prove the agent followed the instructions. Reviews are advisory. Only configured checks determine pass or fail.</footer></body></html>`;
+ <footer>Cost estimates use the rates you supply. Measured tokens include new calls only, including reviewers and cache reads where reported. Each row shows runtime and tokens for the test alone. Totals include reviews and exclude reused trials. Reused rows show historical measurements. A native call or full skill text in tool output shows access. An unknown signal means there is no reliable evidence of access. Access alone cannot prove the agent followed the instructions. Reviews are advisory. Only configured checks determine pass or fail.</footer></body></html>`;
 }

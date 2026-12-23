@@ -12,7 +12,7 @@ import {
 import { tmpdir } from "node:os";
 import { resolve, dirname } from "node:path";
 import { plan, json, type Row } from "../src/plan.ts";
-import { estimate, cost, compare } from "../src/metrics.ts";
+import { estimate, cost, compare, measuredUsage } from "../src/metrics.ts";
 function repo(t: { after: (f: () => void) => void }) {
   const root = mkdtempSync(resolve(tmpdir(), "toolkit-test-"));
   t.after(() => rmSync(root, { recursive: true, force: true }));
@@ -374,4 +374,29 @@ test("empty selectors and malformed budgets fail before planning or starting an 
     assert.match(p.stderr, /Expected/);
     assert.ok(!existsSync(resolve(root, "plan.json")));
   }
+});
+
+test("missing and interrupted usage stays distinct from a measured zero", () => {
+  const sample = {
+    ...row,
+    measuredAt: "2026-12-23",
+    usage: { totalTokens: 25 },
+  };
+  const partial = measuredUsage([
+    { ...sample, reviewStarted: true, status: "incomplete" },
+    { ...sample, source: "reused" },
+  ]);
+  assert.deepEqual(partial, {
+    calls: 2,
+    reviews: 1,
+    known: 1,
+    tokens: null,
+    reportedTokens: 25,
+  });
+  assert.equal(
+    measuredUsage([{ ...sample, usage: { totalTokens: 0 } }]).tokens,
+    0,
+  );
+  assert.equal(measuredUsage([{ ...sample, usage: undefined }]).tokens, null);
+  assert.equal(measuredUsage([{ ...sample, source: "regrade" }]).calls, 0);
 });
