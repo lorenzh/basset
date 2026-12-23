@@ -1,3 +1,4 @@
+import { prepareAssertions, type Assertion } from "./assertions.ts";
 import { prepare, type Setup } from "./fixture.ts";
 import { capture, snapshot } from "./workspace.ts";
 import { collectOutput, observe } from "./activation.ts";
@@ -27,6 +28,7 @@ function messagePhase(meta?: Record<string, unknown> | null) {
 }
 
 export type Event = {
+  mcp?: boolean;
   id: string;
   kind?: string;
   title?: string;
@@ -45,6 +47,7 @@ export async function run(
   originals?: Record<string, string>,
   setup?: Setup,
   repeat = false,
+  rules?: Assertion[],
 ) {
   if (!command) throw Error("Unknown ACP adapter");
   const root = await mkdtemp(resolve(tmpdir(), "skill-case-"));
@@ -69,6 +72,7 @@ export async function run(
     throw e;
   }
   try {
+    const inspect = rules ? prepareAssertions(rules, cwd, agent) : undefined;
     const session = async () => {
       const start = Date.now();
 
@@ -121,6 +125,7 @@ export async function run(
             ) {
               const id = u.toolCallId;
               const e = events.get(id) ?? { id };
+              if (u._meta?.is_mcp_tool_call === true) e.mcp = true;
               for (const key of [
                 "kind",
                 "status",
@@ -129,9 +134,9 @@ export async function run(
                 "content",
               ] as const)
                 if (u[key] != null) Object.assign(e, { [key]: u[key] });
-              if ((isolated || originals) && agent === "codex")
+              if ((isolated || originals || rules) && agent === "codex")
                 collectOutput(e, u._meta);
-              if (originals && e.kind === "execute") {
+              if ((originals || rules) && e.kind === "execute") {
                 const exit = u._meta?.terminal_exit as
                   { terminal_id?: string; exit_code?: number } | undefined;
                 const code =
@@ -190,7 +195,7 @@ export async function run(
           }
           const calls = [...events.values()];
           const observations =
-            isolated || originals
+            isolated || originals || rules
               ? observe(agent, calls, fixtures, result.stopReason)
               : undefined;
           const workspace = originals
@@ -204,6 +209,10 @@ export async function run(
               );
           for (const call of calls) delete call.output;
           return {
+            assertions:
+              result.stopReason === "end_turn"
+                ? inspect?.(calls, observations)
+                : undefined,
             workspace,
             observations,
             agent,
@@ -254,6 +263,24 @@ export async function run(
           repeatUsage: null,
           repeatChanges: undefined,
         };
+      first.assertions?.forEach((a, i) => {
+        if (
+          [
+            "command.executed",
+            "events.inOrder",
+            "skill.visible",
+            "skill.loaded",
+          ].includes(a.type)
+        )
+          return;
+        const b = second.assertions?.[i];
+        if (
+          b &&
+          (b.verdict === "fail" ||
+            (a.verdict === "pass" && b.verdict === "unknown"))
+        )
+          Object.assign(a, b, { reason: "Repeat: " + b.reason });
+      });
       repeatUsage = second.usage ?? null;
       first.ms += second.ms;
       try {
@@ -265,6 +292,14 @@ export async function run(
         ...new Set([...Object.keys(before), ...Object.keys(after)]),
       ].filter((k) => before[k] !== after[k]);
       repeatChanges = changed.length;
+      if (second.stop === "end_turn" && second.answer.trim())
+        for (const a of first.assertions ?? [])
+          if (a.type === "repeat.unchanged") {
+            a.verdict = repeatChanges ? "fail" : "pass";
+            a.reason = repeatChanges
+              ? "Project text changed on repeat"
+              : "Same project text on repeat";
+          }
       if (first.workspace)
         first.workspace.evidence.repeat =
           "Fresh session, same request and workspace. Compared visible project text files only. " +

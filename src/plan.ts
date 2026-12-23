@@ -1,3 +1,4 @@
+import { readAssertions, type Assertion, type Finding } from "./assertions.ts";
 import { fixture, type Fixture } from "./fixture.ts";
 import { readChecks, type Check } from "./checks.ts";
 import { execFileSync } from "node:child_process";
@@ -15,6 +16,7 @@ export const hash = (s: unknown) =>
   createHash("sha256").update(JSON.stringify(s)).digest("hex");
 export const json = (p: string) => JSON.parse(readFileSync(p, "utf8"));
 export type Case = {
+  assertions?: Assertion[];
   repeat?: boolean;
   fixture?: Fixture;
   key: string;
@@ -32,6 +34,7 @@ export type Case = {
 export type Job = { task: Case; agent: Agent; n: number };
 export type Usage = Record<string, number>;
 export type Row = {
+  assertions?: Finding[];
   source?: "new" | "stale" | "reused" | "rerun" | "regrade";
   execution?: string;
   answerId?: string;
@@ -168,11 +171,23 @@ export function catalog(root: string) {
         throw Error("Invalid suite " + pathEval);
       for (const e of suite.evals) {
         const key = skill + "/" + e.id;
+        const assertions = readAssertions(e.assertions);
+        if (
+          assertions?.some((r) => r.type === "repeat.unchanged") &&
+          e.repeat !== true
+        )
+          throw Error(key + " requires repeat: true");
+        const qualitative = assertions?.find((r) => r.type === "judge");
+        if (
+          e.expected_output !== undefined &&
+          (typeof e.expected_output !== "string" || !e.expected_output.trim())
+        )
+          throw Error("Invalid expected_output " + key);
         if (
           !/^[\w.-]+$/.test(String(e.id ?? "")) ||
           cases.some((c) => c.key === key) ||
           !e.prompt?.trim() ||
-          !e.expected_output?.trim()
+          (!e.expected_output && !assertions)
         )
           throw Error("Invalid case " + key);
         if (e.repeat !== undefined && typeof e.repeat !== "boolean")
@@ -207,7 +222,10 @@ export function catalog(root: string) {
           repeat: e.repeat,
           fixture: fixture(e.fixture, e.cwd),
           question: e.prompt,
-          rubric: e.expected_output,
+          rubric: [e.expected_output, qualitative?.expected]
+            .filter(Boolean)
+            .join("\n"),
+          assertions,
           checks: readChecks(e.checks),
           files,
         };

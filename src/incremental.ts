@@ -67,6 +67,9 @@ export function select(
     // Increment when the prompt, grading or delivery contract changes.
     row.execution = hash([
       "benchmark-v3-sequence",
+      ...(jobs[i].task.assertions
+        ? ["behavior-v1", jobs[i].task.assertions]
+        : []),
       jobs[i].task.repeat,
       id,
       row.revision,
@@ -102,6 +105,7 @@ export function select(
       });
     } else if (
       mode === "incremental" &&
+      !jobs[i].task.assertions &&
       old?.execution === row.execution &&
       old.measuredAt &&
       old.test !== row.test &&

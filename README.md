@@ -15,6 +15,10 @@ The packaged command `basset` accepts the same arguments as `node dist/cli.js` i
 See the [development guide](https://github.com/lorenzh/basset/blob/main/AGENTS.md) for the repository layout and focused tests.
 See [release instructions](https://github.com/lorenzh/basset/blob/main/docs/releasing.md) for staging, trusted publishing and recovery.
 
+## Behavioral assertions (0.3.0 preview)
+
+Check what the agent did alongside the final answer. Verify file changes, command order, skill activation and repeat setup. Mark a rule critical to include it in the quality gate. An explicit `judge` rule makes the cross-review binding for that trial. [See the rules and examples](docs/assertions.md).
+
 ## Try it with Collie
 
 From the Basset checkout, with [Collie](https://github.com/lorenzh/collie) checked out next to it, run

@@ -88,12 +88,16 @@ export function evaluateGate(rows: Row[], p: Policy, uncovered: string[] = []) {
         regressions = 0,
         compared = 0;
       for (const trial of trials) {
+        const criticalAssertion = trial.assertions?.some(
+          (a) => a.critical && a.verdict === "fail",
+        );
+        if (criticalAssertion) criticalFailures++;
         const result = verdict(trial);
         if (result === undefined) continue;
         if (result) passed++;
         else {
           failed++;
-          if (critical.has(trial.key)) criticalFailures++;
+          if (!criticalAssertion && critical.has(trial.key)) criticalFailures++;
         }
         if (
           trial.delta?.checks ||
@@ -113,6 +117,12 @@ export function evaluateGate(rows: Row[], p: Policy, uncovered: string[] = []) {
       const coverage = (decided * 100) / trials.length;
       const gaps: string[] = [],
         violations: string[] = [];
+      if (
+        trials.some((r) =>
+          r.assertions?.some((a) => a.critical && a.verdict === "unknown"),
+        )
+      )
+        gaps.push("Critical assertion undecided");
       if (trials.some((r) => critical.has(r.key) && verdict(r) === undefined))
         gaps.push("Critical case undecided");
       if (trials.some((r) => r.status === "incomplete"))

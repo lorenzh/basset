@@ -1,3 +1,4 @@
+import { combine } from "./assertions.ts";
 import { evaluateGate, policy, enforce } from "./gate.ts";
 import { writeReviews } from "./review-report.ts";
 import { gradePrompt, parseGrade } from "./grading.ts";
@@ -131,6 +132,14 @@ export async function benchmark(args: string[]) {
     old,
     v.case,
   );
+  for (const { task } of jobs) {
+    if (task.assertions?.some((r) => r.type === "judge") && !v.review)
+      throw Error(task.key + " requires --review for judge assertions");
+    if (v.review && !task.rubric)
+      throw Error(
+        task.key + " requires expected_output or judge.expected for --review",
+      );
+  }
   const script = v["fixture-script"] ? resolve(v["fixture-script"]) : undefined;
   const named = jobs.filter((j) => j.task.fixture);
   if (script && isolated)
@@ -269,11 +278,11 @@ export async function benchmark(args: string[]) {
     if (row.source === "reused") continue;
     row.measuredAt ??= new Date().toISOString();
     let completed = false;
+    let answer = answers.get(i);
     let check: "pass" | "fail" | "unknown" | undefined;
     let review: "pass" | "fail" | "unknown" | undefined;
     try {
       const t = job.task;
-      let answer = answers.get(i);
       if (answer === undefined) {
         const { files, root, staged } = stage(t, job.agent);
         save();
@@ -301,6 +310,7 @@ export async function benchmark(args: string[]) {
           row.judge ? t.files : undefined,
           t.fixture && script ? { ...t.fixture, script } : undefined,
           t.repeat,
+          t.assertions,
         );
         if (sample.workspace) {
           row.evidence = sample.workspace.summary;
@@ -308,6 +318,7 @@ export async function benchmark(args: string[]) {
           evidence.set(i, sample.workspace.evidence);
         }
         Object.assign(row, {
+          assertions: sample.assertions,
           activation:
             sample.observations?.find((o) => o.skill === t.skill)?.signal ===
             "native"
@@ -336,7 +347,7 @@ export async function benchmark(args: string[]) {
         row.answerId = hash([row.execution, row.measuredAt, answer]);
       }
       row.gradedAt = new Date().toISOString();
-      row.check = evaluate(answer, t.checks);
+      row.check = combine(evaluate(answer, t.checks), row.assertions);
       check = row.check?.verdict;
       const privateDir = resolve(out, "private");
       mkdirSync(privateDir, { recursive: true, mode: 0o700 });
@@ -405,6 +416,25 @@ export async function benchmark(args: string[]) {
     } catch {
       console.error("Session or review unavailable", row.key);
     } finally {
+      if (row.assertions && completed) {
+        for (const a of row.assertions)
+          if (a.type === "judge") {
+            a.verdict = review ?? "unknown";
+            a.reason =
+              review === "pass"
+                ? "Review accepted"
+                : review === "fail"
+                  ? "Review rejected"
+                  : "No decisive review";
+          }
+        row.check = combine(
+          answer
+            ? evaluate(answer, job.task.checks)
+            : { verdict: "unknown", failed: [] },
+          row.assertions,
+        );
+        check = row.check?.verdict;
+      }
       row.status = outcome({
         completed,
         check,
