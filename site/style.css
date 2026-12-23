@@ -908,3 +908,155 @@ footer .brand {
     padding: 28px 0;
   }
 }
+.tutorial {
+  padding: 40px 0;
+  border-bottom: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+.tutorial .brief,
+.lesson {
+  display: grid;
+  grid-template-columns: 1.15fr 1fr;
+  gap: 5%;
+  align-items: start;
+}
+.tutorial h2 {
+  font-size: clamp(32px, 3.8vw, 46px);
+  margin: 10px 0 16px;
+}
+.tutorial blockquote {
+  font:
+    480 clamp(19px, 2vw, 24px)/1.4 Fraunces,
+    serif;
+  margin: 14px 0 0;
+}
+.request,
+.lesson aside {
+  border-radius: 20px;
+  padding: clamp(20px, 3vw, 34px);
+}
+.request,
+.lesson blockquote,
+.retest {
+  background: var(--mint);
+}
+.lesson {
+  margin: 44px 0 12px;
+}
+.lesson aside,
+.diff {
+  background: var(--ink);
+  color: white;
+}
+.lesson aside small,
+.lesson aside a {
+  color: var(--yellow);
+}
+.lesson aside p {
+  color: var(--paper);
+}
+.lesson aside h3 {
+  font:
+    540 32px/1.1 Fraunces,
+    serif;
+  margin: 14px 0;
+}
+.lesson a {
+  display: inline-block;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  font-weight: 650;
+  margin: 20px 0;
+}
+.matrix {
+  margin-top: 20px;
+}
+.columns,
+.matrix summary {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 68px 68px 16px;
+  gap: 6px;
+  align-items: center;
+  text-align: center;
+  padding: 11px 0;
+  font-size: 15px;
+}
+.columns {
+  color: var(--muted);
+  border-bottom: 1px solid var(--line);
+}
+.matrix code {
+  display: block;
+  color: var(--muted);
+  font: 13px monospace;
+}
+.matrix b {
+  font-size: 13px;
+  border-radius: 20px;
+  padding: 4px;
+}
+.matrix span:first-child {
+  text-align: left;
+}
+.matrix details p {
+  font-size: 16px;
+}
+.evidence {
+  padding-top: 38px;
+  border-top: 1px solid var(--line);
+}
+.evidence blockquote {
+  font:
+    16px/1.5 DM,
+    sans-serif;
+  padding: 16px;
+  border-radius: 12px;
+  margin: 12px 0;
+}
+.diff,
+.retest {
+  border-radius: 14px;
+  margin-top: 18px;
+  padding: 18px;
+}
+.diff pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: white;
+  font: 14px/1.6 monospace;
+  padding: 12px 0 0;
+  background: none;
+}
+.diff mark {
+  background: #dff6e6;
+  color: #164e37;
+}
+.retest {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 12px;
+}
+@media (max-width: 850px) {
+  .tutorial .brief,
+  .lesson {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 22px;
+  }
+  .lesson {
+    margin-top: 30px;
+  }
+}
+@media (max-width: 470px) {
+  .columns,
+  .matrix summary {
+    grid-template-columns: minmax(0, 1fr) 52px 52px 14px;
+    font-size: 13px;
+    gap: 4px;
+  }
+  .matrix code {
+    font-size: 11px;
+  }
+  .diff pre {
+    font-size: 12px;
+  }
+}
