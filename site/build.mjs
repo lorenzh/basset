@@ -19,6 +19,8 @@ const style = text("style.css").replace(/fonts\/([a-z-]+\.woff2)/g, (path) =>
 );
 const version = JSON.parse(text("../package.json")).version;
 const project = "https://github.com/lorenzh/basset";
+const site = "https://basset.losoft.dev/";
+const socialPreview = new URL("social-preview.png", site).href;
 const icon = (path) =>
   '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2">' +
   path +
@@ -180,8 +182,47 @@ const docs = [
     base + "smoke --local claude codex",
   ],
 ];
-function page(title, description, navigation, content, brand = logo) {
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${title}</title><meta name="description" content="${description}"><link rel="icon" href="${mark}"><style>${style}</style></head>
+function page(
+  title,
+  description,
+  navigation,
+  content,
+  brand = logo,
+  path = "",
+) {
+  const attribute = (value) => esc(value).replaceAll('"', "&quot;");
+  const metadata = [
+    ["og:type", "website"],
+    ["og:title", title],
+    ["og:description", description],
+    ["og:url", new URL(path, site).href],
+    ["og:image", socialPreview],
+    ["og:image:type", "image/png"],
+    ["og:image:width", "1280"],
+    ["og:image:height", "640"],
+    [
+      "og:image:alt",
+      "Basset – Test skills with real agents. A basset hound follows a trail in the mountains.",
+    ],
+  ].map(
+    ([property, value]) =>
+      `<meta property="${property}" content="${attribute(value)}">`,
+  );
+  metadata.push(
+    ...[
+      ["twitter:card", "summary_large_image"],
+      ["twitter:title", title],
+      ["twitter:description", description],
+      ["twitter:image", socialPreview],
+      [
+        "twitter:image:alt",
+        "Basset – Test skills with real agents. A basset hound follows a trail in the mountains.",
+      ],
+    ].map(
+      ([name, value]) => `<meta name="${name}" content="${attribute(value)}">`,
+    ),
+  );
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${title}</title><meta name="description" content="${attribute(description)}">${metadata.join("")}<link rel="icon" href="${mark}"><style>${style}</style></head>
 <body id="top"><a class="skip" href="#main">Skip to content</a>
 <header class="wrap">${brand}<nav id="links">${navigation}</nav>
 <div class="tools">
@@ -230,6 +271,7 @@ write(
     '<a href="../index.html">Home</a><a href="../reports/index.html">Reading reports</a><a href="../index.html#docs">FAQ</a>',
     developers(code, text("example.yml"), version),
     logo.replace("#top", "../index.html"),
+    "docs/",
   ),
 );
 mkdirSync("dist/reports", { recursive: true });
@@ -245,11 +287,13 @@ ${tutorial()}
 ${walkthrough()}
 <section id="reports" class="wrap grid section"><div><small>Reference</small><h2 id="reference">From results to decisions.</h2><p>For the 0.3.0 preview examples, use the matching <a href="${project}/tree/a1f5d0f"><u>Basset</u></a> and <a href="https://github.com/lorenzh/collie/tree/28b9586"><u>Collie</u></a> checkouts.</p></div><div class="questions">${guide(text("../docs/guide.md"), project, esc, code)}</div></section>`,
     logo.replace("#top", "../index.html"),
+    "reports/",
   ),
 );
 for (const name of ["before", "after"])
   write("dist/reports/" + name + ".html", text("examples/" + name + ".html"));
 write("dist/index.html", html);
+write("dist/social-preview.png", read("social-preview.png"));
 write("dist/.nojekyll", "");
 write("dist/dm-sans-LICENSE.txt", text("fonts/dm-sans-LICENSE.txt"));
 
