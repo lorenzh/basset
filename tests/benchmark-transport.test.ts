@@ -136,9 +136,16 @@ test("synthetic ACP transport isolates prompt, reviewer and saved answer across 
   assert.match(evidence.repeat, /Identical on repeat/);
   assert.match(evidence["fixture-1"], /^project.md/);
   put("evals/a/evals.json", single);
+  put("gate.json", JSON.stringify({ minPassRate: 100, minCoverage: 100 }));
+  assert.equal(cli("gate", "repeat/plan.json", "gate.json").status, 2);
+  assert.equal(cli("gate", "repeat/run.json", "gate.json").status, 0);
+  const gated = cli(...repeatArgs, "--local", "--gate", "gate.json");
+  assert.equal(gated.status, 0, gated.stdout + gated.stderr);
+  assert.match(read("repeat/index.html"), /Quality gate · passed/);
   const original = read("good/run.json");
   const bad = trial("bad", "broken", 1, "--baseline", "good/run.json");
   assert.equal(bad.delta.checks, "regression");
+  assert.equal(cli("gate", "bad/run.json", "gate.json").status, 1);
   assert.deepEqual(bad.check.failed, [
     "contains[0]",
     "contains[1]",

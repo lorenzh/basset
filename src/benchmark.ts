@@ -1,3 +1,4 @@
+import { evaluateGate, policy, enforce } from "./gate.ts";
 import { writeReviews } from "./review-report.ts";
 import { gradePrompt, parseGrade } from "./grading.ts";
 import { stage } from "./workspace.ts";
@@ -66,6 +67,7 @@ export async function benchmark(args: string[]) {
       baseline: str,
       history: str,
       prices: str,
+      gate: str,
       agents: str,
       adapters: str,
       case: str,
@@ -80,6 +82,7 @@ export async function benchmark(args: string[]) {
       "max-cost": str,
     },
   });
+  const gatePolicy = v.gate !== undefined ? policy(json(v.gate)) : undefined;
   const maxRuns =
     v["max-runs"] === undefined ? undefined : count(v["max-runs"]);
   const maxCost = v["max-cost"]?.trim();
@@ -211,10 +214,12 @@ export async function benchmark(args: string[]) {
     )
   )
     throw Error("Choose a different --out to preserve your baseline");
+  const result = () =>
+    gatePolicy ? evaluateGate(rows, gatePolicy, summary.uncovered) : undefined;
   const save = () => {
     const snapshot = data.dryRun
       ? data
-      : { ...data, measured: measuredUsage(rows) };
+      : { ...data, measured: measuredUsage(rows), gate: result() };
     mkdirSync(out, { recursive: true });
     const target = resolve(out, data.dryRun ? "plan.json" : "run.json");
     const tmp = target + "." + process.pid + ".tmp";
@@ -412,7 +417,10 @@ export async function benchmark(args: string[]) {
     }
   }
   if (v.review) writeReviews(out, rows);
-  process.exitCode = summary.uncovered.length
+  const baseExit = summary.uncovered.length
     ? 2
     : exitCode(rows.map((r) => r.status as Status));
+  const gate = result();
+  if (gate) console.log(JSON.stringify({ gate }));
+  process.exitCode = gate ? enforce(gate, baseExit, rows) : baseExit;
 }

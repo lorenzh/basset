@@ -1,6 +1,7 @@
 import type { Row } from "./plan.ts";
 import type { estimate, measuredUsage } from "./metrics.ts";
 type Summary = {
+  gate?: ReturnType<typeof import("./gate.ts").evaluateGate>;
   at: string;
   mode?: string;
   measured?: ReturnType<typeof measuredUsage>;
@@ -59,6 +60,12 @@ export function html(d: Summary) {
  ${d.mode ? "<p>Mode · " + esc(d.mode) + "</p>" : ""}
  ${d.blocked ? "<strong>" + esc(d.blocked) + "</strong>" : ""}
  ${measured}
+ ${
+   d.gate
+     ? `<div><strong>Quality gate · ${esc(d.gate.status)}${d.gate.policy.reportOnly ? " (report only)" : ""}</strong>Minimum pass rate ${num(d.gate.policy.minPassRate)}% · minimum coverage ${num(d.gate.policy.minCoverage)}%
+ ${d.gate.groups.map((g) => `<p>${esc(g.agent)} · ${num(g.passed)} passed · ${num(g.failed)} failed · ${num(g.unknown)} undecided · Pass rate ${num(g.passRate)}% · Coverage ${num(g.coverage)}% · ${num(g.criticalFailures)} critical failures · ${num(g.regressions)} regressions<br>${esc([...g.gaps, ...g.violations].join(" · "))}</p>`).join("")}</div>`
+     : ""
+ }
  ${d.saved ? "<p>Reused " + num(rows.length - current.length) + " trials · " + count(d.saved.calls, "call") + " saved · Estimated savings from reuse " + num(d.saved.tokens) + " tokens · " + num(d.saved.seconds) + " s · " + usd(d.saved.usd) + "</p>" : ""}
  <section><span><strong>${b.calls - b.reviews} + ${b.reviews}</strong>Planned tests + reviews</span><span><strong>${num(b.tokens)}</strong>Estimated tokens</span><span><strong>${b.seconds == null ? "–" : num(b.seconds) + " s"}</strong>Estimated time</span><span><strong>${usd(b.usd)}</strong>Estimated cost</span></section>
  Historical data for ${num(b.known)} of ${count(b.calls, "call")} · Pricing for ${num(b.priced)} of ${num(b.calls)}

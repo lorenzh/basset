@@ -17,6 +17,14 @@ esac
 [[ -z "${ADAPTERS:-}" ]] || args+=(--adapters "$ADAPTERS")
 [[ -z "$BASE" ]] || args+=(--base "$BASE")
 [[ -z "$BASELINE" ]] || args+=(--baseline "$BASELINE")
+if [[ -n "${FIXTURE_SCRIPT:-}" ]]; then
+  if [[ "$PLAN_ONLY" != true && ( "${GITHUB_EVENT_NAME:-}" != workflow_dispatch || "${GITHUB_REF:-}" != refs/heads/main ) ]]; then
+    echo "Live fixture scripts require a manual main run" >&2
+    exit 2
+  fi
+  args+=(--fixture-script "$FIXTURE_SCRIPT")
+fi
+[[ -z "${GATE:-}" ]] || args+=(--gate "$GATE")
 [[ -z "$PRICES" ]] || args+=(--prices "$PRICES")
 [[ -z "$HISTORY" ]] || args+=(--history "$HISTORY")
 [[ -z "$CASE_ID" ]] || args+=(--case "$CASE_ID")
