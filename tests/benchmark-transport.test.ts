@@ -25,9 +25,17 @@ require("node:readline").createInterface({input:process.stdin}).on("line",line=>
  case "session/prompt":{
  const prompt=params.prompt[0].text;
  if(prompt.startsWith("No tools.")){
- if(prompt.includes("unrated"))say(JSON.stringify({verdict:"unknown"}));
- else if(!prompt.includes("Checking")&&prompt.includes("Export writes a header."))say(JSON.stringify({verdict:"pass",quote:"Export writes a header."}));
+ if(prompt.includes("workspace proof")){
+ const input=JSON.parse(prompt.split(String.fromCharCode(10)).at(-1));
+ if(input.evidence["change-1"]?.includes("private result") && input.evidence["command-1"]?.includes("private command") && !require("fs").existsSync("result.txt"))
+ say(JSON.stringify({verdict:"fail",source:"change-1",quote:"private result",criterion:"workspace proof",reason:"The file does not contain a header."}));
+ }else if(prompt.includes("unrated"))say(JSON.stringify({verdict:"unknown"}));
+ else if(!prompt.includes("Checking")&&prompt.includes("Export writes a header."))say(JSON.stringify({verdict:"pass",source:"answer",criterion:prompt.includes("updated rubric")?"updated rubric":"scope",reason:"The answer describes the header. <script>private</script>",quote:"Export writes a header."}));
  }else{
+ if(prompt.includes("write evidence")){
+ require("fs").writeFileSync("result.txt","private result");
+ update({sessionUpdate:"tool_call",toolCallId:"exec",kind:"execute",title:"Test",rawInput:{command:"node --test"},status:"completed",rawOutput:"private command"});
+ }
  say("Checking --csv on Linux and Windows for 1.4.");
  update({sessionUpdate:"tool_call",toolCallId:"a",title:"Read",kind:"read",status:"completed"});
  if(!prompt.includes("ambiguous")){
@@ -121,6 +129,16 @@ test("synthetic ACP transport isolates prompt, reviewer and saved answer across 
   assert.equal(existsSync(file("cut/private")), false);
   const rated = trial("graded", "broken", 1, "--agents=fake,judge", "--review");
   assert.equal(rated.review.pass, true);
+  assert.match(
+    read("graded/private/reviews.html"),
+    /The answer describes the header. &lt;script&gt;/,
+  );
+  assert.doesNotMatch(
+    read("graded/index.html") + read("graded/run.json"),
+    /The answer describes|Export writes|node:readline/,
+  );
+  assert.equal(rated.review.source, "answer");
+  assert.deepEqual(rated.review.criterion, [0, 5]);
   assert.equal(rated.status, "failed");
   put(
     "evals/a/evals.json",
@@ -142,6 +160,31 @@ test("synthetic ACP transport isolates prompt, reviewer and saved answer across 
     "evals/a/evals.json",
     read("evals/a/evals.json").replace("unrated", "scope"),
   );
+  put(
+    "evals/a/evals.json",
+    read("evals/a/evals.json").replace("scope", "workspace proof"),
+  );
+  const proof = trial(
+    "proof",
+    "correct write evidence",
+    0,
+    "--agents=fake,judge",
+    "--review",
+  );
+  assert.equal(proof.review.pass, false);
+  assert.equal(proof.review.source, "change-1");
+  assert.equal(proof.status, "passed");
+  assert.deepEqual(proof.evidence, { changes: 1, commands: 1, skipped: 0 });
+  assert.match(read("proof/private/reviews.html"), /private result/);
+  assert.doesNotMatch(
+    read("proof/run.json") + read("proof/index.html"),
+    /private result|private command|workspace proof|The file does not contain/,
+  );
+  put(
+    "evals/a/evals.json",
+    read("evals/a/evals.json").replace("workspace proof", "scope"),
+  );
+  put("skills/a/SKILL.md", "broken");
   const incremental = (...extra: string[]) =>
     cli(
       "eval",
@@ -204,6 +247,14 @@ test("synthetic ACP transport isolates prompt, reviewer and saved answer across 
   assert.equal(cached().saved.tokens, 14);
   assert.equal(cached().saved.calls, 2);
   assert.equal(cached().rows[0].source, "regrade");
+  put("cache/private/" + cached().rows[0].answerId + "-evidence.txt", "{}");
+  put(
+    "evals/a/evals.json",
+    read("evals/a/evals.json").replace("updated rubric", "scope"),
+  );
+  assert.equal(incremental("--agents=fake,judge", "--review").status, 0);
+  assert.equal(cached().budget.calls, 3);
+  assert.equal(cached().rows[0].source, "stale");
   assert.equal(incremental("--mode", "invalid").status, 2);
   put("commands.json", JSON.stringify({ fake: [...adapter, "changed"] }));
   assert.equal(

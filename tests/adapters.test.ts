@@ -68,3 +68,51 @@ test("Codex negotiates phase metadata without guessing for other ACP agents", as
   assert.equal((await run("codex", "test", {}, cmd)).answer, "Done");
   assert.equal((await run("custom", "test", {}, cmd)).answer, "");
 });
+
+test("ACP command evidence is captured before cleanup and excludes skill files", async () => {
+  const fixture = `
+ const fs=require('node:fs');
+ require("node:readline").createInterface({input:process.stdin}).on("line",line=>{
+  const {id,method,params}=JSON.parse(line);
+  const send=data=>console.log(JSON.stringify({jsonrpc:"2.0",...data}));
+  const update=value=>send({method:"session/update",params:{sessionId:"s",update:value}});
+  let result;
+  if(method==="initialize"){
+   if(!params.clientCapabilities._meta.terminal_output_delta)process.exit(1)
+   result={protocolVersion:params.protocolVersion,agentCapabilities:{}};
+  }else if(method==="session/new")result={sessionId:"s"};
+  else if(method==="session/prompt"){
+   fs.writeFileSync("main.js","changed");
+   update({sessionUpdate:"tool_call",toolCallId:"exec",kind:"execute",title:"Test",rawInput:{command:"node --test"},status:"in_progress"});
+   update({sessionUpdate:"tool_call_update",toolCallId:"exec",_meta:{terminal_output_delta:{terminal_id:"other",data:"foreign"}}});
+   update({sessionUpdate:"tool_call_update",toolCallId:"exec",_meta:{terminal_output_delta:{terminal_id:"exec",data:"test failure"}}});
+   update({sessionUpdate:"tool_call_update",toolCallId:"exec",status:"failed",_meta:{terminal_exit:{terminal_id:"exec",exit_code:1}}});
+   result={stopReason:"end_turn"};
+  }else return;
+  send({id,result});
+ })`;
+  const original = { "main.js": "original" };
+  const result = await run(
+    "codex",
+    "read",
+    { ...original, ".agents/skills/a/SKILL.md": "private skill" },
+    [process.execPath, "-e", fixture],
+    false,
+    original,
+  );
+  assert.equal(result.events[0].output, undefined);
+  assert.deepEqual(result.workspace?.summary, {
+    changes: 1,
+    commands: 1,
+    skipped: 0,
+  });
+  assert.match(
+    result.workspace!.evidence["command-1"],
+    /node --test.*failed.*Exit code: 1.*test failure/s,
+  );
+  assert.match(result.workspace!.evidence["change-1"], /main.js.*changed/s);
+  assert.doesNotMatch(
+    JSON.stringify(result.workspace),
+    /foreign|private skill/,
+  );
+});

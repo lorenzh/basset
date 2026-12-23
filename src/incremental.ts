@@ -58,6 +58,7 @@ export function select(
 ) {
   const prior = new Map(previous.map((row) => [trialId(row), row]));
   const runtime = runtimeKeys(commands, salt);
+  const evidence = new Map<number, Record<string, string>>();
   const answers = new Map<number, string>();
   for (const [i, row] of rows.entries()) {
     const id = trialId(row);
@@ -65,11 +66,12 @@ export function select(
     prior.delete(id);
     // Increment when the prompt, grading or delivery contract changes.
     row.execution = hash([
-      "benchmark-v1",
+      "benchmark-v2-workspace",
       id,
       row.revision,
       jobs[i].task.question,
       jobs[i].task.files,
+      ...(jobs[i].task.fixture ? [jobs[i].task.fixture] : []),
       row.profile,
       row.delivery,
       runtime(row.agent),
@@ -105,10 +107,26 @@ export function select(
         resolve(out, "private", old.answerId + "-answer.txt"),
         "utf8",
       );
-      if (hash([row.execution, old.measuredAt, answer]) === old.answerId) {
+      const path = resolve(out, "private", old.answerId + "-evidence.txt");
+      let records: Record<string, string> | undefined;
+      if (old.evidenceId && existsSync(path)) {
+        try {
+          records = json(path);
+        } catch {
+          /* Corrupt evidence requires a fresh run. */
+        }
+      }
+      if (
+        (!row.judge || (records && hash(records) === old.evidenceId)) &&
+        hash([row.execution, old.measuredAt, answer]) === old.answerId
+      ) {
+        if (records && hash(records) === old.evidenceId)
+          evidence.set(i, records);
         answers.set(i, answer);
         Object.assign(row, {
           source: "regrade",
+          evidence: old.evidence,
+          evidenceId: old.evidenceId,
           measuredAt: old.measuredAt,
           answerId: old.answerId,
           activation: old.activation,
@@ -126,5 +144,5 @@ export function select(
       row.source = !old ? "new" : mode === "incremental" ? "stale" : "rerun";
     }
   }
-  return { retained: [...prior.values()], answers };
+  return { retained: [...prior.values()], answers, evidence };
 }

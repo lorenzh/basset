@@ -1,3 +1,5 @@
+import { prepare, type Setup } from "./fixture.ts";
+import { capture, snapshot } from "./workspace.ts";
 import { collectOutput, observe } from "./activation.ts";
 import { sandbox } from "./isolated.ts";
 import { Answer } from "./answer.ts";
@@ -32,6 +34,7 @@ export type Event = {
   rawInput?: unknown;
   content?: unknown;
   output?: string | null;
+  exitCode?: number;
 };
 export async function run(
   agent: Agent,
@@ -39,20 +42,29 @@ export async function run(
   fixtures: Record<string, string> = {},
   command: Command | undefined = adapters().get(agent),
   isolated = false,
+  originals?: Record<string, string>,
+  setup?: Setup,
 ) {
   if (!command) throw Error("Unknown ACP adapter");
-  const cwd = await mkdtemp(resolve(tmpdir(), "skill-case-"));
+  const root = await mkdtemp(resolve(tmpdir(), "skill-case-"));
+  let cwd = root;
   let box: ReturnType<typeof sandbox> | undefined;
   try {
+    if (setup) {
+      if (isolated)
+        throw Error("Cannot prepare a local fixture for isolated discovery");
+      cwd = prepare(root, setup);
+    }
     box = isolated ? sandbox(agent, cwd) : undefined;
     for (const [file, body] of Object.entries(fixtures)) {
       const path = resolve(cwd, file);
       if (!path.startsWith(cwd + "/")) throw Error("Invalid fixture");
       await mkdir(dirname(path), { recursive: true });
-      await writeFile(path, body);
+      await writeFile(path, body, { flag: "wx" });
     }
+    if (setup && originals) originals = snapshot(cwd);
   } catch (e) {
-    await rm(cwd, { recursive: true, force: true });
+    await rm(root, { recursive: true, force: true });
     throw e;
   }
   const start = Date.now();
@@ -113,7 +125,19 @@ export async function run(
             "content",
           ] as const)
             if (u[key] != null) Object.assign(e, { [key]: u[key] });
-          if (isolated && agent === "codex") collectOutput(e, u._meta);
+          if ((isolated || originals) && agent === "codex")
+            collectOutput(e, u._meta);
+          if (originals && e.kind === "execute") {
+            const exit = u._meta?.terminal_exit as
+              { terminal_id?: string; exit_code?: number } | undefined;
+            const code =
+              exit?.terminal_id === id
+                ? exit.exit_code
+                : (u.rawOutput as { exit_code?: number })?.exit_code;
+            if (typeof code === "number") e.exitCode = code;
+            if (typeof u.rawOutput === "string")
+              e.output = u.rawOutput.slice(-10000);
+          }
           events.set(id, e);
         }
       });
@@ -125,7 +149,9 @@ export async function run(
       const init = await c.request("initialize", {
         protocolVersion: PROTOCOL_VERSION,
         clientCapabilities:
-          agent === "codex" ? { _meta: { jetbrains: { air: {} } } } : {},
+          agent === "codex"
+            ? { _meta: { jetbrains: { air: {} }, terminal_output_delta: true } }
+            : {},
       });
       version = init.agentInfo?.version ?? "";
       step = "session";
@@ -157,8 +183,10 @@ export async function run(
       const observations = isolated
         ? observe(agent, calls, fixtures, result.stopReason)
         : undefined;
+      const workspace = originals ? capture(cwd, originals, calls) : undefined;
       for (const call of calls) delete call.output;
       return {
+        workspace,
         observations,
         agent,
         implementation: init.agentInfo?.name,
@@ -182,6 +210,6 @@ export async function run(
   } finally {
     clearTimeout(timer);
     stop();
-    await rm(cwd, { recursive: true, force: true });
+    await rm(root, { recursive: true, force: true });
   }
 }

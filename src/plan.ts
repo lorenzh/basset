@@ -1,3 +1,4 @@
+import { fixture, type Fixture } from "./fixture.ts";
 import { readChecks, type Check } from "./checks.ts";
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -14,6 +15,7 @@ export const hash = (s: unknown) =>
   createHash("sha256").update(JSON.stringify(s)).digest("hex");
 export const json = (p: string) => JSON.parse(readFileSync(p, "utf8"));
 export type Case = {
+  fixture?: Fixture;
   key: string;
   skill: string;
   question: string;
@@ -32,6 +34,8 @@ export type Row = {
   source?: "new" | "stale" | "reused" | "rerun" | "regrade";
   execution?: string;
   answerId?: string;
+  evidenceId?: string;
+  evidence?: { commands: number; changes: number; skipped: number };
   gradedAt?: string;
   fingerprint?: string;
   measuredAt?: string;
@@ -62,6 +66,8 @@ export type Row = {
     ms: number;
     usage?: Usage;
     pass?: boolean;
+    source?: string;
+    criterion?: [number, number];
   };
   check?: { verdict: "pass" | "fail" | "unknown"; failed: string[] };
   delta?: {
@@ -87,7 +93,10 @@ export function skillFiles(root: string, dir: string) {
   const files: Record<string, string> = {};
   for (const path of [
     "SKILL.md",
-    ...globSync("references/**/*", { cwd: base }).sort(),
+    ...globSync(
+      ["references/**/*", "scripts/**/*", "templates/**/*", "assets/**/*"],
+      { cwd: base },
+    ).sort(),
   ]) {
     const info = lstatSync(resolve(base, path));
     if (info.isDirectory()) continue;
@@ -175,6 +184,7 @@ export function catalog(root: string) {
           files[name] = local(resolve(root, evalDir), f);
         }
         const input = {
+          fixture: fixture(e.fixture, e.cwd),
           question: e.prompt,
           rubric: e.expected_output,
           checks: readChecks(e.checks),
@@ -203,6 +213,18 @@ export function catalog(root: string) {
     )
       throw Error("Invalid dependencies for " + name);
   }
+  const resources = new Map(
+    [...suites].map(([id, s]) => [id, skillFiles(root, s.dir)]),
+  );
+  // Also resolve optional sibling skills named in inline code in instructions.
+  for (const [id, s] of suites) {
+    for (const [file, text] of Object.entries(resources.get(id)!)) {
+      if (!file.endsWith(".md")) continue;
+      for (const match of text.matchAll(/`([a-z0-9_-]+)`/gi)) {
+        if (match[1] !== id && suites.has(match[1])) s.deps.add(match[1]);
+      }
+    }
+  }
   for (const [name, suite] of suites) {
     if (!suite.cases.length) continue;
     const closure = new Set([name]);
@@ -213,7 +235,7 @@ export function catalog(root: string) {
     for (const id of requested) {
       const dep = suites.get(id);
       if (!dep) continue;
-      for (const [path, text] of Object.entries(skillFiles(root, dep.dir)))
+      for (const [path, text] of Object.entries(resources.get(id)!))
         bundle[id + "/" + path] = text;
     }
     const revision = hash({ requested, bundle });

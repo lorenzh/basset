@@ -34,7 +34,7 @@ node dist/cli.js eval --repo ../collie --case prose/2 \
   --agents claude,codex --mode full --local --review --max-runs 4 --out results/first
 ```
 
-Each agent answers once. A fresh session in the other client reviews the answer against the hidden rubric. This sends the task and selected skill to the configured providers. To run just Claude, use `--agents claude` and omit `--review`.
+Each agent answers once. A fresh session in the other client reviews the answer against the hidden rubric. The answering provider receives the task and skill context. With `--review`, the reviewer also receives the answer, rubric, fixture text, final changes and excerpts from observed commands and their output. To run just Claude, use `--agents claude` and omit `--review`.
 
 **Use trusted inputs only.** By default, the local profile uses a temporary working directory and inherits local permissions, environment and installed plugins. Never give credentials to code or skills from an untrusted pull request. Put only synthetic data in fixtures.
 
@@ -66,6 +66,16 @@ The report lives in `results/first/index.html`. Rebuild it with `node dist/cli.j
 
 Review opinions appear separately. A reviewer can disagree with a check. The CLI exits with 1 for failed checks and 2 for missing evidence or execution errors. A successful process can mean execution only. Empty plans make zero calls.
 
+## Reading a cross-review
+
+Open `private/reviews.html` in the output directory. Each review identifies a criterion and explains the verdict in English. A positive or negative verdict needs an exact excerpt from the answer or a named evidence record. Basset checks that the criterion occurs in the rubric and the quote occurs in its source. A valid quote can still be interpreted incorrectly. Missing evidence or malformed reviews produce an unknown verdict.
+
+The public report lists file and command counts, omissions, the cited source and the criterion’s zero-based range in the rubric. It omits free text, file contents and logs. A downloaded public baseline cannot reconstruct private explanations. Keep the entire `private/` directory local.
+
+For reviewed trials Basset compares final workspace files with the starting fixtures. It supplies text changes, creates and deletes, plus observed ACP execute events in reverse chronological order. A tool completing does not establish that a test passed. The reviewer gets the exit code when reported and output excerpts when available. Without suitable evidence, a claimed action stays unverified. Basset does not rerun arbitrary test commands.
+
+Evidence is bounded to roughly 32,000 characters per trial. Large, binary and linked files, skill directories, dependency caches and selected credential files are skipped. The collector reports omissions and truncations. This is a final snapshot, so intermediate edits may be invisible. Redaction is best effort. Use synthetic data, trusted agents and a clean environment. Reviewers receive evidence even if it is omitted from the public artifact.
+
 ## Case format
 
 Place a skill in `skills/<category>/<name>/SKILL.md` and its cases in `evals/<category>/<name>/evals.json`. Use a unique name, matching YAML frontmatter, a description and instructions. Mirror the same relative path under both roots, even when categories move. Basset checks the declared `skill_name` and rejects orphaned suites. Keep fixtures and expected answers in `evals/`. Plugin manifests should point only at `skills/` or its categories. Basset only stages instructions and references from that root, plus explicitly requested task fixtures. A skill can participate in discovery without having its own suite.
@@ -85,6 +95,20 @@ Place a skill in `skills/<category>/<name>/SKILL.md` and its cases in `evals/<ca
 
 Checks match literal, case-sensitive text in the answer. They do not prove that a file changed. Optional text fixtures are relative to the case directory. A leading `fixtures/` is removed when staging files. The local profile injects the primary SKILL.md. The isolated profile stages files for discovery. To observe automatic loading in the installed Collie plugin, use the separate `node dist/cli.js smoke --local claude codex` probe. A read or tool call alone cannot establish compliance.
 
+### Named local fixtures
+
+Some cases need a project history or an existing worktree. A case may set `"fixture": "in-worktree"` and optionally `"cwd": ".worktrees/feat-pad-v2"`. Supply the trusted executable yourself. The example uses the Collie fixture builder.
+
+```sh
+node dist/cli.js eval --repo ../collie --case worktrees/in-worktree \
+  --fixture-script ../collie/evals/development/worktrees/make-fixture.sh \
+  --agents claude,codex --review --mode full --max-runs 4 --local
+```
+
+Basset passes a new project path and the fixture name as separate arguments. The script runs with your host permissions and a temporary home. Inspect it before use. No script is selected by repository data. Plans read the script for its fingerprint without running it. A selected named case without a builder stops at a plan. The isolated profile does not run host fixture scripts.
+
+The script has 30 seconds to build the project. The working directory must exist and stay inside the project. Basset stages additional files there, snapshots that directory and starts the answering agent. Sibling worktrees and changes outside that directory are outside the file comparison. Command records may still provide evidence. Each trial starts from scratch. Setup described only in prose must be represented by fixtures to be reproducible.
+
 ## Isolated discovery
 
 ```sh
@@ -98,7 +122,13 @@ Planning needs no login. Live isolation requires Linux, Bubblewrap at `/usr/bin/
 
 Each call gets a fresh home, a restricted environment and a writable workspace. The adapter can read the host system tools, Node runtime, installed dependencies and its own read-only login file (`~/.claude/.credentials.json` or `~/.codex/auth.json`). Network access remains available. Trust the host, adapter, dependencies, skills and fixtures. This setup separates skill inventories and cannot protect a credential from malicious code inside the session.
 
-Basset stages SKILL.md and UTF-8 files under references/ for the selected skill and its dependency closure under .claude/skills or .agents/skills. Review sessions start empty. The prompt contains the request without the instructions. Requested and staged names describe availability. See the observations below for evidence of use. Scripts and assets are outside this profile.
+Both benchmark profiles stage the selected skill and its dependencies under `.claude/skills` or `.agents/skills`. Each includes `SKILL.md` and UTF-8 files in `references/`, `templates/`, `scripts/` and `assets/`. Basset does not execute staged scripts itself. Review sessions start in a separate empty workspace. The isolated prompt contains the request without the skill instructions. Staging means a file was available. It does not show that the agent read it.
+
+Basset follows transitive dependencies in `basset.json` and inline code names of installed skills in Markdown instructions. Cycles are allowed. A router may therefore make the whole catalog available. For companions required by plain prose, declare the dependency explicitly in the project root.
+
+```json
+{"dependencies":{"collie-setup":["collie","collie-help","prose"]}}
+```
 
 ## Skill observations
 
@@ -188,7 +218,7 @@ basset benchmark --mode retry --local --max-runs 20
 
 Keep the same agents, review settings and output directory. Set `--baseline FILE` to read another trusted run. Plans and pre-0.2 reports cannot seed reuse. Missing reusable history or exceeded limits leave a plan and stop live execution with exit code 2. A dry run never changes the live report. Results outside the selected scope stay in the JSON under `retained` for later runs. Unchanged failures keep their original status and exit code. Use `--mode full` to deliberately refresh all selected trials.
 
-Basset fingerprints each trial using the skill, its references and declared dependencies, case inputs, fixtures, checks, review settings, profile and adapter configuration. A change to checks or the rubric alone can reuse a matching private answer locally. Without that answer Basset runs the case again. Public reports contain no answer text. Never upload `private/`.
+Basset fingerprints each trial using the skill, its references and declared dependencies, case inputs, fixtures, checks, review settings, profile and adapter configuration. A change to checks or the rubric alone can reuse a matching private answer locally. With cross-review, the matching private evidence must also be present and intact. Missing or modified inputs cause a fresh run. Public reports contain no answer text. Never upload `private/`.
 
 Use `--cache-key` to identify a model or harness configuration that the CLI cannot see before a session starts. Change it when a provider switches an alias, a PATH-installed agent changes or you edit external settings. A new key can invalidate every case. Automatic GitHub workflows stop at a plan when the entire catalog needs new measurements. Preview the plan first. Savings are estimates based on historical usage, separate from the budget for new calls.
 
