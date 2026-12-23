@@ -1060,3 +1060,121 @@ footer .brand {
     font-size: 12px;
   }
 }
+.manual {
+  display: grid;
+  grid-template-columns: 245px minmax(0, 1fr);
+  gap: 7%;
+  padding: 48px 0;
+}
+.manual aside {
+  position: sticky;
+  top: 24px;
+  align-self: start;
+  max-height: calc(100vh - 48px);
+  overflow: auto;
+  padding: 6px;
+}
+.manual input {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 11px;
+  width: 100%;
+  font-size: 16px;
+  background: white;
+  color: var(--ink);
+}
+.topics {
+  margin-top: 16px;
+  display: grid;
+  gap: 3px;
+}
+.topics a {
+  font-size: 15px;
+  font-weight: 600;
+  padding: 8px 10px;
+  border-radius: 8px;
+}
+.topics a[aria-current],
+.topics a:hover {
+  background: var(--mint);
+  color: #205596;
+}
+.chapters {
+  max-width: 790px;
+  overflow-wrap: anywhere;
+}
+.chapters h1 {
+  font-size: clamp(44px, 5vw, 68px);
+  margin: 0 0 36px;
+}
+.chapters h2 {
+  font-size: clamp(29px, 3vw, 39px);
+  margin-bottom: 20px;
+}
+.chapters h3 {
+  font-size: 15px;
+  margin-top: 22px;
+}
+.chapters section {
+  border-top: 1px solid var(--line);
+  padding: 32px 0;
+}
+.chapters p {
+  margin: 12px 0;
+}
+.chapters a {
+  color: #185496;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.chapters dl div {
+  display: grid;
+  grid-template-columns: 29% 1fr;
+  gap: 16px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+}
+.chapters dt {
+  font-size: 15px;
+  font-weight: 650;
+}
+.chapters dd {
+  margin: 0;
+  color: var(--muted);
+}
+.chapters pre {
+  font-size: 14px;
+  line-height: 1.55;
+}
+#preview {
+  border-top: 4px solid var(--accent);
+}
+@media (max-width: 850px) {
+  .manual {
+    display: block;
+    padding: 18px 0;
+  }
+  .manual aside {
+    position: static;
+    max-height: none;
+    overflow: visible;
+    margin-bottom: 26px;
+  }
+  .topics {
+    grid-template-columns: 1fr 1fr;
+  }
+  .topics a {
+    font-size: 14px;
+    padding: 5px 3px;
+  }
+  .chapters dl div {
+    display: block;
+  }
+  .chapters dd {
+    margin-top: 5px;
+  }
+  .chapters pre {
+    font-size: 13px;
+    padding: 48px 13px 15px;
+  }
+}

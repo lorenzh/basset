@@ -1,3 +1,4 @@
+import { developers } from "./developers.mjs";
 import { tutorial } from "./tutorial.mjs";
 import { guide, walkthrough } from "./guide.mjs";
 import {
@@ -196,11 +197,11 @@ ${text("fonts/fraunces-LICENSE.txt").replaceAll("--", "- -")}
 const html = page(
   "Basset · Test agent skills",
   intro,
-  `<a href="#planner">Planner</a><a href="#start">Quickstart</a><a href="#actions">GitHub Actions</a><a href="reports/index.html">Reports</a><a href="#docs">Docs</a>`,
+  `<a href="#planner">Planner</a><a href="#start">Quickstart</a><a href="#actions">GitHub Actions</a><a href="reports/index.html">Reports</a><a href="docs/index.html">Docs</a>`,
   `<section class="wrap hero"><div class="intro">
 <a class="version" href="https://www.npmjs.com/package/@losoft/basset"><span></span>npm <i>/</i> v${version}</a>
 <h1>Test skills with<br><em>real agents<b>.</b></em></h1>
-<p>${intro}</p><div class="actions"><a class="primary" href="#start">${link} ${icon('<path d="M12 3v18m-7-7 7 7 7-7"/>')}</a><a class="textlink" href="#docs">${icon('<path d="M12 6Q8 3 2 5v15q6-2 10 1 4-3 10-1V5q-6-2-10 1v15"/>')} Read the docs</a></div>
+<p>${intro}</p><div class="actions"><a class="primary" href="#start">${link} ${icon('<path d="M12 3v18m-7-7 7 7 7-7"/>')}</a><a class="textlink" href="docs/index.html">${icon('<path d="M12 6Q8 3 2 5v15q6-2 10 1 4-3 10-1V5q-6-2-10 1v15"/>')} Read the docs</a></div>
 </div><img class="art" src="${trail}" alt="" width="780" height="580"></section>
 <section id="planner"><div class="wrap installer"><div><h2>Plan before you run.</h2><p>Choose a scope, then compare a full run with one that reuses a saved baseline. Each new trial uses one answer and one review. Incremental examples assume a previous full run in <code>results/benchmark</code>.</p>
 <p class="note">Simulation · Two agents · <a href="https://github.com/lorenzh/collie/tree/bc6308d">Collie snapshot</a> · No live calls</p></div>
@@ -218,7 +219,18 @@ const html = page(
 ${code(text("example.yml").trim(), "Copy workflow")}
 <p>Open the workflow run and download <code>skill-report</code>. Read <code>plan.html</code> in your browser or use <code>plan.json</code> in another tool.</p></div>
 </section>
-<section class="wrap grid section" id="docs"><div><small>Documentation</small><h2>Working with Basset.</h2><a class="readme textlink" href="reports/index.html">How to read a report ${arrow}</a><a class="readme textlink" href="${project}/releases/tag/v${version}">Release notes ${arrow}</a><a class="readme textlink" href="${project}#readme">README ${arrow}</a></div><div class="questions">${docs.map(([q, a, s]) => (q === "How do I run a live evaluation?" ? '<details id="live"><summary>' : "<details><summary>") + q + "</summary><p>" + a + "</p>" + (s ? code(s.trim()) : "") + "</details>").join("")}</div></section>`,
+<section class="wrap grid section" id="docs"><div><small>Documentation</small><h2>Working with Basset.</h2><a class="readme textlink" href="docs/index.html">Developer reference ${arrow}</a><a class="readme textlink" href="reports/index.html">How to read a report ${arrow}</a><a class="readme textlink" href="${project}/releases/tag/v${version}">Release notes ${arrow}</a><a class="readme textlink" href="${project}#readme">README ${arrow}</a></div><div class="questions">${docs.map(([q, a, s]) => (q === "How do I run a live evaluation?" ? '<details id="live"><summary>' : "<details><summary>") + q + "</summary><p>" + a + "</p>" + (s ? code(s.trim()) : "") + "</details>").join("")}</div></section>`,
+);
+mkdirSync("dist/docs", { recursive: true });
+write(
+  "dist/docs/index.html",
+  page(
+    "Skill developer reference · Basset",
+    "Build evaluations, configure ACP adapters and run incremental benchmarks.",
+    '<a href="../index.html">Home</a><a href="../reports/index.html">Reading reports</a><a href="../index.html#docs">FAQ</a>',
+    developers(code, text("example.yml"), version),
+    logo.replace("#top", "../index.html"),
+  ),
 );
 mkdirSync("dist/reports", { recursive: true });
 write(
@@ -226,7 +238,7 @@ write(
   page(
     "Reading reports · Basset",
     "Understand Basset results, review evidence and decide what to fix with real Collie trials.",
-    '<a href="../index.html">Home</a><a href="../index.html#docs">Documentation</a><a href="#reference">Reference</a>',
+    '<a href="../index.html">Home</a><a href="../docs/index.html">Documentation</a><a href="#reference">Reference</a>',
     `<section class="wrap guidehero"><small>Basset / Report guide</small><h1>Reading <em>reports<b>.</b></em></h1>
 <p>Follow one documentation task from the user’s request to a failed check, a one-line diff and a second run.</p></section>
 ${tutorial()}

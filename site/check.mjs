@@ -24,7 +24,7 @@ assert.equal(s.match(/<details[ >]/g).length, 9);
 assert(s.includes('href="reports/index.html"'));
 const report = readFileSync(new URL("reports/index.html", root), "utf8");
 assert.equal(report.match(/class="trial"/g).length, 4);
-assert(report.includes('href="../index.html#docs"'));
+assert(report.includes('href="../docs/index.html"'));
 for (const [, id] of report.matchAll(/(?:aria-controls="|href="#)([^"]+)"/g))
   assert(report.includes('id="' + id + '"'));
 assert.doesNotMatch(report, /src="https?:|<script src=|\/home\/|\/Users\//);
@@ -82,3 +82,19 @@ for (const name of ["before", "after"]) {
     name === "before" ? 6 : 8,
   );
 }
+
+const manual = readFileSync(new URL("docs/index.html", root), "utf8");
+assert(s.includes('href="docs/index.html"'));
+for (const [, anchor] of manual.matchAll(/href="#([^"]+)"/g))
+  assert(manual.includes('id="' + anchor + '"'));
+assert.equal(manual.match(/<section id=/g).length, 11);
+assert.doesNotMatch(manual, /undefined|<script src=|src="https?:/);
+for (const term of [
+  "--cache-key",
+  "--profile isolated",
+  "--review-needed",
+  "--fixture-script",
+  "release-note/csv",
+  "--max-cost",
+])
+  assert(manual.includes(term), term);
