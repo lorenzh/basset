@@ -741,3 +741,170 @@ footer .brand {
     gap: 14px;
   }
 }
+#reports {
+  border-top: 1px solid var(--line);
+}
+#reports details {
+  overflow-wrap: anywhere;
+}
+#reports dl,
+#reports ul {
+  margin: 0 0 24px;
+}
+#reports ul {
+  padding-left: 20px;
+}
+#reports li {
+  margin-bottom: 12px;
+}
+#reports dl > div {
+  background: var(--mint);
+  border-radius: 12px;
+  padding: 16px;
+  margin-bottom: 8px;
+}
+#reports dt {
+  font-weight: 700;
+}
+#reports dd {
+  margin: 5px 0 0;
+  color: var(--muted);
+}
+#reports dd b {
+  font-size: 0.9em;
+  margin-right: 5px;
+}
+#reports details a {
+  text-decoration: underline;
+}
+@media (min-width: 761px) and (max-width: 1050px) {
+  nav {
+    gap: 14px;
+    margin-right: 16px;
+    font-size: 14px;
+  }
+}
+@media (min-width: 761px) and (max-width: 850px) {
+  header .github span {
+    display: none;
+  }
+  nav a {
+    white-space: nowrap;
+  }
+}
+.guidehero {
+  padding: 48px 0;
+  border-bottom: 1px solid var(--line);
+}
+.guidehero p {
+  max-width: 700px;
+  font-size: 19px;
+}
+.guidehero h1 {
+  font-size: clamp(42px, 6vw, 78px);
+  margin: 12px 0 16px;
+}
+.walkthrough {
+  padding: 44px 0 68px;
+}
+.walkthrough h2 {
+  margin: 8px 0 12px;
+  font-size: clamp(32px, 4vw, 48px);
+}
+.examples {
+  display: grid;
+  grid-template-columns: 37% 1fr;
+  gap: 24px;
+  margin-top: 26px;
+}
+.choices {
+  display: grid;
+  gap: 6px;
+}
+.trial {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  text-align: left;
+  gap: 8px;
+  background: white;
+  border-radius: 14px;
+  padding: 12px 18px;
+  font-weight: 650;
+  border: 1px solid var(--line);
+}
+.trial[aria-pressed="true"] {
+  border-color: #3168af;
+  box-shadow: inset 4px 0 #3168af;
+  background: var(--mint);
+}
+.trial small {
+  display: block;
+  text-transform: none;
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0;
+  color: var(--muted);
+}
+.trial b {
+  border-radius: 24px;
+  font-size: 13px;
+  padding: 4px 10px;
+}
+.Passed {
+  color: #116146;
+  background: #dcf6e8;
+}
+.Failed {
+  color: #932d34;
+  background: #ffeaeb;
+}
+.Unknown {
+  color: #7a4b09;
+  background: #fff0d0;
+}
+.explanation {
+  background: var(--ink);
+  border-radius: 20px;
+  padding: clamp(22px, 3vw, 42px);
+  color: white;
+  overflow-wrap: anywhere;
+}
+.explanation small,
+.explanation strong {
+  color: var(--yellow);
+}
+.explanation h3 {
+  font:
+    550 32px/1.1 Fraunces,
+    serif;
+  letter-spacing: -0.03em;
+  margin: 12px 0;
+}
+.explanation p {
+  color: var(--paper);
+}
+.explanation strong {
+  display: block;
+  font-size: 15px;
+  margin-top: 16px;
+}
+.explanation h4 {
+  border-top: 1px solid #516884;
+  margin: 22px 0 6px;
+  padding-top: 18px;
+}
+@media (max-width: 850px) {
+  .examples {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+  .trial {
+    font-size: 15px;
+    padding: 8px 12px;
+  }
+  .guidehero,
+  .walkthrough {
+    padding: 28px 0;
+  }
+}

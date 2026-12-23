@@ -3,6 +3,7 @@ on:
   pull_request:
     paths:
       - 'site/**'
+      - 'docs/guide.md'
       - '.github/workflows/pages.yml'
       - 'package.json'
   workflow_dispatch:
