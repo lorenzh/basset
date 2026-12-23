@@ -24,22 +24,29 @@ export function estimate(
   history: Row[],
   review: boolean,
   rates: Rates,
+  regrade = new Set<Job>(),
+  saved = false,
 ) {
   let tokens = 0,
     ms = 0,
     usd = 0,
     known = 0,
     priced = 0;
-  const calls = jobs.length * (review ? 2 : 1);
+  let calls = 0,
+    reviews = 0;
   for (const j of jobs) {
     const samples = history.filter(
       (r) =>
         r.key === j.task.key &&
-        r.test === j.task.test &&
+        (saved ? r.n === j.n : r.test === j.task.test) &&
         r.agent === j.agent &&
-        ["executed", "passed", "failed"].includes(r.status),
+        (saved || ["executed", "passed", "failed"].includes(r.status)),
     );
     for (const judge of review ? [false, true] : [false]) {
+      if (regrade.has(j) && judge === saved) continue;
+      const units = !judge && j.task.repeat ? 2 : 1;
+      calls += units;
+      if (judge) reviews++;
       const records = samples
         .map((r) => (judge ? r.review : r))
         .filter(
@@ -47,28 +54,44 @@ export function estimate(
         )
         .filter((r) => r !== undefined);
       if (!records.length) continue;
-      known++;
+      known += units;
       let subtotal = 0;
       for (const r of records) {
         tokens += r.usage!.totalTokens / records.length;
         ms += r.ms! / records.length;
         subtotal += (cost(r.usage, r.model, rates) ?? NaN) / records.length;
       }
+      if (units === 2)
+        for (const r of samples) {
+          if (!r.repeatUsage) {
+            known--;
+            subtotal = NaN;
+            break;
+          }
+          tokens += r.repeatUsage.totalTokens / samples.length;
+          subtotal +=
+            (cost(r.repeatUsage, r.model, rates) ?? NaN) / samples.length;
+        }
       if (Number.isFinite(subtotal)) {
         usd += subtotal;
-        priced++;
+        priced += units;
       }
     }
   }
   return {
     calls,
-    reviews: calls - jobs.length,
+    reviews,
     known,
     priced,
     tokens: known === calls ? Math.round(tokens) : null,
     seconds: known === calls ? Math.round(ms / 100) / 10 : null,
     usd: priced === calls ? Number(usd.toFixed(6)) : null,
   };
+}
+export function answerTokens(r: Row) {
+  const first = r.usage?.totalTokens;
+  const second = r.repeatUsage === undefined ? 0 : r.repeatUsage?.totalTokens;
+  return first != null && second != null ? first + second : undefined;
 }
 export function compare(r: Row, previous: Row[]) {
   const old = previous.find(
@@ -78,6 +101,12 @@ export function compare(r: Row, previous: Row[]) {
     r.note = "No matching trial";
     return;
   }
+  const checksOnly =
+    r.status === "failed" &&
+    r.check?.verdict === "fail" &&
+    old.check?.verdict === "pass" &&
+    old.status === "passed" &&
+    !r.review;
   if (
     ![r, old].every(
       (p) =>
@@ -90,7 +119,8 @@ export function compare(r: Row, previous: Row[]) {
         p.delivery &&
         p.requested?.length &&
         p.requested.every((id) => p.staged?.includes(id)) &&
-        (!p.judge ||
+        (checksOnly ||
+          !p.judge ||
           (p.review?.adapter &&
             p.review.model?.trim() &&
             p.review.model !== "default" &&
@@ -99,13 +129,13 @@ export function compare(r: Row, previous: Row[]) {
     old.profile !== r.profile ||
     old.delivery !== r.delivery ||
     old.adapter !== r.adapter ||
-    old.review?.adapter !== r.review?.adapter ||
+    (!checksOnly && old.review?.adapter !== r.review?.adapter) ||
     old.test !== r.test ||
     old.model !== r.model ||
     old.version !== r.version ||
     old.judge !== r.judge ||
-    old.review?.model !== r.review?.model ||
-    old.review?.version !== r.review?.version ||
+    (!checksOnly && old.review?.model !== r.review?.model) ||
+    (!checksOnly && old.review?.version !== r.review?.version) ||
     ![r, old].every(
       (p) =>
         ["executed", "passed", "failed"].includes(p.status) && p.ms != null,
@@ -117,6 +147,8 @@ export function compare(r: Row, previous: Row[]) {
   const decisive = (p: Row) =>
     (p.status === "passed" && p.check?.verdict === "pass") ||
     (p.status === "failed" && p.check?.verdict === "fail");
+  const current = answerTokens(r),
+    previousTokens = answerTokens(old);
   r.delta = {
     checks:
       decisive(old) && decisive(r)
@@ -128,13 +160,47 @@ export function compare(r: Row, previous: Row[]) {
         : undefined,
     ms: r.ms! - old.ms!,
     tokens:
-      r.usage?.totalTokens != null && old.usage?.totalTokens != null
-        ? r.usage.totalTokens - old.usage.totalTokens
+      current != null && previousTokens != null
+        ? current - previousTokens
         : undefined,
     quality:
-      r.review && old.review
+      r.review?.pass !== undefined && old.review?.pass !== undefined
         ? Number(r.review.pass) - Number(old.review.pass)
         : undefined,
   };
   r.note = old.revision === r.revision ? "Same skill" : "Skill changed";
+}
+
+// Count only sessions attempted in this run. Regraded rows retain the original
+// answer's usage as evidence, but only their reviewer can spend new tokens.
+export function measuredUsage(rows: Row[]) {
+  let calls = 0,
+    known = 0,
+    reviews = 0,
+    tokens = 0;
+  function add(usage?: Usage) {
+    calls++;
+    const value = usage?.totalTokens;
+    if (value !== undefined && Number.isSafeInteger(value) && value >= 0) {
+      known++;
+      tokens += value;
+    }
+  }
+  for (const row of rows) {
+    if (row.source === "reused") continue;
+    if (row.source !== "regrade" && row.measuredAt) add(row.usage);
+    if (row.source !== "regrade" && row.repeatUsage !== undefined)
+      add(row.repeatUsage ?? undefined);
+    if (row.reviewStarted || row.review) {
+      reviews++;
+      add(row.review?.usage);
+    }
+  }
+  return {
+    calls,
+    reviews,
+    known,
+    tokens: known === calls ? tokens : null,
+    reportedTokens: tokens,
+  };
 }

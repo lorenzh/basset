@@ -1,3 +1,4 @@
+import { fixture, type Fixture } from "./fixture.ts";
 import { readChecks, type Check } from "./checks.ts";
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -14,6 +15,8 @@ export const hash = (s: unknown) =>
   createHash("sha256").update(JSON.stringify(s)).digest("hex");
 export const json = (p: string) => JSON.parse(readFileSync(p, "utf8"));
 export type Case = {
+  repeat?: boolean;
+  fixture?: Fixture;
   key: string;
   skill: string;
   question: string;
@@ -29,6 +32,14 @@ export type Case = {
 export type Job = { task: Case; agent: Agent; n: number };
 export type Usage = Record<string, number>;
 export type Row = {
+  source?: "new" | "stale" | "reused" | "rerun" | "regrade";
+  execution?: string;
+  answerId?: string;
+  evidenceId?: string;
+  evidence?: { commands: number; changes: number; skipped: number };
+  gradedAt?: string;
+  fingerprint?: string;
+  measuredAt?: string;
   key: string;
   agent: Agent;
   n: number;
@@ -45,16 +56,21 @@ export type Row = {
   adapter?: string;
   model?: string;
   version?: string;
+  repeatChanges?: number;
+  repeatUsage?: Usage | null;
   usage?: Usage;
   ms?: number;
   judge?: Agent;
+  reviewStarted?: boolean;
   review?: {
     adapter?: string;
     model: string;
     version: string;
     ms: number;
     usage?: Usage;
-    pass: boolean;
+    pass?: boolean;
+    source?: string;
+    criterion?: [number, number];
   };
   check?: { verdict: "pass" | "fail" | "unknown"; failed: string[] };
   delta?: {
@@ -80,7 +96,10 @@ export function skillFiles(root: string, dir: string) {
   const files: Record<string, string> = {};
   for (const path of [
     "SKILL.md",
-    ...globSync("references/**/*", { cwd: base }).sort(),
+    ...globSync(
+      ["references/**/*", "scripts/**/*", "templates/**/*", "assets/**/*"],
+      { cwd: base },
+    ).sort(),
   ]) {
     const info = lstatSync(resolve(base, path));
     if (info.isDirectory()) continue;
@@ -155,9 +174,25 @@ export function catalog(root: string) {
           !e.expected_output?.trim()
         )
           throw Error("Invalid case " + key);
+        if (e.repeat !== undefined && typeof e.repeat !== "boolean")
+          throw Error("Invalid repeat " + key);
+        if (
+          e.fixtureDir !== undefined &&
+          (typeof e.fixtureDir !== "string" ||
+            !/^[a-z0-9_-]+$/i.test(e.fixtureDir) ||
+            !Array.isArray(e.files) ||
+            !e.files.length)
+        )
+          throw Error("Invalid fixtureDir " + key);
         const files: Record<string, string> = {};
         for (const f of e.files ?? []) {
-          const name = f.replace(/^fixtures\//, "");
+          if (typeof f !== "string") throw Error("Invalid fixture " + key);
+          const prefix = e.fixtureDir
+            ? "fixtures/" + e.fixtureDir + "/"
+            : "fixtures/";
+          if (e.fixtureDir && !f.startsWith(prefix))
+            throw Error("Missing required fixture " + key);
+          const name = f.startsWith(prefix) ? f.slice(prefix.length) : f;
           if (
             !/^[\w.-]+(?:\/[\w.-]+)*$/.test(name) ||
             name.split("/").some((s: string) => s.startsWith(".")) ||
@@ -168,6 +203,8 @@ export function catalog(root: string) {
           files[name] = local(resolve(root, evalDir), f);
         }
         const input = {
+          repeat: e.repeat,
+          fixture: fixture(e.fixture, e.cwd),
           question: e.prompt,
           rubric: e.expected_output,
           checks: readChecks(e.checks),
@@ -196,6 +233,18 @@ export function catalog(root: string) {
     )
       throw Error("Invalid dependencies for " + name);
   }
+  const resources = new Map(
+    [...suites].map(([id, s]) => [id, skillFiles(root, s.dir)]),
+  );
+  // Also resolve optional sibling skills named in inline code in instructions.
+  for (const [id, s] of suites) {
+    for (const [file, text] of Object.entries(resources.get(id)!)) {
+      if (!file.endsWith(".md")) continue;
+      for (const match of text.matchAll(/`([a-z0-9_-]+)`/gi)) {
+        if (match[1] !== id && suites.has(match[1])) s.deps.add(match[1]);
+      }
+    }
+  }
   for (const [name, suite] of suites) {
     if (!suite.cases.length) continue;
     const closure = new Set([name]);
@@ -206,7 +255,7 @@ export function catalog(root: string) {
     for (const id of requested) {
       const dep = suites.get(id);
       if (!dep) continue;
-      for (const [path, text] of Object.entries(skillFiles(root, dep.dir)))
+      for (const [path, text] of Object.entries(resources.get(id)!))
         bundle[id + "/" + path] = text;
     }
     const revision = hash({ requested, bundle });

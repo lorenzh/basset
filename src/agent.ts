@@ -1,3 +1,5 @@
+import { prepare, type Setup } from "./fixture.ts";
+import { capture, snapshot } from "./workspace.ts";
 import { collectOutput, observe } from "./activation.ts";
 import { sandbox } from "./isolated.ts";
 import { Answer } from "./answer.ts";
@@ -15,6 +17,15 @@ import { mkdtemp, rm, readdir, mkdir, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { resolve, dirname } from "node:path";
 
+// codex-acp exposes message phases through the JetBrains Air extension.
+function messagePhase(meta?: Record<string, unknown> | null) {
+  if (typeof meta?.phase === "string") return meta.phase;
+  const extension = meta?.jetbrains as
+    { air?: { phase?: unknown } } | undefined;
+  const phase = extension?.air?.phase;
+  return typeof phase === "string" ? phase : undefined;
+}
+
 export type Event = {
   id: string;
   kind?: string;
@@ -23,6 +34,7 @@ export type Event = {
   rawInput?: unknown;
   content?: unknown;
   output?: string | null;
+  exitCode?: number;
 };
 export async function run(
   agent: Agent,
@@ -30,148 +42,243 @@ export async function run(
   fixtures: Record<string, string> = {},
   command: Command | undefined = adapters().get(agent),
   isolated = false,
+  originals?: Record<string, string>,
+  setup?: Setup,
+  repeat = false,
 ) {
   if (!command) throw Error("Unknown ACP adapter");
-  const cwd = await mkdtemp(resolve(tmpdir(), "skill-case-"));
+  const root = await mkdtemp(resolve(tmpdir(), "skill-case-"));
+  let cwd = root;
   let box: ReturnType<typeof sandbox> | undefined;
   try {
+    if (setup) {
+      if (isolated)
+        throw Error("Cannot prepare a local fixture for isolated discovery");
+      cwd = prepare(root, setup);
+    }
     box = isolated ? sandbox(agent, cwd) : undefined;
     for (const [file, body] of Object.entries(fixtures)) {
       const path = resolve(cwd, file);
       if (!path.startsWith(cwd + "/")) throw Error("Invalid fixture");
       await mkdir(dirname(path), { recursive: true });
-      await writeFile(path, body);
+      await writeFile(path, body, { flag: "wx" });
     }
+    if (setup && originals) originals = snapshot(cwd);
   } catch (e) {
-    await rm(cwd, { recursive: true, force: true });
+    await rm(root, { recursive: true, force: true });
     throw e;
   }
-  const start = Date.now();
-
-  const [exe, ...args] = box ? [box.exe, ...box.args, box.entry] : command;
-  const child = spawn(exe, args, {
-    cwd,
-    env: box?.env,
-    detached: true,
-    stdio: ["pipe", "pipe", "ignore"],
-  });
-  const events = new Map<string, Event>();
-  const answer = new Answer();
-  let model = "",
-    version = "",
-    denied = 0,
-    step = "initialize";
-  const timer = setTimeout(() => stop(), 120000);
-  function stop() {
-    if (child.pid)
-      try {
-        process.kill(-child.pid, "SIGKILL");
-      } catch {}
-  }
   try {
-    await once(child, "spawn");
-    const app = new ClientApp()
-      .onRequest("session/request_permission", () => {
-        denied++;
-        return { outcome: { outcome: "cancelled" as const } };
-      })
-      .onNotification("session/update", ({ params: { update: u } }) => {
-        if (
-          u.sessionUpdate === "agent_message_chunk" &&
-          u.content.type === "text"
-        )
-          answer.push(
-            u.content.text,
-            typeof u._meta?.phase === "string" ? u._meta.phase : undefined,
-            u.messageId ?? undefined,
-          );
-        if (
-          u.sessionUpdate === "tool_call" ||
-          (u.sessionUpdate === "tool_call_update" && !events.has(u.toolCallId))
-        )
-          answer.tool();
-        if (
-          u.sessionUpdate === "tool_call" ||
-          u.sessionUpdate === "tool_call_update"
-        ) {
-          const id = u.toolCallId;
-          const e = events.get(id) ?? { id };
-          for (const key of [
-            "kind",
-            "status",
-            "title",
-            "rawInput",
-            "content",
-          ] as const)
-            if (u[key] != null) Object.assign(e, { [key]: u[key] });
-          if (isolated && agent === "codex") collectOutput(e, u._meta);
-          events.set(id, e);
-        }
+    const session = async () => {
+      const start = Date.now();
+
+      const [exe, ...args] = box ? [box.exe, ...box.args, box.entry] : command;
+      const child = spawn(exe, args, {
+        cwd,
+        env: box?.env,
+        detached: true,
+        stdio: ["pipe", "pipe", "ignore"],
       });
-    const stream = ndJsonStream(
-      Writable.toWeb(child.stdin),
-      Readable.toWeb(child.stdout) as ReadableStream<Uint8Array>,
-    );
-    return await app.connectWith(stream, async (c) => {
-      const init = await c.request("initialize", {
-        protocolVersion: PROTOCOL_VERSION,
-        clientCapabilities: {},
-      });
-      version = init.agentInfo?.version ?? "";
-      step = "session";
-      const session = await c.request("session/new", {
-        cwd: box ? "/work" : cwd,
-        mcpServers: [],
-      });
-      model = String(
-        session.configOptions?.find((o) => o.category === "model")
-          ?.currentValue ?? "",
-      );
-      step = "prompt";
-      const result = await c.request("session/prompt", {
-        sessionId: session.sessionId,
-        prompt: [{ type: "text", text }],
-      });
-      if (agent === "claude") {
-        const quota = result._meta?.quota as
-          { model_usage?: { model: string }[] } | undefined;
-        const ids = quota?.model_usage;
-        if (
-          ids?.length &&
-          ids.every((i) => typeof i.model === "string" && i.model.trim())
-        )
-          model = [...new Set(ids.map((i) => i.model))].sort().join("+");
-        else if (model === "default") model = "";
+      const events = new Map<string, Event>();
+      const answer = new Answer();
+      let model = "",
+        version = "",
+        denied = 0,
+        step = "initialize";
+      const timer = setTimeout(() => stop(), 120000);
+      function stop() {
+        if (child.pid)
+          try {
+            process.kill(-child.pid, "SIGKILL");
+          } catch {}
       }
-      const calls = [...events.values()];
-      const observations = isolated
-        ? observe(agent, calls, fixtures, result.stopReason)
-        : undefined;
-      for (const call of calls) delete call.output;
-      return {
-        observations,
-        agent,
-        implementation: init.agentInfo?.name,
-        model,
-        version,
-        answer: answer.finish() ?? "",
-        denied,
-        events: calls,
-        ms: Date.now() - start,
-        stop: result.stopReason,
-        usage: (result as { usage?: Record<string, number> }).usage,
-        files: (await readdir(cwd)).length,
-      };
-    });
-  } catch (err) {
-    throw Error(
-      step +
-        " failed " +
-        (err instanceof Error ? err.message.slice(0, 120) : ""),
-    );
+      try {
+        await once(child, "spawn");
+        const app = new ClientApp()
+          .onRequest("session/request_permission", () => {
+            denied++;
+            return { outcome: { outcome: "cancelled" as const } };
+          })
+          .onNotification("session/update", ({ params: { update: u } }) => {
+            if (
+              u.sessionUpdate === "agent_message_chunk" &&
+              u.content.type === "text"
+            )
+              answer.push(
+                u.content.text,
+                messagePhase(u._meta),
+                u.messageId ?? undefined,
+              );
+            if (
+              u.sessionUpdate === "tool_call" ||
+              (u.sessionUpdate === "tool_call_update" &&
+                !events.has(u.toolCallId))
+            )
+              answer.tool();
+            if (
+              u.sessionUpdate === "tool_call" ||
+              u.sessionUpdate === "tool_call_update"
+            ) {
+              const id = u.toolCallId;
+              const e = events.get(id) ?? { id };
+              for (const key of [
+                "kind",
+                "status",
+                "title",
+                "rawInput",
+                "content",
+              ] as const)
+                if (u[key] != null) Object.assign(e, { [key]: u[key] });
+              if ((isolated || originals) && agent === "codex")
+                collectOutput(e, u._meta);
+              if (originals && e.kind === "execute") {
+                const exit = u._meta?.terminal_exit as
+                  { terminal_id?: string; exit_code?: number } | undefined;
+                const code =
+                  exit?.terminal_id === id
+                    ? exit.exit_code
+                    : (u.rawOutput as { exit_code?: number })?.exit_code;
+                if (typeof code === "number") e.exitCode = code;
+                if (typeof u.rawOutput === "string")
+                  e.output = u.rawOutput.slice(-10000);
+              }
+              events.set(id, e);
+            }
+          });
+        const stream = ndJsonStream(
+          Writable.toWeb(child.stdin),
+          Readable.toWeb(child.stdout) as ReadableStream<Uint8Array>,
+        );
+        return await app.connectWith(stream, async (c) => {
+          const init = await c.request("initialize", {
+            protocolVersion: PROTOCOL_VERSION,
+            clientCapabilities:
+              agent === "codex"
+                ? {
+                    _meta: {
+                      jetbrains: { air: {} },
+                      terminal_output_delta: true,
+                    },
+                  }
+                : {},
+          });
+          version = init.agentInfo?.version ?? "";
+          step = "session";
+          const session = await c.request("session/new", {
+            cwd: box ? "/work" : cwd,
+            mcpServers: [],
+          });
+          model = String(
+            session.configOptions?.find((o) => o.category === "model")
+              ?.currentValue ?? "",
+          );
+          step = "prompt";
+          const result = await c.request("session/prompt", {
+            sessionId: session.sessionId,
+            prompt: [{ type: "text", text }],
+          });
+          if (agent === "claude") {
+            const quota = result._meta?.quota as
+              { model_usage?: { model: string }[] } | undefined;
+            const ids = quota?.model_usage;
+            if (
+              ids?.length &&
+              ids.every((i) => typeof i.model === "string" && i.model.trim())
+            )
+              model = [...new Set(ids.map((i) => i.model))].sort().join("+");
+            else if (model === "default") model = "";
+          }
+          const calls = [...events.values()];
+          const observations =
+            isolated || originals
+              ? observe(agent, calls, fixtures, result.stopReason)
+              : undefined;
+          const workspace = originals
+            ? capture(cwd, originals, calls)
+            : undefined;
+          if (workspace && observations)
+            workspace.evidence.skills =
+              "Observed tool signals only. Unknown does not prove absence. Content means visible text, not native activation. " +
+              JSON.stringify(
+                observations.filter((o) => o.signal !== "unknown"),
+              );
+          for (const call of calls) delete call.output;
+          return {
+            workspace,
+            observations,
+            agent,
+            implementation: init.agentInfo?.name,
+            model,
+            version,
+            answer: answer.finish() ?? "",
+            denied,
+            events: calls,
+            ms: Date.now() - start,
+            stop: result.stopReason,
+            usage: (result as { usage?: Record<string, number> }).usage,
+            files: (await readdir(cwd)).length,
+          };
+        });
+      } catch (err) {
+        throw Error(
+          step +
+            " failed " +
+            (err instanceof Error ? err.message.slice(0, 120) : ""),
+        );
+      } finally {
+        clearTimeout(timer);
+        stop();
+      }
+    };
+    const first = await session();
+    let repeatChanges: number | undefined;
+    let repeatUsage: Record<string, number> | null | undefined;
+    if (repeat && first.stop === "end_turn" && first.answer.trim()) {
+      const incomplete = () => ({
+        ...first,
+        stop: "cancelled" as const,
+        repeatUsage,
+        repeatChanges: undefined,
+      });
+      let before: Record<string, string>, after: Record<string, string>;
+      try {
+        before = snapshot(cwd);
+      } catch {
+        return incomplete();
+      }
+      const second = await session().catch(() => undefined);
+      if (!second)
+        return {
+          ...first,
+          stop: "cancelled" as const,
+          repeatUsage: null,
+          repeatChanges: undefined,
+        };
+      repeatUsage = second.usage ?? null;
+      first.ms += second.ms;
+      try {
+        after = snapshot(cwd);
+      } catch {
+        return incomplete();
+      }
+      const changed = [
+        ...new Set([...Object.keys(before), ...Object.keys(after)]),
+      ].filter((k) => before[k] !== after[k]);
+      repeatChanges = changed.length;
+      if (first.workspace)
+        first.workspace.evidence.repeat =
+          "Fresh session, same request and workspace. Compared visible project text files only. " +
+          (changed.length
+            ? changed.length + " changed on repeat."
+            : "Identical on repeat.") +
+          " Second session omissions: " +
+          second.workspace?.summary.skipped;
+
+      if (second.stop !== "end_turn" || !second.answer.trim())
+        first.stop = "cancelled";
+    }
+    return { ...first, repeatUsage, repeatChanges };
   } finally {
-    clearTimeout(timer);
-    stop();
-    await rm(cwd, { recursive: true, force: true });
+    await rm(root, { recursive: true, force: true });
   }
 }

@@ -4,6 +4,12 @@ inputs:
   repo:
     description: Skill repository relative to the workspace
     default: "."
+  mode:
+    description: incremental, full (manual only) or retry
+    default: incremental
+  cache-key:
+    description: Model and harness configuration identifier
+    default: ""
   scope:
     description: all, changed, affected or failed
     default: affected
@@ -65,6 +71,8 @@ runs:
       shell: bash
       env:
         REPO: ${{ inputs.repo }}
+        MODE: ${{ inputs.mode }}
+        CACHE_KEY: ${{ inputs.cache-key }}
         SCOPE: ${{ inputs.scope }}
         BASE: ${{ inputs.base || github.event.pull_request.base.sha || github.event.before }}
         BASELINE: ${{ inputs.baseline }}

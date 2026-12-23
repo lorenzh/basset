@@ -131,6 +131,8 @@ try {
         [
           "dist/cli.js",
           "benchmark",
+          "--mode",
+          "full",
           "--profile",
           "isolated",
           "--repo",
