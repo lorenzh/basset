@@ -6,6 +6,8 @@ export type Signal = "native" | "content" | "partial" | "unknown";
 export type Observation = {
   skill: string;
   signal: Signal;
+  first?: Event["span"];
+  diagnostic?: "failed-output";
   route?: "skill" | "read" | "shell" | "terminal";
 };
 
@@ -80,7 +82,12 @@ export function observe(
         e.title === "Load skill: " + skill &&
         input?.skill === skill
       )
-        return { skill, signal: "native", route: "skill" };
+        return {
+          skill,
+          signal: "native",
+          route: "skill",
+          first: best.signal === "content" ? best.first : e.span,
+        };
       if (
         !unique ||
         best.signal === "content" ||
@@ -115,7 +122,12 @@ export function observe(
           ? output.replace(/\r?\n$/, "") === body
           : output.includes(body)
       ) {
-        best = { skill, signal: "content", route };
+        best = {
+          skill,
+          signal: "content",
+          route,
+          ...(e.span && { first: e.span }),
+        };
       } else if (
         (target || route === "shell") &&
         output.startsWith("---\n") &&
@@ -127,10 +139,32 @@ export function observe(
         best = { skill, signal: "partial", route };
       }
     }
+    // A later command in a compound shell call may fail after printing a
+    // complete skill. Surface that distinction without accepting the call.
+    if (
+      best.signal === "unknown" &&
+      unique &&
+      stop === "end_turn" &&
+      events.some(
+        (e) =>
+          !e.mcp &&
+          (e.status === "failed" ||
+            (e.exitCode !== undefined && e.exitCode !== 0)) &&
+          (agent === "codex"
+            ? e.name === "exec_command" && e.output?.includes(body)
+            : e.name === "Bash" && e.resultText?.includes(body)),
+      )
+    )
+      return { ...unknown, diagnostic: "failed-output" };
     return best;
   });
 }
 
 export function describeAccess(o: Observation) {
-  return o.skill + " · " + o.signal + (o.route ? " via " + o.route : "");
+  if (o.diagnostic === "failed-output")
+    return o.skill + " · unknown (full text in failed call)";
+  const span = o.first
+    ? " [first access " + o.first.start + "–" + o.first.end + "]"
+    : "";
+  return o.skill + " · " + o.signal + (o.route ? " via " + o.route : "") + span;
 }

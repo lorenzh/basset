@@ -173,3 +173,48 @@ test("Codex read location alone never confirms access, partial content cannot sa
   ])
     assert.equal(probe({ ...path, ...bad }), "unknown");
 });
+
+test("first full access survives later native activation and excludes partial reads", () => {
+  const file_path = Object.keys(claude)[0];
+  const shell = {
+    id: "shell",
+    name: "Bash",
+    kind: "execute",
+    status: "completed",
+    resultText: body,
+    span: { start: 4, end: 7 },
+  };
+  const earlier = {
+    ...shell,
+    id: "early",
+    resultText: "---\nname: prose\n",
+    span: { start: 1, end: 3 },
+  };
+  const [access] = observe(
+    "claude",
+    [earlier, shell, { ...native, span: { start: 9, end: 11 } }],
+    { [file_path]: body },
+    "end_turn",
+  );
+  assert.equal(access.signal, "native");
+  assert.deepEqual(access.first, shell.span);
+});
+
+test("failed compound output stays diagnostic even with a complete skill", () => {
+  const failed = { ...read, status: "failed", blocked: true, exitCode: 128 };
+  const probe = (e: Event) => observe("codex", [e], codex, "end_turn")[0];
+  assert.deepEqual(probe(failed), {
+    skill: "prose",
+    signal: "unknown",
+    diagnostic: "failed-output",
+  });
+  assert.equal(probe({ ...failed, mcp: true }).diagnostic, undefined);
+  assert.equal(
+    probe({ ...failed, output: "cat SKILL.md" }).diagnostic,
+    undefined,
+  );
+  assert.equal(
+    observe("codex", [failed, read], codex, "end_turn")[0].signal,
+    "content",
+  );
+});

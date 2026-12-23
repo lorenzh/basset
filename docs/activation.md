@@ -37,3 +37,9 @@ Basset correlates trusted ACP events by session and tool call. A Claude Read mus
 With staged skills, Codex uses terminal deltas without JetBrains Air because Air hid read output in these tests. Without phase tags Basset accepts only one unambiguous trailing answer after the last tool call. Recheck both access and final answers after adapter upgrades.
 
 After building, run `node scripts/check-activation.mjs --live` in a configured isolation environment. This uses seven live calls per adapter. Append `claude` or `codex` to limit the run to one adapter.
+
+## Access order
+
+The `first` field marks the first qualifying call's start and end in the session's tool update stream. A later native load can strengthen the signal without changing that range. [Check ordered access](assertions.md#check-a-handoff) when one skill must inform another.
+
+A compound command can print an entire skill and then fail on an unrelated operation. Basset flags this as `failed-output` and keeps access unknown. A successful separate read resolves it.

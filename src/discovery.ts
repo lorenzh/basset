@@ -80,7 +80,15 @@ export function score(
       : c.expected.length
         ? "hit"
         : "quiet";
-  return { observed, partial, extra, missing, status };
+  const diagnostics = signals.filter((s) => s.diagnostic);
+  return {
+    observed,
+    partial,
+    extra,
+    missing,
+    status,
+    ...(diagnostics.length && { diagnostics }),
+  };
 }
 export function choice(answer: string, names: string[], c: Scenario) {
   const parsed = JSON.parse(
@@ -120,6 +128,7 @@ export type Trial = Omit<Scenario, "prompt"> & {
   capability?: string;
   observed?: Observation[];
   partial?: Observation[];
+  diagnostics?: Observation[];
   extra?: string[];
   missing?: string[];
 };

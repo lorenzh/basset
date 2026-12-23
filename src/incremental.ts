@@ -68,7 +68,7 @@ export function select(
     // Increment when the prompt, grading or delivery contract changes.
     row.execution = hash([
       "benchmark-v3-sequence",
-      "access-v1",
+      "access-v2",
       capabilityProfile(row.agent, true),
       ...(row.judge ? ["command-evidence-v2"] : []),
       ...(jobs[i].task.assertions

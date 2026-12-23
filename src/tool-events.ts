@@ -5,6 +5,7 @@ export type Event = {
   locations?: string[];
   blocked?: boolean;
   id: string;
+  span?: { start: number; end: number };
   kind?: string;
   title?: string;
   status?: string;
@@ -26,9 +27,12 @@ export function recordTool(
   >,
   agent: string,
   capture: boolean,
+  tick: number,
 ) {
   const id = u.toolCallId;
   const e = events.get(id) ?? { id };
+  if (u.sessionUpdate === "tool_call") e.span = { start: tick, end: tick };
+  if (e.span) e.span.end = tick;
   const toolName = (u as { name?: unknown }).name;
   const name = typeof toolName === "string" ? toolName : undefined;
   if (name && e.name && name !== e.name) e.blocked = true;

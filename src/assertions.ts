@@ -38,6 +38,7 @@ const command = /^[\w./-]+(?: [\w./:=@-]+)*$/;
 function validStep(step: string) {
   return (
     step === "edit" ||
+    /^skill:[-a-z0-9_]+$/.test(step) ||
     (step.startsWith("command:") && command.test(step.slice(8)))
   );
 }
@@ -123,6 +124,12 @@ export function readAssertions(value: unknown): Assertion[] | undefined {
           )
         )
           invalid();
+        {
+          const skills = r.steps.filter((step: string) =>
+            step.startsWith("skill:"),
+          );
+          if (new Set(skills).size !== skills.length) invalid();
+        }
         break;
       case "judge":
         field = "expected";
@@ -181,6 +188,43 @@ function matches(e: Event, step: string) {
   const cmd = invocation(e),
     want = step.slice(8);
   return cmd === want || cmd?.startsWith(want + " ") === true;
+}
+// Skill steps refer to first confirmed access. Overlapping tool calls and
+// multiple reads in a single call cannot establish a strict order.
+function accessOrder(
+  steps: string[],
+  events: Event[],
+  observations: Observation[],
+): Verdict {
+  const groups = steps.map((step) => {
+    if (step.startsWith("skill:")) {
+      const o = observations.find((o) => o.skill === step.slice(6));
+      return o?.first && (o.signal === "native" || o.signal === "content")
+        ? [o.first]
+        : [];
+    }
+    return events.flatMap((e) =>
+      !e.blocked && e.span && matches(e, step) ? [e.span] : [],
+    );
+  });
+  if (groups.some((g) => !g.length)) return "unknown";
+  let end = -1,
+    earliestRequiredStart = -1;
+  for (const group of groups) {
+    // A definite inversion fails. Overlapping spans alone stay undecided.
+    if (group.every((span) => span.end < earliestRequiredStart)) return "fail";
+    const first = group.reduce(
+      (min, span) => Math.min(min, span.start),
+      Infinity,
+    );
+    earliestRequiredStart = Math.max(earliestRequiredStart, first);
+    // Earliest finishing eligible call leaves the most room for later steps.
+    end = group.reduce(
+      (min, span) => (span.start > end ? Math.min(min, span.end) : min),
+      Infinity,
+    );
+  }
+  return Number.isFinite(end) ? "pass" : "unknown";
 }
 function fileVerdict(type: string, start: FileState, end: FileState): Verdict {
   if (end.kind === "unknown") return "unknown";
@@ -280,6 +324,17 @@ export function prepareAssertions(
             ? finding("pass", "Invocation observed")
             : finding("unknown", "Invocation not established");
         case "events.inOrder": {
+          if (r.steps.some((step) => step.startsWith("skill:"))) {
+            const verdict = accessOrder(r.steps, events, observation);
+            return finding(
+              verdict,
+              verdict === "pass"
+                ? "Ordered access observed"
+                : verdict === "fail"
+                  ? "Observed access out of order"
+                  : "Missing or overlapping access evidence",
+            );
+          }
           let next = 0;
           for (const e of events)
             if (matches(e, r.steps[next]) && ++next === r.steps.length)

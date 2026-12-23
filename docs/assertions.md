@@ -54,7 +54,17 @@ Grade the task outcome in `expected_output`. Check routing separately in observa
 {"type":"events.inOrder","steps":["command:node --test","edit","command:node --test"]}
 ```
 
-A sequence has two to sixteen steps. Each step is a literal command prefix after `command:` or a completed ACP `edit` event. Prefixes match whole arguments. For example, `npm test` matches `npm test --coverage`. Basset does not execute patterns, parse arbitrary shell scripts or infer execution from answer text. Wrong order fails when there are enough distinct matching events. Missing evidence is unknown. A single shell script that combines editing and testing cannot establish separate steps. Event order cannot prove causality or that a failing test reproduced the intended bug.
+A sequence has two to sixteen steps. Use a literal command prefix after `command:`, a completed ACP `edit` event or a first confirmed access after `skill:`. Prefixes match whole arguments. For example, `npm test` matches `npm test --coverage`. Basset does not execute patterns, parse arbitrary shell scripts or infer execution from answer text. Wrong order fails when there are enough distinct matching events. Missing evidence is unknown. A single shell script that combines editing and testing cannot establish separate steps. Event order cannot prove causality or that a failing test reproduced the intended bug.
+
+### Check a handoff
+
+```json
+{"type":"events.inOrder","steps":["skill:impact","edit","skill:review"]}
+```
+
+This checks for at least one reported edit between the first confirmed accesses to impact and review. Omit `edit` to check just the two skills. Name each skill once. Both native calls and visible full text qualify. Prompt injection alone does not.
+
+Basset numbers tool updates within each session. The first call must finish before the next starts. A reversed pair fails. Overlapping calls, two skills in one read or missing evidence leave the order unknown. A shell command can change files without emitting an ACP edit. Test the resulting behavior separately.
 
 ## Interpret results
 

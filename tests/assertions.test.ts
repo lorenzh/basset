@@ -286,3 +286,65 @@ test("symlink.unchanged compares link bytes without following parents or targets
   );
   assert.equal(unsafe([])[0].verdict, "unknown");
 });
+
+test("skill steps require distinct confirmed access in strict tool order", () => {
+  const rule = {
+    type: "events.inOrder",
+    steps: ["skill:impact", "edit", "skill:review"],
+  };
+  const inspect = prepareAssertions(readAssertions([rule])!, ".");
+  const edit = {
+    id: "change",
+    kind: "edit",
+    status: "completed",
+    span: { start: 5, end: 6 },
+  };
+  const impact = {
+    skill: "impact",
+    signal: "native" as const,
+    first: { start: 1, end: 3 },
+  };
+  const review = {
+    skill: "review",
+    signal: "content" as const,
+    first: { start: 7, end: 9 },
+  };
+  assert.equal(inspect([edit], [review, impact])[0].verdict, "pass");
+  assert.equal(
+    inspect(
+      [edit],
+      [
+        { ...impact, first: review.first },
+        { ...review, first: impact.first },
+      ],
+    )[0].verdict,
+    "fail",
+  );
+  assert.equal(
+    inspect([edit], [impact, { ...review, first: { start: 4, end: 10 } }])[0]
+      .verdict,
+    "unknown",
+  );
+  assert.equal(
+    inspect([edit], [impact, { ...review, signal: "partial" }])[0].verdict,
+    "unknown",
+  );
+  assert.equal(
+    inspect([edit], [impact, { ...review, first: undefined }])[0].verdict,
+    "unknown",
+  );
+  assert.equal(inspect([], [impact, review])[0].verdict, "unknown");
+  const pair = prepareAssertions(
+    [{ type: "events.inOrder", steps: ["skill:impact", "skill:review"] }],
+    ".",
+  );
+  assert.equal(
+    pair([], [impact, { ...review, first: impact.first }])[0].verdict,
+    "unknown",
+  );
+  assert.equal(pair([], [impact, review])[0].verdict, "pass");
+  for (const name of ["skill:", "skill:../dev", "skill:impact"])
+    assert.throws(() =>
+      readAssertions([{ ...rule, steps: ["skill:impact", name] }]),
+    );
+});

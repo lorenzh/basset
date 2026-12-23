@@ -84,6 +84,7 @@ export async function run(
       });
       let activeSession: string | undefined;
       const deniedCalls = new Set<string>();
+      let tick = 0;
       const events = new Map<string, Event>();
       const answer = new Answer();
       let model = "",
@@ -124,7 +125,13 @@ export async function run(
                 u.sessionUpdate === "tool_call_update"
               ) {
                 if (!events.has(u.toolCallId)) answer.tool();
-                recordTool(events, u, agent, !!(staged || originals || rules));
+                recordTool(
+                  events,
+                  u,
+                  agent,
+                  !!(staged || originals || rules),
+                  ++tick,
+                );
               }
             },
           );

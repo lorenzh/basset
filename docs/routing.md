@@ -45,3 +45,22 @@ node dist/cli.js discovery --repo ../collie --suite examples/collie-routing.json
 ```
 
 Some expected accesses remained unconfirmed, so discovery returned exit code 2. See [activation evidence](activation.md) for adapter limitations.
+
+## Follow-up · first access and behavior, 23 December 2026
+
+We reran the 11 short requests and arithmetic control with four Guided variants. The selected rule skips workspace exploration when all facts are supplied. Exact hits rose from 9 to 10 on Claude and from 10 to 11 on Codex. Both controls stayed quiet. Total reported tokens rose from 1,135,197 to 1,217,196 (+7.2%). Tokens per exact hit fell 3.0%. The lowest-token complete variant missed more required skills. One earlier candidate had a Codex session unavailable. Single trials and candidate selection limit generalization.
+
+The final rule also ran on six tasks per client in isolated sessions. We reconstructed the changed text files from private workspace evidence and ran held-out Node checks separately in offline, disposable sandboxes. We inspected the two text tasks per client against their rubrics. No model judge was used.
+
+| Task | Observed outcome | Access limits |
+| --- | --- | --- |
+| Local extraction | Both extracted a named predicate and preserved both public functions across six limits. | Claude accessed dev, Codex accessed refactor. |
+| Imported orders | Both blocked cancel through menu, shortcut, direct and mixed batch paths. Tests rejected a batch bypass. | Claude accessed dev, impact and review in order. Codex exposed dev, architect and impact. Review stayed unconfirmed. |
+| Stale search | Both respected the latest query in either completion order. Tests rejected the original and both injected faults. | Both exposed debug. |
+| Impact analysis | Both identified all four entry points and left the workspace unchanged. | Both exposed impact directly. |
+| Receipt pricing | Both separated pricing and preserved 301 receipt outputs. | The architect and refactor accesses overlapped. |
+| Assessment and draft | Both recommended a cheaper CSV guide and drafted a matching issue with two criteria under 130 words. | Both exposed assess and issue. Their order was unresolved. |
+
+These observations establish outcomes on specific inputs. A skill's causal contribution remains unknown. No completed ACP edit was visible in the implementation trials. A shell write cannot satisfy an edit step. In the ten final trials with strict sequence assertions, all ten sequences remained unknown even where the behavior passed.
+
+In two separate positive controls we requested impact first, then review, for a patch that hid a menu item but left two cancellation paths open. Both agents rejected the patch and identified missing tests. Basset accepted the requested sequence and failed its reverse on the same captured calls. The [sequence assertion](assertions.md#check-a-handoff) checks observable order independently of answer quality.
