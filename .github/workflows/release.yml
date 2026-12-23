@@ -1,0 +1,128 @@
+name: Release Basset
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: Preview, stage first package, finish after approval, or publish with OIDC
+        type: choice
+        options: [preview, bootstrap, finish, publish]
+        default: preview
+      bump:
+        description: Use current for 0.1.0 and finish. Otherwise select the version increment.
+        type: choice
+        options: [current, patch, minor, major]
+        default: current
+
+permissions:
+  contents: read
+concurrency:
+  group: release-main
+  cancel-in-progress: false
+
+jobs:
+  pack:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.pack.outputs.version }}
+      digest: ${{ steps.pack.outputs.digest }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+      - uses: actions/checkout@v7
+        with:
+          repository: lorenzh/collie
+          ref: 4c41558fd5dd7e0fd765581e001d12278dbdc69a
+          path: collie
+          persist-credentials: false
+      - id: pack
+        env:
+          BUMP: ${{ inputs.bump }}
+          MODE: ${{ inputs.mode }}
+        run: bash scripts/release-pack.sh
+      - uses: actions/upload-artifact@v7
+        with:
+          name: basset-package
+          path: ${{ runner.temp }}/candidate/*.tgz
+          if-no-files-found: error
+          retention-days: 30
+
+  bootstrap:
+    needs: pack
+    if: inputs.mode == 'bootstrap'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+          registry-url: https://registry.npmjs.org
+      - run: npm install --global npm@11.21.3 --ignore-scripts --no-audit --no-fund
+      - uses: actions/download-artifact@v7
+        with:
+          name: basset-package
+      - name: Submit for approval on npm
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_STAGE_TOKEN }}
+          DIGEST: ${{ needs.pack.outputs.digest }}
+          VERSION: ${{ needs.pack.outputs.version }}
+        run: |
+          test -n "$NODE_AUTH_TOKEN" || { echo "::error::Set NPM_STAGE_TOKEN first"; exit 1; }
+          file="losoft-basset-$VERSION.tgz"
+          echo "$DIGEST  $file" | sha512sum -c -
+          npm stage publish "./$file" --access public --tag latest --ignore-scripts
+          echo "Approve @losoft/basset@$VERSION on npm, then run finish on this same main revision." >> "$GITHUB_STEP_SUMMARY"
+
+  publish:
+    needs: pack
+    if: inputs.mode == 'publish'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+      - run: npm install --global npm@11.21.3 --ignore-scripts --no-audit --no-fund
+      - uses: actions/download-artifact@v7
+        with:
+          name: basset-package
+      - name: Publish with npm trusted publishing
+        env:
+          DIGEST: ${{ needs.pack.outputs.digest }}
+          VERSION: ${{ needs.pack.outputs.version }}
+        run: |
+          file="losoft-basset-$VERSION.tgz"
+          echo "$DIGEST  $file" | sha512sum -c -
+          npm publish "./$file" --access public --tag latest --ignore-scripts --registry=https://registry.npmjs.org
+
+  release:
+    needs: [pack, publish]
+    if: >-
+      always() && !cancelled() && needs.pack.result == 'success' &&
+      (inputs.mode == 'finish' || (inputs.mode == 'publish' && needs.publish.result == 'success'))
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+      - uses: actions/download-artifact@v7
+        with:
+          name: basset-package
+          path: ${{ runner.temp }}/candidate
+      - name: Verify npm and create the matching GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.pack.outputs.version }}
+          DIGEST: ${{ needs.pack.outputs.digest }}
+        run: bash scripts/release-finish.sh
