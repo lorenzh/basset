@@ -1,3 +1,11 @@
+## v0.4.0
+<!-- base: 23f7cb3fc4bf45c3e3d920b5b4f9d80943af077d -->
+<!-- bump: minor -->
+
+npm package @losoft/basset@0.4.0
+
+- feat: preserve command evidence and verify unchanged symlinks (#28)
+
 ## v0.3.0
 <!-- base: 092fca5ced49d2d01189791eae6b94ef915aca58 -->
 <!-- bump: minor -->
