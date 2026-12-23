@@ -46,6 +46,7 @@ test("partial run still renders and escapes HTML", () => {
   assert.match(html, /lang="en"/);
   assert.match(html, /Incomplete/);
   assert.match(html, /No review available/);
+  assert.ok(html.includes('href="https://basset.losoft.dev/reports/"'));
   assert.doesNotMatch(html, /<img|<script/);
   assert.match(html, /&lt;img/);
 });

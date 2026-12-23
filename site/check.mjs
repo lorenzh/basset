@@ -20,8 +20,15 @@ assert.doesNotMatch(
   s,
   /src="https?:|\/home\/|\/Users\/|FONT_DATA|undefined|<script src=/,
 );
-assert.equal(s.match(/<details[ >]/g).length, 14);
-const guide = s.split('id="reports"')[1].split("</section>")[0];
+assert.equal(s.match(/<details[ >]/g).length, 9);
+assert(s.includes('href="reports/index.html"'));
+const report = readFileSync(new URL("reports/index.html", root), "utf8");
+assert.equal(report.match(/class="trial"/g).length, 5);
+assert(report.includes('href="../index.html#docs"'));
+for (const [, id] of report.matchAll(/(?:aria-controls="|href="#)([^"]+)"/g))
+  assert(report.includes('id="' + id + '"'));
+assert.doesNotMatch(report, /src="https?:|<script src=|\/home\/|\/Users\//);
+const guide = report.split('id="reports"')[1].split("</section>")[0];
 for (const term of [
   "90%",
   "80%",

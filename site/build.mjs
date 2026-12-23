@@ -1,4 +1,4 @@
-import { guide } from "./guide.mjs";
+import { guide, walkthrough } from "./guide.mjs";
 import {
   readFileSync as read,
   writeFileSync as write,
@@ -85,7 +85,9 @@ const scopeCards = scopes
         const total = retry ? 1 : n * 2;
         const runs = mode === "full" ? total : fresh;
         const baseline =
-          mode === "full" ? "" : " --baseline results/benchmark/run.json --out results/next";
+          mode === "full"
+            ? ""
+            : " --baseline results/benchmark/run.json --out results/next";
         const command =
           benchmark +
           " --scope " +
@@ -176,13 +178,25 @@ const docs = [
     base + "smoke --local claude codex",
   ],
 ];
-const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Basset · Test agent skills</title><meta name="description" content="${intro}"><link rel="icon" href="${mark}"><style>${style}</style></head>
+function page(title, description, navigation, content, brand = logo) {
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${title}</title><meta name="description" content="${description}"><link rel="icon" href="${mark}"><style>${style}</style></head>
 <body id="top"><a class="skip" href="#main">Skip to content</a>
-<header class="wrap">${logo}<nav id="links"><a href="#planner">Planner</a><a href="#start">Quickstart</a><a href="#actions">GitHub Actions</a><a href="#reports">Reports</a><a href="#docs">Docs</a></nav>
+<header class="wrap">${brand}<nav id="links">${navigation}</nav>
 <div class="tools">
 <a class="github" aria-label="GitHub" href="${project}">${gh}<span>GitHub</span>${icon('<path d="M5 19 19 5M6 5h13v13"/>')}</a>
 <button id="menu" aria-label="Menu" aria-expanded="false" aria-controls="links">${icon('<path d="M2 5h20M2 12h20M2 19h20"/>')}</button></div></header>
-<main id="main"><section class="wrap hero"><div class="intro">
+<main id="main">${content}</main>
+<footer class="wrap">${brand}<a href="${project}/issues">Issues</a><a href="#top">Back to top ↑</a></footer>
+<div role="status" id="notice"></div><script>${text("app.js")}</script><!-- Font licenses
+${text("fonts/dm-sans-LICENSE.txt").replaceAll("--", "- -")}
+${text("fonts/fraunces-LICENSE.txt").replaceAll("--", "- -")}
+--></body></html>`;
+}
+const html = page(
+  "Basset · Test agent skills",
+  intro,
+  `<a href="#planner">Planner</a><a href="#start">Quickstart</a><a href="#actions">GitHub Actions</a><a href="reports/index.html">Reports</a><a href="#docs">Docs</a>`,
+  `<section class="wrap hero"><div class="intro">
 <a class="version" href="https://www.npmjs.com/package/@losoft/basset"><span></span>npm <i>/</i> v${version}</a>
 <h1>Test skills with<br><em>real agents<b>.</b></em></h1>
 <p>${intro}</p><div class="actions"><a class="primary" href="#start">${link} ${icon('<path d="M12 3v18m-7-7 7 7 7-7"/>')}</a><a class="textlink" href="#docs">${icon('<path d="M12 6Q8 3 2 5v15q6-2 10 1 4-3 10-1V5q-6-2-10 1v15"/>')} Read the docs</a></div>
@@ -203,20 +217,22 @@ const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta n
 ${code(text("example.yml").trim(), "Copy workflow")}
 <p>Open the workflow run and download <code>skill-report</code>. Read <code>plan.html</code> in your browser or use <code>plan.json</code> in another tool.</p></div>
 </section>
-<section class="wrap grid section" id="reports" aria-labelledby="report-title">
-<div><small>Report guide</small><h2 id="report-title">Read your results.</h2>
-<p>Start with <code>plan.html</code> to check planned calls and estimated costs. Open <code>index.html</code> after a live run to see what the agents did.</p>
-<div class="sample"><small>Collie · Live example</small><h3>collie-setup/enable</h3>
-<p>Claude and Codex both passed. Each ran setup twice. The second run left the project text unchanged.</p>
-<strong>4 test calls · 0 reviews</strong></div>
-<p class="note">The walkthrough uses the 0.3.0 preview. Selective review, assertions and quality gates require that version.</p></div>
-<div class="questions">${guide(text("../docs/guide.md"), project, esc, code)}</div></section>
-<section class="wrap grid section" id="docs"><div><small>Documentation</small><h2>Working with Basset.</h2><a class="readme textlink" href="#reports">How to read a report ${arrow}</a><a class="readme textlink" href="${project}/releases/tag/v${version}">Release notes ${arrow}</a><a class="readme textlink" href="${project}#readme">README ${arrow}</a></div><div class="questions">${docs.map(([q, a, s]) => (q === "How do I run a live evaluation?" ? '<details id="live"><summary>' : "<details><summary>") + q + "</summary><p>" + a + "</p>" + (s ? code(s.trim()) : "") + "</details>").join("")}</div></section></main>
-<footer class="wrap">${logo}<a href="${project}/issues">Issues</a><a href="#top">Back to top ↑</a></footer>
-<div role="status" id="notice"></div><script>${text("app.js")}</script><!-- Font licenses
-${text("fonts/dm-sans-LICENSE.txt").replaceAll("--", "- -")}
-${text("fonts/fraunces-LICENSE.txt").replaceAll("--", "- -")}
---></body></html>`;
+<section class="wrap grid section" id="docs"><div><small>Documentation</small><h2>Working with Basset.</h2><a class="readme textlink" href="reports/index.html">How to read a report ${arrow}</a><a class="readme textlink" href="${project}/releases/tag/v${version}">Release notes ${arrow}</a><a class="readme textlink" href="${project}#readme">README ${arrow}</a></div><div class="questions">${docs.map(([q, a, s]) => (q === "How do I run a live evaluation?" ? '<details id="live"><summary>' : "<details><summary>") + q + "</summary><p>" + a + "</p>" + (s ? code(s.trim()) : "") + "</details>").join("")}</div></section>`,
+);
+mkdirSync("dist/reports", { recursive: true });
+write(
+  "dist/reports/index.html",
+  page(
+    "Reading reports · Basset",
+    "Understand Basset results, review evidence and decide what to fix with real Collie trials.",
+    '<a href="../index.html">Home</a><a href="../index.html#docs">Documentation</a><a href="#reference">Reference</a>',
+    `<section class="wrap guidehero"><small>Basset / Report guide</small><h1>Reading <em>reports<b>.</b></em></h1>
+<p>Open <code>plan.html</code> for a forecast or <code>index.html</code> for live results. Start with one row and see which checks determined its status.</p></section>
+${walkthrough()}
+<section id="reports" class="wrap grid section"><div><small>Reference</small><h2 id="reference">From results to decisions.</h2><p>For the 0.3.0 preview examples, use the matching <a href="${project}/tree/a1f5d0f"><u>Basset</u></a> and <a href="https://github.com/lorenzh/collie/tree/28b9586"><u>Collie</u></a> checkouts.</p></div><div class="questions">${guide(text("../docs/guide.md"), project, esc, code)}</div></section>`,
+    logo.replace("#top", "../index.html"),
+  ),
+);
 write("dist/index.html", html);
 write("dist/.nojekyll", "");
 write("dist/dm-sans-LICENSE.txt", text("fonts/dm-sans-LICENSE.txt"));

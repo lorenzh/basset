@@ -1,3 +1,4 @@
+import { reportGuide } from "./report-guide.ts";
 import { answerTokens } from "./metrics.ts";
 import type { Row } from "./plan.ts";
 import type { estimate, measuredUsage } from "./metrics.ts";
@@ -57,7 +58,7 @@ export function html(d: Summary) {
   const complete = current.every((r) => r.cost != null);
   return `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none';style-src 'unsafe-inline'"><title>${heading} · Basset</title>
  <style>*{box-sizing:border-box}body{max-width:1080px;padding:4vw;margin:auto;background:#f4f4ef;color:#143e3d;font:16px/1.5 system-ui}h1{font-size:clamp(34px,6vw,58px);letter-spacing:-.05em;line-height:1.1;margin:20px 0}section,div,details{background:white;border-radius:16px;padding:20px;margin:18px 0}section{display:flex;flex-wrap:wrap;gap:22px;justify-content:space-between}strong{display:block;font-size:26px}small,footer{color:#486765}div{overflow:auto}table{width:100%;border-collapse:collapse;white-space:nowrap}th,td{text-align:left;padding:12px;border-bottom:1px solid #d9e1df;font-size:14px}td:first-child,td:nth-child(2){min-width:16rem;max-width:24rem;white-space:normal;overflow-wrap:anywhere}summary{cursor:pointer}code{overflow-wrap:anywhere}</style>
- <body><small>BASSET　 /　 ${esc(d.at)}</small><h1>${heading} · ${esc(s.scope)}</h1>
+ <body><small>BASSET　 /　 ${esc(d.at)}</small><h1>${heading} · ${esc(s.scope)}</h1>${reportGuide}
  ${s.from ? "Base commit <code>" + esc(s.from.slice(0, 12)) + "</code> · " : ""}${count(s.discovered, "skill")} found · ${count(new Set(rows.map((r) => r.key)).size, "case")} selected
  ${d.mode ? "<p>Mode · " + esc(d.mode) + "</p>" : ""}
  ${d.blocked ? "<strong>" + esc(d.blocked) + "</strong>" : ""}

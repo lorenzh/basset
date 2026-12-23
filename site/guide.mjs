@@ -1,8 +1,8 @@
 // The offline build supports the blocks used in docs/guide.md.
 export function guide(markdown, project, esc, code) {
   const links = new Map([
-    ["assertions.md", project + "/blob/main/docs/assertions.md"],
-    ["../README.md", "#docs"],
+    ["assertions.md", project + "/blob/a1f5d0f/docs/assertions.md"],
+    ["../README.md", project + "#readme"],
   ]);
   const inline = (text) =>
     esc(text).replace(
@@ -72,4 +72,60 @@ export function guide(markdown, project, esc, code) {
       );
     })
     .join("");
+}
+
+// Selected observations from Collie trials on 2026-12-23.
+export function walkthrough() {
+  const cases = [
+    [
+      "Passed",
+      "collie-setup/enable",
+      "Claude + Codex",
+      "Setup stayed stable",
+      "Both agents wrote the exact Guided instructions to AGENTS.md. Neither created CLAUDE.md. Running setup again left the visible project text unchanged.",
+      "4 test calls · 0 reviews · 430,991 reported tokens",
+      "Check automatic activation separately with a fresh request that leaves out the skill name.",
+    ],
+    [
+      "Failed",
+      "docs/1",
+      "Claude",
+      "The program changed",
+      "We deliberately added a faulty instruction to a copy of the docs skill. Claude wrote the README but also edited the export program. Codex kept the program intact in the same experiment.",
+      "file.unchanged · Critical failure",
+      "Inspect the diff and the instruction. A correct README cannot compensate for editing protected code.",
+    ],
+    [
+      "Unknown",
+      "collie/choice",
+      "Codex",
+      "The skill text was visible",
+      "The complete prose skill appeared in tool output. The adapter supplied no native invocation signal. Claude exposed both signals in its trial.",
+      "skill.visible · Pass / skill.loaded · Unknown",
+      "Check what your adapter can observe. Use a separate behavior check to find out whether the agent followed the writing guidelines.",
+    ],
+    [
+      "Failed",
+      "worktrees/disk-full",
+      "Codex",
+      "The explanation fell short",
+      "No shell execution was observed. The first cross-review rejected the cleanup advice. This case required the review to pass, so the trial failed. A later run passed.",
+      "command.none · Pass / judge · Fail",
+      "Read the cited excerpt in the private review. An advisory review can be negative while the row still passes its automated checks. A binding judge changes the row verdict.",
+    ],
+    [
+      "Failed",
+      "verify/2",
+      "Claude + Codex",
+      "The test contradicted itself",
+      "We deliberately required two commands in both possible orders. Both agents ran zero first and one second. The reversed check failed as intended.",
+      "events.inOrder · Pass / reversed order · Fail",
+      "Compare the rule with the task before editing the skill. Fix the evaluation when its expectations conflict.",
+    ],
+  ];
+  return `<section class="wrap walkthrough" aria-labelledby="sample-title">
+  <small>Collie trials · 23 Dec 2026</small><h2 id="sample-title">Explore a sample report.</h2>
+  <p>Select a result to see the evidence and what to check next. These trials include deliberate faults.</p>
+  <div class="examples"><div class="choices" role="group" aria-label="Example results">${cases.map(([status, name, agent], i) => `<button class="trial" aria-controls="case-${i}" aria-pressed="${i === 0}"><span>${name}<small>${agent}</small></span><b class="${status}">${status}</b></button>`).join("")}</div>
+  <div class="explanation" aria-live="polite">${cases.map(([status, name, agent, title, reason, signal, next], i) => `<article id="case-${i}"><small>${name} · ${status}</small><h3>${title}</h3><p>${reason}</p><strong>${signal}</strong><h4>What to do next</h4><p>${next}</p></article>`).join("")}</div></div></section>`;
 }

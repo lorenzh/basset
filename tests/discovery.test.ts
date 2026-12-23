@@ -77,6 +77,7 @@ test("alternatives never become observed calls", () => {
   };
   assert.equal(picked.status, "hit");
   assert.deepEqual(aggregate(data)[0].pairs, { "review → verify": 1 });
+  assert.ok(discoveryHtml(data).includes('href="https://basset.losoft.dev/reports/"'));
   assert.doesNotMatch(discoveryHtml(data), /<script>/);
 });
 test("catalog follows moved skills and suites across category changes", (t) => {

@@ -1,3 +1,4 @@
+import { reportGuide } from "./report-guide.ts";
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { resolve } from "node:path";
 import type { Row } from "./plan.ts";
@@ -76,7 +77,7 @@ export function writeReviews(out: string, rows: Row[]) {
     resolve(dir, "reviews.html"),
     `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none';style-src 'unsafe-inline'"><title>Private cross-reviews · Basset</title>
   <style>body{margin:4vw auto;max-width:860px;padding:0 4vw;background:#f4f4ef;color:#143e3d;font:16px/1.5 system-ui}details{background:white;border-radius:12px;padding:16px;margin:12px 0;overflow-wrap:anywhere}summary{cursor:pointer;font-weight:bold}details[open] summary{margin-bottom:20px}blockquote{white-space:pre-wrap;margin:10px 0;border-left:3px solid #197764;padding:10px}</style>
-  <h1>Private cross-reviews</h1><p>Keep this file local. Excerpts may include task data, answers or command output. Matching a quotation confirms its source. The interpretation is advisory.</p>${body}</html>`,
+  <h1>Private cross-reviews</h1>${reportGuide}<p>Keep this file local. Excerpts may include task data, answers or command output. Matching a quotation confirms its source. The interpretation is advisory.</p>${body}</html>`,
     { mode: 0o600 },
   );
 }

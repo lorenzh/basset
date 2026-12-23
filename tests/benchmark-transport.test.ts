@@ -216,6 +216,8 @@ test("synthetic ACP transport isolates prompt, reviewer and saved answer across 
     "--review-needed",
   );
   assert.equal(rated.review.pass, true);
+  for (const path of ["graded/index.html", "graded/private/reviews.html"])
+    assert.ok(read(path).includes('href="https://basset.losoft.dev/reports/"'));
   assert.match(
     read("graded/private/reviews.html"),
     /The answer describes the header. &lt;script&gt;/,

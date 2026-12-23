@@ -1,3 +1,4 @@
+import { reportGuide } from "../dist/report-guide.js";
 import { execFileSync, spawnSync } from "node:child_process";
 import {
   readdirSync,
@@ -234,7 +235,7 @@ try {
     );
     writeFileSync(
       resolve(out, "index.html"),
-      '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Basset · Collie</title><style>body{font:16px/1.5 system-ui;color:#143e3d;background:#f4f4ef;margin:5%}section{overflow:auto}td,th{padding:.5rem;text-align:right}table{background:white}</style><h1>Collie · prose/1</h1><p>' +
+      '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Basset · Collie</title><style>body{font:16px/1.5 system-ui;color:#143e3d;background:#f4f4ef;margin:5%}section{overflow:auto}td,th{padding:.5rem;text-align:right}table{background:white}</style><h1>Collie · prose/1</h1>' + reportGuide + '<p>' +
         sha +
         " · checker calibrated · original bytes restored</p>" +
         clients
