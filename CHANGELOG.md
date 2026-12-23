@@ -1,3 +1,11 @@
+## v0.1.1
+<!-- base: b05992b9c4f6d7d5f6c8d49ace1a4682e4622a27 -->
+<!-- bump: patch -->
+
+npm package @losoft/basset@0.1.1
+
+- Use npm trusted publishing exclusively for Basset releases (#14)
+
 ## v0.1.0
 <!-- base: fd9377bd089f916cacda669f395c3ae95b5fa808 -->
 <!-- bump: current -->
