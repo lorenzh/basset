@@ -31,7 +31,7 @@ if [[ -z "$old" ]] || ! git diff --cached --quiet "$old"; then
   git push --force-with-lease="refs/heads/$branch:$old" origin HEAD:refs/heads/$branch
 fi
 title="chore: release v$VERSION"
-body="Review CHANGELOG.md and wait for CI. Squash-merge to submit the initial version for npm approval or publish subsequent releases via OIDC. This branch is maintained by the release workflow."
+body="Review CHANGELOG.md and wait for CI. Squash-merge to publish the tested package via npm trusted publishing (OIDC). This branch is maintained by the release workflow."
 number=$(gh pr list --head "$branch" --base main --state open --json number --jq '.[0].number // empty')
 if [[ -z "$number" ]]; then
   gh pr create --head "$branch" --base main --title "$title" --body "$body"

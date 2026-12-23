@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: Preview, refresh the release PR or finish after npm approval
+        description: Preview, refresh the release PR or finish after npm publication
         type: choice
         options: [preview, prepare, finish]
         default: preview
@@ -100,31 +100,6 @@ jobs:
           if [[ "$BUMP" != current ]]; then npm version "$VERSION" --no-git-tag-version --ignore-scripts; fi
           test "$(node -p "require('./package.json').version")" = "$VERSION"
           bash scripts/release-pr.sh
-
-  bootstrap:
-    needs: [classify, pack]
-    if: needs.classify.outputs.mode == 'bootstrap'
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/setup-node@v7
-        with:
-          node-version: "24"
-          registry-url: https://registry.npmjs.org
-      - run: npm install --global npm@11.21.3 --ignore-scripts --no-audit --no-fund
-      - uses: actions/download-artifact@v7
-        with:
-          name: basset-package
-      - name: Submit for approval on npm
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_STAGE_TOKEN }}
-          DIGEST: ${{ needs.pack.outputs.digest }}
-          VERSION: ${{ needs.pack.outputs.version }}
-        run: |
-          test -n "$NODE_AUTH_TOKEN" || { echo "::error::Set NPM_STAGE_TOKEN first"; exit 1; }
-          file="losoft-basset-$VERSION.tgz"
-          echo "$DIGEST  $file" | sha512sum -c -
-          npm stage publish "./$file" --access public --tag latest --ignore-scripts
-          echo "Approve @losoft/basset@$VERSION on npm, then run finish on this same main revision." >> "$GITHUB_STEP_SUMMARY"
 
   publish:
     needs: [classify, pack]

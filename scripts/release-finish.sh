@@ -13,7 +13,7 @@ for delay in 0 3 6 12 24 30; do
     break
   fi
 done
-[[ "$actual" == "$expected" ]] || { echo "Version not available. Retry finish after npm approval."; exit 1; }
+[[ "$actual" == "$expected" ]] || { echo "Version not available. Retry finish once npm serves this version."; exit 1; }
 test "$(npm view @losoft/basset dist-tags.latest --registry="$registry")" = "$VERSION"
 root=$(mktemp -d)
 npm install --prefix "$root" --registry="$registry" --ignore-scripts --no-audit --no-fund "@losoft/basset@$VERSION"
