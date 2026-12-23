@@ -265,3 +265,31 @@ test("live budget checks fail before ACP starts", (t) => {
     assert.ok(!existsSync(resolve(root, "out")));
   }
 });
+
+test("empty selectors and malformed budgets fail before planning or starting an agent", (t) => {
+  const { root } = repo(t);
+  for (const flag of [
+    "--max-runs=",
+    "--max-cost= ",
+    "--max-cost=-1",
+    "--case=",
+  ]) {
+    const p = spawnSync(
+      process.execPath,
+      [
+        "src/cli.ts",
+        "benchmark",
+        "--repo",
+        root,
+        "--out",
+        root,
+        "--dry-run",
+        flag,
+      ],
+      { encoding: "utf8" },
+    );
+    assert.equal(p.status, 2, flag);
+    assert.match(p.stderr, /Expected/);
+    assert.ok(!existsSync(resolve(root, "plan.json")));
+  }
+});

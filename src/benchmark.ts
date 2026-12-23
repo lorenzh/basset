@@ -62,6 +62,15 @@ export async function benchmark(args: string[]) {
       "max-cost": str,
     },
   });
+  const maxRuns =
+    v["max-runs"] === undefined ? undefined : count(v["max-runs"]);
+  const maxCost = v["max-cost"]?.trim();
+  if (
+    maxCost !== undefined &&
+    (!maxCost || !Number.isFinite(Number(maxCost)) || Number(maxCost) < 0)
+  )
+    throw Error("Expected a non-negative cost limit");
+  if (v.case !== undefined && !v.case.trim()) throw Error("Expected a case ID");
   const profile = v.profile ?? "local";
   if (profile !== "local" && profile !== "isolated")
     throw Error("Unknown profile");
@@ -141,13 +150,11 @@ export async function benchmark(args: string[]) {
     return;
   }
   if (!v.local) throw Error("Live runs require --local with trusted skills");
-  if (v["max-runs"] && budget.calls > count(v["max-runs"]))
+  if (maxRuns !== undefined && budget.calls > maxRuns)
     throw Error("Run limit exceeded");
   if (
-    v["max-cost"] !== undefined &&
-    (!Number.isFinite(Number(v["max-cost"])) ||
-      budget.usd == null ||
-      budget.usd > Number(v["max-cost"]))
+    maxCost !== undefined &&
+    (budget.usd == null || budget.usd > Number(maxCost))
   )
     throw Error("Cost unknown or over budget");
   if (isolated) {

@@ -2,9 +2,17 @@
 
 Evaluate skills with agents that use the Agent Client Protocol (ACP). Preview the work before spending model quota and open the HTML report offline.
 
-**Early development.** The npm package name is `@losoft/basset`. For now, build from source on Linux with Node.js 24.12 or newer.
+Use Linux with Node.js 24.12 or newer. For a source checkout, follow the build instructions below. Once version 0.1.0 is on npm, use these commands in a skill repository.
 
-See the [development guide](AGENTS.md) for the repository layout and focused tests.
+```sh
+npx --yes @losoft/basset@0.1.0 --version
+npx --yes @losoft/basset@0.1.0 validate
+npx --yes @losoft/basset@0.1.0 benchmark --dry-run
+```
+
+The packaged command `basset` accepts the same arguments as `node dist/cli.js` in the examples below.
+
+See the [development guide](https://github.com/lorenzh/basset/blob/main/AGENTS.md) for the repository layout and focused tests.
 
 ## Try it with Collie
 
@@ -207,4 +215,4 @@ jobs:
           dry-run: 'true'
 ```
 
-For manual comparisons set `base` explicitly. For retries download a previous run.json and supply its path as `baseline`. Live Claude runs require a trusted branch, `dry-run: 'false'` and an `anthropic-api-key` secret. Leave cross-review off unless both agents can authenticate. See [action.yml](action.yml) for inputs.
+For manual comparisons set `base` explicitly. For retries download a previous run.json and supply its path as `baseline`. Live Claude runs require a trusted branch, `dry-run: 'false'` and an `anthropic-api-key` secret. Leave cross-review off unless both agents can authenticate. See [action.yml](https://github.com/lorenzh/basset/blob/main/action.yml) for inputs.
