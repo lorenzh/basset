@@ -1,3 +1,16 @@
+## v0.3.0
+<!-- base: 092fca5ced49d2d01189791eae6b94ef915aca58 -->
+<!-- bump: minor -->
+
+npm package @losoft/basset@0.3.0
+
+- Evaluate behavioral assertions, select reviews and score quality gates (#27)
+- Add branded website social preview (#26)
+- Add a searchable developer reference with tested skill and eval examples (#25)
+- Trace a docs request through four checks, the observed diff and a live retest (#24)
+- Add the interactive Reading reports guide to Basset Pages (#23)
+- Show incremental savings and tested CLI 0.2.0 examples on Basset Pages (#21)
+
 ## v0.2.0
 <!-- base: 28b84fe13b95ec9054fcbc69718f2be3399b8d65 -->
 <!-- bump: minor -->
