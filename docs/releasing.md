@@ -4,15 +4,12 @@ Each ordinary push to main refreshes a single `release/next` pull request. The w
 
 The release must be based on the latest main commit. Wait for the refresh after other merges. Keep main unchanged from the release merge through tagging.
 
-## First release (0.1.0)
+## Trusted publishing
 
-1. With publish access to `@losoft` and 2FA, create a short-lived [granular npm token](https://docs.npmjs.com/creating-and-viewing-access-tokens/) with **Read and write (stage only)** for the `@losoft` scope. Leave organization permissions and 2FA bypass off. Store it in GitHub Actions as repository secret `NPM_STAGE_TOKEN`.
-2. Squash-merge the green release PR. The workflow submits the tested archive for [staged publishing](https://docs.npmjs.com/staged-publishing/). Check the package, version and contents on npm and approve with 2FA. Revoke the token and delete the secret.
-3. Run **Release Basset** on main with **finish**. It compares npm integrity with the rebuilt archive, verifies latest and the installed binary, then creates the tag and GitHub release with the archive attached. Finish never publishes to npm.
-4. Run **Release Basset Action** in the separate action repository with **prepare**.
+Configure [npm trusted publishing](https://docs.npmjs.com/trusted-publishers/) for `@losoft/basset` under the package settings. Choose GitHub Actions, owner `lorenzh`, repository `basset`, workflow `release.yml` and leave the environment empty. Allow `npm publish`. Separate dist-tag management is unnecessary.
 
-## Later releases
+Complete the first publish within two days of setup or recreate the expired configuration. After verifying the first OIDC release, select **Require two-factor authentication and disallow tokens** in the package settings. Revoke any remaining bootstrap token on npm. Only the publish job can request an OIDC token. No npm secret is required.
 
-Before the next release configure [npm trusted publishing](https://docs.npmjs.com/trusted-publishers/) for GitHub Actions, owner `lorenzh`, repository `basset`, workflow `release.yml`, no environment, direct publishing. Set this up close to first use because an unused publisher can expire.
+## Release and recovery
 
 The default increment is patch. Use **Release Basset → prepare** with minor or major to change the pending PR. Automatic refreshes retain that choice. **Preview** only builds and tests. Squash-merging the release PR publishes via OIDC and creates the matching GitHub release. If npm succeeded but tagging failed, use **finish** on that same merge. If the merge was stale, review the diff and prepare a fresh release from a corrected main before publishing.

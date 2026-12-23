@@ -19,7 +19,7 @@ if [[ "$GITHUB_EVENT_NAME" == push || "$route" == finish ]]; then
       exit 1
     fi
     if [[ "$route" != finish ]]; then
-      if [[ "$version" == 0.1.0 ]]; then route=bootstrap; else route=publish; fi
+      route=publish
     fi
     bump=current
   elif [[ "$route" == finish ]]; then

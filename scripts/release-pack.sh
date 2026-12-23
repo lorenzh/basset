@@ -2,19 +2,14 @@
 set -euo pipefail
 if [[ "$MODE" == prepare ]]; then MODE=preview; fi
 case "$MODE:$BUMP" in
-  publish:current|preview:current|finish:current|bootstrap:current) ;;
-  preview:patch|preview:minor|preview:major|publish:patch|publish:minor|publish:major|finish:patch|finish:minor|finish:major)
+  publish:current|preview:current|finish:current) ;;
+  preview:patch|preview:minor|preview:major)
     npm version "$BUMP" --no-git-tag-version --ignore-scripts ;;
-  *) echo "Use current for bootstrap or a version increment for publish" >&2; exit 1 ;;
+  *) echo "Only previews may change the checked-out version" >&2; exit 1 ;;
 esac
 version=$(node -p "require('./package.json').version")
 [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
 [[ "$(node -p "require('./package.json').name")" == "@losoft/basset" ]]
-if [[ "$MODE" == bootstrap ]]; then
-  [[ "$version" == 0.1.0 ]]
-  status=$(curl -sS -o /dev/null -w '%{http_code}' 'https://registry.npmjs.org/@losoft%2fbasset')
-  [[ "$status" == 404 ]] || { echo "Package already exists or registry unavailable. Check pending stages."; exit 1; }
-fi
 if [[ "$MODE" == publish ]]; then
   current=$(git show HEAD^1:package.json | node -p "JSON.parse(require('fs').readFileSync(0)).version")
   [[ "$(npm view @losoft/basset dist-tags.latest --registry=https://registry.npmjs.org)" == "$current" ]]
