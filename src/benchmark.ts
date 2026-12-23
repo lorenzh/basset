@@ -333,6 +333,7 @@ export async function benchmark(args: string[]) {
               ? "native"
               : "unknown",
           observations: sample.observations,
+          capability: sample.capability,
           inputsComplete: staged.length === t.requested.length,
           adapter: identity(job.agent, sample),
           staged,

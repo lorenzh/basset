@@ -59,7 +59,10 @@ export function score(
   c: Pick<Scenario, "expected" | "allow">,
   signals: Observation[],
 ) {
-  const observed = signals.filter((s) => s.signal !== "unknown");
+  const observed = signals.filter(
+    (s) => s.signal === "native" || s.signal === "content",
+  );
+  const partial = signals.filter((s) => s.signal === "partial");
   const extra = observed
     .filter((o) => !c.expected.includes(o.skill) && !c.allow?.includes(o.skill))
     .map((o) => o.skill);
@@ -77,7 +80,7 @@ export function score(
       : c.expected.length
         ? "hit"
         : "quiet";
-  return { observed, extra, missing, status };
+  return { observed, partial, extra, missing, status };
 }
 export function choice(answer: string, names: string[], c: Scenario) {
   const parsed = JSON.parse(
@@ -114,7 +117,9 @@ export type Trial = Omit<Scenario, "prompt"> & {
   version?: string;
   tokens?: number;
   ms?: number;
+  capability?: string;
   observed?: Observation[];
+  partial?: Observation[];
   extra?: string[];
   missing?: string[];
 };
@@ -259,6 +264,7 @@ export async function discovery(args: string[]) {
             ms: r.ms,
             model: r.model,
             version: r.version,
+            capability: r.capability,
             tokens: r.usage?.totalTokens,
           });
           if (r.stop !== "end_turn") row.reason = "interrupted";

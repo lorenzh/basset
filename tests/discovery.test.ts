@@ -77,7 +77,9 @@ test("alternatives never become observed calls", () => {
   };
   assert.equal(picked.status, "hit");
   assert.deepEqual(aggregate(data)[0].pairs, { "review → verify": 1 });
-  assert.ok(discoveryHtml(data).includes('href="https://basset.losoft.dev/reports/"'));
+  assert.ok(
+    discoveryHtml(data).includes('href="https://basset.losoft.dev/reports/"'),
+  );
   assert.doesNotMatch(discoveryHtml(data), /<script>/);
 });
 test("catalog follows moved skills and suites across category changes", (t) => {
@@ -180,4 +182,17 @@ test("discovery CLI plans all skills including competitors without evals and kee
   const limited = cli(...args, "--local", "--use-login", "--max-runs", "3");
   assert.match(limited.stderr, /max-runs/);
   assert.equal(existsSync(resolve(cwd, "out/run.json")), false);
+});
+
+test("incomplete skill text is diagnostic and never a discovery hit", () => {
+  const part = {
+    skill: "review",
+    signal: "partial" as const,
+    route: "read" as const,
+  };
+  const r = score(item, [part]);
+  assert.equal(r.status, "unknown");
+  assert.deepEqual(r.partial, [part]);
+  assert.deepEqual(r.observed, []);
+  assert.deepEqual(r.missing, ["review"]);
 });

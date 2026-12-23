@@ -157,6 +157,10 @@ test("never count a content observation as a native invocation", () => {
   );
   assert.deepEqual(verdicts(inspect([], [])), ["unknown", "unknown"]);
   assert.deepEqual(
+    verdicts(inspect([], [{ skill: "dev", signal: "partial" }])),
+    ["unknown", "unknown"],
+  );
+  assert.deepEqual(
     verdicts(inspect([], [{ skill: "dev", signal: "content" }])),
     ["unknown", "pass"],
   );

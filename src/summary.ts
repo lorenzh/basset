@@ -1,3 +1,4 @@
+import { describeAccess } from "./activation.ts";
 import { reportGuide } from "./report-guide.ts";
 import { answerTokens } from "./metrics.ts";
 import type { Row } from "./plan.ts";
@@ -39,7 +40,7 @@ export function html(d: Summary) {
     .map(
       (
         r,
-      ) => `<tr><td><b>${esc(r.key)}</b> · #${num(r.n)}<br>${esc(r.agent)} ${esc(r.model ?? "")}<br>${esc(r.profile)} · ${esc(r.delivery)}<br>Requested · ${esc(r.requested?.join(", "))}<br>Staged · ${esc(r.staged?.join(", "))}${r.observations?.map((o) => "<br>" + esc(o.skill) + " · " + esc(o.signal)).join("") ?? ""}</td>
+      ) => `<tr><td><b>${esc(r.key)}</b> · #${num(r.n)}<br>${esc(r.agent)} ${esc(r.model ?? "")}<br>${esc(r.profile)} · ${esc(r.delivery)}${r.capability ? " · " + esc(r.capability) + " " + esc(r.version) : ""}<br>Requested · ${esc(r.requested?.join(", "))}<br>Staged · ${esc(r.staged?.join(", "))}${r.observations?.map((o) => "<br>" + esc(describeAccess(o))).join("") ?? ""}</td>
  <td>${d.dryRun && r.source !== "reused" ? "Planned" : r.status === "executed" ? "Executed" : esc(r.status)}<br><small>${r.source === "reused" ? "Reused" : r.source === "regrade" ? "Regrade · answer from" : d.dryRun ? esc(r.source) : r.measuredAt ? "New measurement" : "Pending"} ${esc(r.measuredAt)}</small><br>${esc(r.check?.verdict)} ${esc(r.check?.failed.join(", "))}<br><small>${r.judge ? "Review · " + esc(r.judge) + (r.review?.pass === undefined ? " · Unrated" : r.review.pass ? " ✓" : " ✗") : "No review"}</small>
  ${r.assertions?.map((a, i) => "<br><small>" + (i + 1) + ". " + (a.id ? esc(a.id) + " · " : "") + esc(a.type) + (a.critical ? " · critical" : "") + " · <b>" + esc(a.verdict) + "</b> · " + esc(a.reason) + "</small>").join("") ?? ""}
  <br><small>${r.evidence ? num(r.evidence.changes) + " file changes · " + num(r.evidence.commands) + " commands · " + num(r.evidence.skipped) + " omissions" : ""}
@@ -81,5 +82,5 @@ export function html(d: Summary) {
  ${s.deleted.length ? "Removed · " + esc(s.deleted.join(", ")) : ""}
  ${s.uncovered.length ? "No test cases · " + esc(s.uncovered.join(", ")) : ""}
  <div>${body ? "<table><thead><tr><th>Case / agent</th><th>Status</th><th>Test run</th><th>USD incl. review</th><th>vs. baseline</th></tr></thead><tbody>" + body + "</tbody></table>" : "No matching cases."}</div>
- <footer>Cost estimates use the rates you supply. Measured tokens include new calls only, including reviewers and cache reads where reported. Each row shows runtime and tokens for the test alone. Totals include reviews and exclude reused trials. Reused rows show historical measurements. A native call or full skill text in tool output shows access. An unknown signal means there is no reliable evidence of access. Access alone cannot prove the agent followed the instructions. Reviews are advisory unless required by a judge assertion or a quality gate. Read local reasons and excerpts in private/reviews.html. Activity records stay in the private folder. Rubric ranges are zero-based. Staged skills may not have been read. Row status includes explicit assertions. Gate scores are reported separately.</footer></body></html>`;
+ <footer>Cost estimates use the rates you supply. Measured tokens include new calls only, including reviewers and cache reads where reported. Each row shows runtime and tokens for the test alone. Totals include reviews and exclude reused trials. Reused rows show historical measurements. Injected instructions are supplied in the prompt. Native means a completed invocation. Content means the complete skill text was visible. Partial reads cannot satisfy access checks. An unknown signal means there is no reliable evidence of access. Access alone cannot prove the agent followed the instructions. Reviews are advisory unless required by a judge assertion or a quality gate. Read local reasons and excerpts in private/reviews.html. Activity records stay in the private folder. Rubric ranges are zero-based. Staged skills may not have been read. Row status includes explicit assertions. Gate scores are reported separately.</footer></body></html>`;
 }

@@ -374,6 +374,16 @@ test("synthetic ACP transport isolates prompt, reviewer and saved answer across 
     trial("changed", "append-on-repeat", 1).assertions[0].verdict,
     "fail",
   );
+  behavior([
+    ...rules,
+    { type: "skill.visible", name: "a", severity: "critical" },
+  ]);
+  const missing = trial("missing-access", "correct", 2);
+  assert.equal(missing.status, "unknown");
+  assert.deepEqual(
+    missing.assertions.map((a: { verdict: string }) => a.verdict),
+    ["pass", "pass", "pass", "unknown"],
+  );
   behavior(rules);
   const x = trial("behavior", "correct", 0);
   assert.deepEqual(

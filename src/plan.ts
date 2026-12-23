@@ -56,6 +56,7 @@ export type Row = {
   staged?: string[];
   inputsComplete?: boolean;
   activation?: "unknown" | "native";
+  capability?: string;
   observations?: import("./activation.ts").Observation[];
   adapter?: string;
   model?: string;

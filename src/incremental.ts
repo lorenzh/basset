@@ -1,6 +1,7 @@
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { isAbsolute, resolve } from "node:path";
+import { capabilityProfile } from "./activation.ts";
 import { agents, type Command } from "./adapters.ts";
 import { hash, json, type Job, type Row } from "./plan.ts";
 
@@ -28,7 +29,7 @@ function runtimeKeys(commands: Map<string, Command>, salt?: string) {
       keys.set(
         name,
         hash([
-          name === "codex" ? "codex:air-phase-v1" : name,
+          name,
           process.platform,
           process.arch,
           process.version,
@@ -67,6 +68,8 @@ export function select(
     // Increment when the prompt, grading or delivery contract changes.
     row.execution = hash([
       "benchmark-v3-sequence",
+      "access-v1",
+      capabilityProfile(row.agent, true),
       ...(row.judge ? ["command-evidence-v2"] : []),
       ...(jobs[i].task.assertions
         ? [
@@ -92,7 +95,7 @@ export function select(
     row.fingerprint = hash([
       row.execution,
       row.test,
-      row.judge && runtime(row.judge),
+      row.judge && [runtime(row.judge), capabilityProfile(row.judge, false)],
     ]);
     if (
       mode === "incremental" &&
@@ -149,6 +152,7 @@ export function select(
           measuredAt: old.measuredAt,
           answerId: old.answerId,
           activation: old.activation,
+          capability: old.capability,
           observations: old.observations,
           inputsComplete: old.inputsComplete,
           adapter: old.adapter,
