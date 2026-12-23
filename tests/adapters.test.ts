@@ -86,7 +86,7 @@ test("ACP command evidence is captured before cleanup and excludes skill files",
    update({sessionUpdate:"tool_call",toolCallId:"exec",kind:"execute",title:"Test",rawInput:{command:"node --test"},status:"in_progress"});
    update({sessionUpdate:"tool_call_update",toolCallId:"exec",_meta:{terminal_output_delta:{terminal_id:"other",data:"foreign"}}});
    update({sessionUpdate:"tool_call_update",toolCallId:"exec",_meta:{terminal_output_delta:{terminal_id:"exec",data:"test failure"}}});
-   update({sessionUpdate:"tool_call_update",toolCallId:"exec",status:"failed",_meta:{terminal_exit:{terminal_id:"exec",exit_code:1}}});
+   update({sessionUpdate:"tool_call_update",toolCallId:"exec",status:"failed",rawOutput:{stdout:"2 tests",stderr:"1 error",exit_code:0},_meta:{terminal_exit:{terminal_id:"exec",exit_code:1}}});
    result={stopReason:"end_turn"};
   }else return;
   send({id,result});
@@ -101,6 +101,11 @@ test("ACP command evidence is captured before cleanup and excludes skill files",
     original,
   );
   assert.equal(result.events[0].output, undefined);
+  assert.equal(result.events[0].stderr, undefined);
+  assert.match(
+    result.workspace!.evidence["command-1"],
+    /Stdout:.*2 tests.*Stderr:.*1 error/s,
+  );
   assert.deepEqual(result.workspace?.summary, {
     changes: 1,
     commands: 1,
@@ -114,5 +119,33 @@ test("ACP command evidence is captured before cleanup and excludes skill files",
   assert.doesNotMatch(
     JSON.stringify(result.workspace),
     /foreign|private skill/,
+  );
+  const repeat = await run(
+    "codex",
+    "read",
+    original,
+    [
+      process.execPath,
+      "-e",
+      fixture
+        .replace(
+          'fs.writeFileSync("main.js","changed");',
+          'if (fs.existsSync("marker")) fs.writeFileSync("main.js","changed"); else fs.writeFileSync("marker","1");',
+        )
+        .replace(
+          "result={stopReason:",
+          'update({sessionUpdate:"agent_message_chunk",content:{type:"text",text:"Done"}}); result={stopReason:',
+        ),
+    ],
+    false,
+    original,
+    undefined,
+    true,
+    [{ type: "file.unchanged", path: "main.js" }],
+  );
+  assert.equal(repeat.assertions?.[0].reason, "Repeat: Unexpected file state");
+  assert.equal(
+    JSON.parse(repeat.workspace!.evidence.postconditions)[0].verdict,
+    "fail",
   );
 });

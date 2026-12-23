@@ -67,8 +67,17 @@ export function select(
     // Increment when the prompt, grading or delivery contract changes.
     row.execution = hash([
       "benchmark-v3-sequence",
+      ...(row.judge ? ["command-evidence-v2"] : []),
       ...(jobs[i].task.assertions
-        ? ["behavior-v1", jobs[i].task.assertions]
+        ? [
+            jobs[i].task.assertions?.some(
+              (a) =>
+                a.type.startsWith("command.") || a.type === "events.inOrder",
+            )
+              ? "behavior-v2"
+              : "behavior-v1",
+            jobs[i].task.assertions,
+          ]
         : []),
       jobs[i].task.repeat,
       id,

@@ -6,6 +6,7 @@ import {
   lstatSync,
   openSync,
   readSync,
+  readlinkSync,
 } from "node:fs";
 import { join } from "node:path";
 
@@ -23,7 +24,11 @@ const safe = (path: string) =>
  * Inspect one path without following links. Anything unsafe or unreadable is
  * "unknown". Files over 1 MiB are reported without a digest.
  */
-export function fileState(root: string, relativePath: string): FileState {
+export function fileState(
+  root: string,
+  relativePath: string,
+  linkOnly = false,
+): FileState {
   if (!safe(relativePath)) return { kind: "unknown" };
   let fd: number | undefined;
   try {
@@ -35,6 +40,15 @@ export function fileState(root: string, relativePath: string): FileState {
       const next = lstatSync(path, { throwIfNoEntry: false });
       if (!next) return { kind: "absent" };
       stat = next;
+    }
+    if (linkOnly) {
+      if (!stat.isSymbolicLink()) return { kind: "absent" };
+      return {
+        kind: "file",
+        digest: createHash("sha256")
+          .update(readlinkSync(path, { encoding: "buffer" }))
+          .digest("hex"),
+      };
     }
     if (stat.isDirectory()) return { kind: "directory" };
     if (!stat.isFile() || stat.nlink !== 1) return { kind: "unknown" };

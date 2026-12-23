@@ -23,6 +23,7 @@ This example needs just one agent call. Use `basset validate` before a live run.
 | `file.exists`, `directory.exists` | `path` | The path ends as the specified kind. |
 | `file.absent`, `directory.absent` | `path` | Nothing occupies that path at the end. |
 | `file.changed`, `file.unchanged` | `path` | Compare an existing regular file's starting and final bytes. Deletion fails both. |
+| `symlink.unchanged` | `path` | Compare the stored link destination before and after without following the link. Deleting, replacing with a regular file or retargeting the link fails. An absent initial link or unsafe parent gives unknown. |
 | `command.executed` | `pattern` | A completed ACP execute event or a reported exit code with a matching literal command prefix. A nonzero exit still demonstrates execution. |
 | `command.none` | none | No observed shell execution. Unresolved execute calls and ambiguous Codex reads or searches are inconclusive. Marked MCP calls are excluded. |
 | `events.inOrder` | `steps` | Distinct ACP tool calls in first-observed order, with unrelated calls allowed between them. |
@@ -41,6 +42,12 @@ Set `"flattenFixtures": true` on a case to stage nested inputs by basename. For 
 
 A case with assertions and no judge can declare `"review": "optional"`. With `--review-needed`, Basset reviews all other cases. Keep reviews for requirements such as technical accuracy that a file check alone cannot decide. See the [report guide](guide.md).
 
+## Read execution evidence
+
+Basset records each ACP execution separately for private review. It preserves the exit code and separates stdout and stderr when the adapter supplies them. A combined terminal stream stays combined. Missing exit codes remain unknown. A chained shell command reports one final status, so run each important check separately. Long commands and streams are shortened independently within the evidence budget.
+
+Grade the task outcome in `expected_output`. Check routing separately in observations or a discovery run. An absent signal cannot establish that the agent skipped a skill.
+
 ## Test a sequence
 
 ```json
@@ -54,6 +61,6 @@ A sequence has two to sixteen steps. Each step is a literal command prefix after
 - Any failed assertion fails the trial. Otherwise, any unknown makes it undecided. All required assertions and legacy answer checks must pass. A missing required review or interrupted run remains incomplete. The exit codes are 0 for success, 1 for failure and 2 for missing evidence or an incomplete run.
 - A critical failure counts once per trial toward the quality gate's critical limit, even if the case is also listed in the gate. An unknown critical assertion blocks enforcement. These rules observe behavior after the fact. They do not prevent destructive operations.
 - A skill being staged or injected does not prove a native invocation. No signal means unknown. A silent adapter cannot prove nothing happened outside its reported tools.
-- Paths are workspace-relative. Do not use absolute paths, traversal or links. Content comparisons support files up to 1 MiB. Missing starting files, inaccessible files and unsupported links cannot establish byte equality. Snapshot checks cannot detect a file rewritten and then restored.
+- Paths are workspace-relative. Do not use absolute paths or traversal. Only `symlink.unchanged` accepts a final link. Content comparisons support files up to 1 MiB. Missing starting files, inaccessible files and unsupported links cannot establish byte equality. Snapshot checks cannot detect a file rewritten and then restored.
 - With `repeat: true`, positive command, order and skill requirements concern the first session. File predicates relative to the original state and `command.none` apply after each session. The repeat comparison excludes secrets, dependency caches, version control metadata and other files outside the text snapshot.
 - Matching incremental trials are reusable. Changing an assertion requires fresh execution because a stored answer cannot reconstruct the original workspace or tool events.
