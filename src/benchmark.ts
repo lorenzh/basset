@@ -331,6 +331,19 @@ export async function benchmark(args: string[]) {
           commands.get(row.judge),
           isolated,
         );
+        row.review = {
+          adapter: identity(row.judge, result),
+          model: result.model,
+          version: result.version,
+          ms: result.ms,
+          usage: result.usage,
+        };
+        const reviewPrice = cost(result.usage, result.model, rates);
+        amount =
+          amount != null && reviewPrice != null
+            ? amount + reviewPrice
+            : undefined;
+        row.cost = amount;
         store("judge", result.answer);
         if (result.events.length || result.stop !== "end_turn")
           throw Error("Review unavailable");
@@ -347,19 +360,7 @@ export async function benchmark(args: string[]) {
           continue;
         }
         review = rating.verdict;
-        row.review = {
-          adapter: identity(row.judge, result),
-          model: result.model,
-          version: result.version,
-          ms: result.ms,
-          usage: result.usage,
-          pass: rating.verdict === "pass",
-        };
-        const reviewPrice = cost(result.usage, result.model, rates);
-        amount =
-          amount != null && reviewPrice != null
-            ? amount + reviewPrice
-            : undefined;
+        row.review.pass = rating.verdict === "pass";
       }
 
       row.cost = amount;

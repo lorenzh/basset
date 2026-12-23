@@ -60,7 +60,7 @@ export type Row = {
     version: string;
     ms: number;
     usage?: Usage;
-    pass: boolean;
+    pass?: boolean;
   };
   check?: { verdict: "pass" | "fail" | "unknown"; failed: string[] };
   delta?: {

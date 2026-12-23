@@ -40,7 +40,7 @@ export function estimate(
         r.key === j.task.key &&
         (saved ? r.n === j.n : r.test === j.task.test) &&
         r.agent === j.agent &&
-        ["executed", "passed", "failed"].includes(r.status),
+        (saved || ["executed", "passed", "failed"].includes(r.status)),
     );
     for (const judge of review ? [false, true] : [false]) {
       if (regrade.has(j) && judge === saved) continue;
@@ -138,7 +138,7 @@ export function compare(r: Row, previous: Row[]) {
         ? r.usage.totalTokens - old.usage.totalTokens
         : undefined,
     quality:
-      r.review && old.review
+      r.review?.pass !== undefined && old.review?.pass !== undefined
         ? Number(r.review.pass) - Number(old.review.pass)
         : undefined,
   };

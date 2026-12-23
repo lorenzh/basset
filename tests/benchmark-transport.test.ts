@@ -25,7 +25,8 @@ require("node:readline").createInterface({input:process.stdin}).on("line",line=>
  case "session/prompt":{
  const prompt=params.prompt[0].text;
  if(prompt.startsWith("No tools.")){
- if(!prompt.includes("Checking")&&prompt.includes("Export writes a header."))say(JSON.stringify({verdict:"pass",quote:"Export writes a header."}));
+ if(prompt.includes("unrated"))say(JSON.stringify({verdict:"unknown"}));
+ else if(!prompt.includes("Checking")&&prompt.includes("Export writes a header."))say(JSON.stringify({verdict:"pass",quote:"Export writes a header."}));
  }else{
  say("Checking --csv on Linux and Windows for 1.4.");
  update({sessionUpdate:"tool_call",toolCallId:"a",title:"Read",kind:"read",status:"completed"});
@@ -33,7 +34,7 @@ require("node:readline").createInterface({input:process.stdin}).on("line",line=>
  say("Export writes a "); say("header.");
  if(prompt.includes("correct")){say(" --c");say("sv Linux Windows 1.4")}
  }}
- result={stopReason:prompt.includes("interrupt")?"cancelled":"end_turn"};break;}
+ result={usage:{totalTokens:7,inputTokens:5,outputTokens:2},stopReason:prompt.includes("interrupt")?"cancelled":"end_turn"};break;}
  default:return;
  }
  send({id,result});
@@ -121,6 +122,24 @@ test("synthetic ACP transport isolates prompt, reviewer and saved answer across 
   const rated = trial("graded", "broken", 1, "--agents=fake,judge", "--review");
   assert.equal(rated.review.pass, true);
   assert.equal(rated.status, "failed");
+  put(
+    "evals/a/evals.json",
+    read("evals/a/evals.json").replace("scope", "unrated"),
+  );
+  const unrated = trial(
+    "unrated",
+    "broken",
+    1,
+    "--agents=fake,judge",
+    "--review",
+  );
+  assert.equal(unrated.review.usage.totalTokens, 7);
+  assert.equal(unrated.review.pass, undefined);
+  assert.match(read("unrated/index.html"), /Unrated/);
+  put(
+    "evals/a/evals.json",
+    read("evals/a/evals.json").replace("unrated", "scope"),
+  );
   const incremental = (...extra: string[]) =>
     cli(
       "eval",
