@@ -13,7 +13,7 @@ Start with the question you need to answer. A plan estimates work. A live evalua
 | Did a change make things worse? | `benchmark --baseline …` | Comparable outcomes for the same cases and agents |
 | Should CI block a merge? | `gate` | Coverage, pass rate, critical failures and regressions by agent |
 
-The examples use a Basset source checkout and a neighboring Collie checkout. Assertions, selective review and gates are **0.3.0 preview** features. Use Node.js 24.12+ on Linux. Run `npm ci` and `npm run build` in Basset. Use trusted code and synthetic fixtures. A temporary directory still gives local commands access to your account.
+The examples use a Basset source checkout and a neighboring Collie checkout. Use Node.js 24.12+ on Linux. Run `npm ci` and `npm run build` in Basset. Use trusted code and synthetic fixtures. A temporary directory still gives local commands access to your account.
 
 ## Read one case first
 

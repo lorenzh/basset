@@ -36,7 +36,7 @@ for (const term of [
   "incomplete",
   "--review-needed",
   "private/reviews.html",
-  "0.3.0 preview",
+  "quality gate",
 ])
   assert(guide.includes(term), term);
 assert.doesNotMatch(guide, /`|\*\*|\]\(/);
@@ -84,6 +84,13 @@ for (const name of ["before", "after"]) {
 }
 
 const manual = readFileSync(new URL("docs/index.html", root), "utf8");
+const { version } = JSON.parse(readFileSync(new URL("../package.json", import.meta.url)));
+assert(s.includes(`npm <i>/</i> v${version}</a>`));
+assert(manual.includes(`CLI v${version}</small>`));
+assert(manual.includes(`npm install -g @losoft/basset@${version}`));
+assert(manual.includes(`/blob/v${version}/docs/assertions.md`));
+assert(report.includes(`/tree/v${version}"`));
+assert.doesNotMatch(s + manual + report, /\d+\.\d+\.\d+ preview/i);
 assert(s.includes('href="docs/index.html"'));
 for (const [, anchor] of manual.matchAll(/href="#([^"]+)"/g))
   assert(manual.includes('id="' + anchor + '"'));

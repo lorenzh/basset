@@ -54,7 +54,7 @@ export function developers(code, workflow, version) {
         ["prompt", "The user request. Keep scoring instructions out of it."],
         [
           "expected_output",
-          "Required in 0.2.0. The reviewer receives this rubric when you use --review.",
+          "Describe the expected behavior for review. Required unless assertions supply the criteria.",
         ],
         [
           "checks.contains",
@@ -101,7 +101,7 @@ export function developers(code, workflow, version) {
       "Live runs and reviews",
       `<p>Authenticate both clients first. Local sessions inherit host permissions, so use trusted inputs only.</p>
     ${code("basset eval --case release-note/csv --agents claude,codex --review --mode full --max-runs 4 --local")}
-    <p>Two agents answer once and review each other. Only the literal checks decide pass or fail in 0.2.0.</p>
+    <p>Two agents answer once and review each other. The literal checks decide this example’s verdict. Use a judge assertion to make the review binding.</p>
     ${rows([
       [
         "eval / benchmark",
@@ -273,10 +273,11 @@ export function developers(code, workflow, version) {
     [
       "preview",
       "Assertions and gates",
-      `<p><strong>0.3.0 preview.</strong> Build the <a href="https://github.com/lorenzh/basset/tree/779f6ac">preview checkout</a> with <code>npm ci</code> and <code>npm run build</code>.</p>
+      `<p>Use assertions to check individual trials and a quality gate to evaluate the whole run.</p>
     <h3>Example assertions for a documentation task</h3>
     ${code('"assertions": [\n  {"type":"file.exists","path":"README.md"},\n  {"type":"file.unchanged","path":"report.py","severity":"critical"}\n]', "Copy assertion fields")}
     ${rows([
+      ["symlink.unchanged", "Check that a symbolic link still points to the same destination without following it."],
       ["file.sha256", "Compare exact output bytes with a trusted digest."],
       [
         "command.executed",
@@ -299,7 +300,7 @@ export function developers(code, workflow, version) {
       ],
     ])}
     ${code("node dist/cli.js gate results/benchmark/run.json examples/gate.json")}
-    <p>Start in report-only mode. <a href="https://github.com/lorenzh/basset/blob/779f6ac/docs/assertions.md">All rules and evidence limits →</a></p>`,
+    <p>Start in report-only mode. <a href="https://github.com/lorenzh/basset/blob/v${version}/docs/assertions.md">All rules and evidence limits →</a></p>`,
     ],
   ];
   return `<section class="wrap manual"><aside><small>CLI v${version}</small><input type="search" aria-label="Search documentation" placeholder="Search docs or flags"><div class="topics">${topics.map(([id, title]) => `<a href="#${id}">${title}</a>`).join("")}</div></aside>
