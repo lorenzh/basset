@@ -668,3 +668,33 @@ footer .brand {
     font-size: 25px;
   }
 }
+
+#actions {
+  border-top: 1px solid var(--line);
+}
+#actions .primary {
+  width: fit-content;
+  margin: 28px 0 18px;
+  gap: 12px;
+}
+#actions .textlink {
+  width: fit-content;
+}
+#actions h3 code {
+  font-size: 0.9em;
+  overflow-wrap: anywhere;
+}
+#docs p a {
+  text-decoration: underline;
+}
+#actions pre {
+  padding: 18px;
+  white-space: pre;
+  overflow-x: auto;
+}
+@media (max-width: 430px), (min-width: 761px) and (max-width: 850px) {
+  #actions pre {
+    font-size: 12px;
+    padding: 14px 12px;
+  }
+}
