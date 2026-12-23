@@ -1,3 +1,12 @@
+## v0.1.2
+<!-- base: 36aff284ceb6ed8ba5d71630754e35bea72a757c -->
+<!-- bump: patch -->
+
+npm package @losoft/basset@0.1.2
+
+- Render Basset plans, benchmarks and smoke reports in English (#18)
+- Link the live Basset Marketplace action and use the published npm CLI (#16)
+
 ## v0.1.1
 <!-- base: b05992b9c4f6d7d5f6c8d49ace1a4682e4622a27 -->
 <!-- bump: patch -->
