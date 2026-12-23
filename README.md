@@ -2,6 +2,8 @@
 
 Evaluate skills with agents that use the Agent Client Protocol (ACP). Preview the work before spending model quota and open the HTML report offline.
 
+[What can Basset test? Learn to read a report with a real Collie example.](docs/guide.md)
+
 Use Linux with Node.js 24.12 or newer. For a source checkout, follow the build instructions below. For the npm package, use these commands in a skill repository.
 
 ```sh
@@ -14,6 +16,10 @@ The packaged command `basset` accepts the same arguments as `node dist/cli.js` i
 
 See the [development guide](https://github.com/lorenzh/basset/blob/main/AGENTS.md) for the repository layout and focused tests.
 See [release instructions](https://github.com/lorenzh/basset/blob/main/docs/releasing.md) for staging, trusted publishing and recovery.
+
+## Behavioral assertions (0.3.0 preview)
+
+Check what the agent did alongside the final answer. Verify file changes, command order, skill activation and repeat setup. Mark a rule critical to include it in the quality gate. An explicit `judge` rule makes the cross-review binding for that trial. [See the rules and examples](docs/assertions.md).
 
 ## Try it with Collie
 
@@ -274,3 +280,21 @@ jobs:
 ```
 
 For manual comparisons set `base` explicitly. For retries download a previous run.json and supply its path as `baseline`. Live Claude runs require a trusted branch, `dry-run: 'false'` and an `anthropic-api-key` secret. Leave cross-review off unless both agents can authenticate. See [action.yml](https://github.com/lorenzh/basset/blob/main/action.yml) for inputs.
+
+## Quality gates (0.3.0 preview)
+
+Pass a trusted policy with `benchmark --gate examples/gate.json` or the action input `gate: examples/gate.json`. This is opt-in. The example uses report-only mode. Calibrate on a representative run before setting `reportOnly` to false. A dry run validates the policy without spending tokens or assigning a score.
+
+You can also evaluate an existing live report without invoking any agents.
+
+```sh
+basset gate results/benchmark/run.json examples/gate.json
+```
+
+- Each agent must independently meet `minCoverage` (decided trials divided by selected trials) and `minPassRate` (passes divided by decided trials). Both are required percentages from 0 to 100. Only selected rows count, including exact reuse. Retained rows outside the scope do not count.
+- A failed deterministic check wins over a positive review. With cross-review enabled, a negative review counts as a failure. Without a review or deterministic result the trial is undecided. Missing inputs never count as a pass.
+- List exact case IDs in `criticalCases`. Selected critical cases must have a verdict. The default `maxCriticalFailures` is zero. Use full scope to check all critical cases.
+- `failOnRegression` rejects a comparable check or review that changed from pass to fail. It requires a compatible baseline for every decided trial. Exact reuse preserves previously detected regressions until fresh evidence replaces them. Leave this off when establishing a baseline or changing the rubric.
+- Enforcement returns 0 for pass, 1 for a quality failure and 2 for incomplete coverage, interrupted trials, missing comparisons or an empty selection. An enabled gate can tolerate undecided reviews within the coverage limit. A benchmark still fails on any deterministic failure. Report-only leaves the benchmark exit code unchanged and the standalone scoring command returns zero for a valid report. Configuration errors always fail.
+
+The live report includes the policy and each agent's counts, percentages and blocking reasons. Use an always-running artifact step to retain the report on failure. Keep the policy on a trusted branch so a change under evaluation cannot lower its own threshold.

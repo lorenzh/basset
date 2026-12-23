@@ -112,15 +112,38 @@ async function main() {
   basset eval | benchmark [--repo PATH] [--agents NAME,NAME] [--adapters FILE] [--case skill/id]
     [--mode incremental|full|retry] [--fixture-script PATH] [--cache-key STRING]
     [--scope all|changed|affected|failed] [--base REF] [--baseline run.json]
-    [--review] [--history run.json] [--prices rates.json] [--repetitions N]
+    [--review | --review-needed] [--gate policy.json] [--history run.json] [--prices rates.json] [--repetitions N]
     [--profile local|isolated] [--use-login] [--max-runs N] [--max-cost USD] [--out DIR] --dry-run | --local
   basset discovery [--mode automatic|descriptions] [--repo PATH] [--suite FILE] [--agents claude,codex] [--case IDS] [--repetitions N] [--out DIR] --dry-run | --local --use-login --max-runs N
+  basset gate run.json policy.json
   basset report [run.json|plan.json]
   basset smoke --local [claude|codex] [--review]  (installed Collie plugin)`);
   if (cmd === "discovery")
     return (await import("./discovery.ts")).discovery(args);
   if (cmd === "benchmark" || cmd === "eval")
     return (await import("./benchmark.ts")).benchmark(args);
+  if (cmd === "gate") {
+    if (args.length !== 2)
+      throw Error("Usage: basset gate run.json policy.json");
+    const { policy, evaluateGate } = await import("./gate.ts");
+    const data = read(args[0]);
+    if (
+      data.schema !== 1 ||
+      data.dryRun !== false ||
+      data.kind ||
+      !Array.isArray(data.rows) ||
+      !Array.isArray(data.summary?.uncovered)
+    )
+      throw Error("Expected a live benchmark run");
+    const gate = evaluateGate(
+      data.rows,
+      policy(read(args[1])),
+      data.summary.uncovered,
+    );
+    console.log(JSON.stringify(gate, null, 2));
+    process.exitCode = gate.policy.reportOnly ? 0 : gate.code;
+    return;
+  }
   if (cmd === "report") {
     const data = read(args[0] ?? "results/benchmark/run.json");
     if (data.schema !== 1) throw Error("Expected Basset run.json or plan.json");

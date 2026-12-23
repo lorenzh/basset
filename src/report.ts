@@ -1,3 +1,4 @@
+import { reportGuide } from "./report-guide.ts";
 type Result = {
   agent: string;
   status: string;
@@ -63,6 +64,6 @@ export function render({ at, task, runs }: Data) {
  b{font-size:25px;text-transform:capitalize}small,footer,section{color:#496768;font-size:14px}
  span{border-radius:20px;padding:5px 12px;font-size:13px;font-weight:650}.ok{background:#d6f5e5}.warn{background:#fff0ca;color:#774000}
  section{margin-top:20px;padding:16px 0;border-block:1px solid #dde6df}strong{display:block;color:#164e4a;font-size:26px}p{margin:5px 0}summary{cursor:pointer;color:#006658}</style>
- <body><small>BASSET　 /　 LOCAL　 ·　 ${esc(at)}</small><h1>Collie &amp; Prose</h1><p>${esc(task.question)}</p><main>${cards}</main>
+ <body><small>BASSET　 /　 LOCAL　 ·　 ${esc(at)}</small><h1>Collie &amp; Prose</h1>${reportGuide}<p>${esc(task.question)}</p><main>${cards}</main>
  <footer>Local profile with installed plugins. Access alone cannot prove the agent followed the instructions. Agents report token usage differently. Costs are unknown. Review metrics are separate.</footer></body></html>`;
 }

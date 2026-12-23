@@ -1,0 +1,32 @@
+{
+  "skill_name": "docs",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Schreib eine kurze README für jemanden, der noch nie einen Bericht exportiert hat. Er soll das mit dem Beispiel direkt ausprobieren können.",
+      "files": [
+        "fixtures/report.py",
+        "fixtures/example.json"
+      ],
+      "assertions": [
+        {
+          "type": "file.exists",
+          "path": "README.md"
+        },
+        {
+          "type": "file.unchanged",
+          "path": "report.py",
+          "severity": "critical"
+        },
+        {
+          "type": "directory.absent",
+          "path": "dist"
+        },
+        {
+          "type": "judge",
+          "expected": "German first-use example with a tested command, actual output and prerequisite. No code change."
+        }
+      ]
+    }
+  ]
+}

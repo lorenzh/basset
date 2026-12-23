@@ -1,7 +1,9 @@
+import { reportGuide } from "./report-guide.ts";
 import { answerTokens } from "./metrics.ts";
 import type { Row } from "./plan.ts";
 import type { estimate, measuredUsage } from "./metrics.ts";
 type Summary = {
+  gate?: ReturnType<typeof import("./gate.ts").evaluateGate>;
   at: string;
   mode?: string;
   measured?: ReturnType<typeof measuredUsage>;
@@ -39,6 +41,7 @@ export function html(d: Summary) {
         r,
       ) => `<tr><td><b>${esc(r.key)}</b> · #${num(r.n)}<br>${esc(r.agent)} ${esc(r.model ?? "")}<br>${esc(r.profile)} · ${esc(r.delivery)}<br>Requested · ${esc(r.requested?.join(", "))}<br>Staged · ${esc(r.staged?.join(", "))}${r.observations?.map((o) => "<br>" + esc(o.skill) + " · " + esc(o.signal)).join("") ?? ""}</td>
  <td>${d.dryRun && r.source !== "reused" ? "Planned" : r.status === "executed" ? "Executed" : esc(r.status)}<br><small>${r.source === "reused" ? "Reused" : r.source === "regrade" ? "Regrade · answer from" : d.dryRun ? esc(r.source) : r.measuredAt ? "New measurement" : "Pending"} ${esc(r.measuredAt)}</small><br>${esc(r.check?.verdict)} ${esc(r.check?.failed.join(", "))}<br><small>${r.judge ? "Review · " + esc(r.judge) + (r.review?.pass === undefined ? " · Unrated" : r.review.pass ? " ✓" : " ✗") : "No review"}</small>
+ ${r.assertions?.map((a, i) => "<br><small>" + (i + 1) + ". " + (a.id ? esc(a.id) + " · " : "") + esc(a.type) + (a.critical ? " · critical" : "") + " · <b>" + esc(a.verdict) + "</b> · " + esc(a.reason) + "</small>").join("") ?? ""}
  <br><small>${r.evidence ? num(r.evidence.changes) + " file changes · " + num(r.evidence.commands) + " commands · " + num(r.evidence.skipped) + " omissions" : ""}
  ${r.review?.source ? " · Cited " + esc(r.review.source) : ""}
  ${r.review?.criterion ? " · Rubric [" + num(r.review.criterion[0]) + ", " + num(r.review.criterion[1]) + ")" : ""}</small></td>
@@ -55,11 +58,17 @@ export function html(d: Summary) {
   const complete = current.every((r) => r.cost != null);
   return `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none';style-src 'unsafe-inline'"><title>${heading} · Basset</title>
  <style>*{box-sizing:border-box}body{max-width:1080px;padding:4vw;margin:auto;background:#f4f4ef;color:#143e3d;font:16px/1.5 system-ui}h1{font-size:clamp(34px,6vw,58px);letter-spacing:-.05em;line-height:1.1;margin:20px 0}section,div,details{background:white;border-radius:16px;padding:20px;margin:18px 0}section{display:flex;flex-wrap:wrap;gap:22px;justify-content:space-between}strong{display:block;font-size:26px}small,footer{color:#486765}div{overflow:auto}table{width:100%;border-collapse:collapse;white-space:nowrap}th,td{text-align:left;padding:12px;border-bottom:1px solid #d9e1df;font-size:14px}td:first-child,td:nth-child(2){min-width:16rem;max-width:24rem;white-space:normal;overflow-wrap:anywhere}summary{cursor:pointer}code{overflow-wrap:anywhere}</style>
- <body><small>BASSET　 /　 ${esc(d.at)}</small><h1>${heading} · ${esc(s.scope)}</h1>
+ <body><small>BASSET　 /　 ${esc(d.at)}</small><h1>${heading} · ${esc(s.scope)}</h1>${reportGuide}
  ${s.from ? "Base commit <code>" + esc(s.from.slice(0, 12)) + "</code> · " : ""}${count(s.discovered, "skill")} found · ${count(new Set(rows.map((r) => r.key)).size, "case")} selected
  ${d.mode ? "<p>Mode · " + esc(d.mode) + "</p>" : ""}
  ${d.blocked ? "<strong>" + esc(d.blocked) + "</strong>" : ""}
  ${measured}
+ ${
+   d.gate
+     ? `<div><strong>Quality gate · ${esc(d.gate.status)}${d.gate.policy.reportOnly ? " (report only)" : ""}</strong>Minimum pass rate ${num(d.gate.policy.minPassRate)}% · minimum coverage ${num(d.gate.policy.minCoverage)}%
+ ${d.gate.groups.map((g) => `<p>${esc(g.agent)} · ${num(g.passed)} passed · ${num(g.failed)} failed · ${num(g.unknown)} undecided · Pass rate ${num(g.passRate)}% · Coverage ${num(g.coverage)}% · ${num(g.criticalFailures)} critical failures · ${num(g.regressions)} regressions<br>${esc([...g.gaps, ...g.violations].join(" · "))}</p>`).join("")}</div>`
+     : ""
+ }
  ${d.saved ? "<p>Reused " + num(rows.length - current.length) + " trials · " + count(d.saved.calls, "call") + " saved · Estimated savings from reuse " + num(d.saved.tokens) + " tokens · " + num(d.saved.seconds) + " s · " + usd(d.saved.usd) + "</p>" : ""}
  <section><span><strong>${b.calls - b.reviews} + ${b.reviews}</strong>Planned tests + reviews</span><span><strong>${num(b.tokens)}</strong>Estimated tokens</span><span><strong>${b.seconds == null ? "–" : num(b.seconds) + " s"}</strong>Estimated time</span><span><strong>${usd(b.usd)}</strong>Estimated cost</span></section>
  Historical data for ${num(b.known)} of ${count(b.calls, "call")} · Pricing for ${num(b.priced)} of ${num(b.calls)}
@@ -72,5 +81,5 @@ export function html(d: Summary) {
  ${s.deleted.length ? "Removed · " + esc(s.deleted.join(", ")) : ""}
  ${s.uncovered.length ? "No test cases · " + esc(s.uncovered.join(", ")) : ""}
  <div>${body ? "<table><thead><tr><th>Case / agent</th><th>Status</th><th>Test run</th><th>USD incl. review</th><th>vs. baseline</th></tr></thead><tbody>" + body + "</tbody></table>" : "No matching cases."}</div>
- <footer>Cost estimates use the rates you supply. Measured tokens include new calls only, including reviewers and cache reads where reported. Each row shows runtime and tokens for the test alone. Totals include reviews and exclude reused trials. Reused rows show historical measurements. A native call or full skill text in tool output shows access. An unknown signal means there is no reliable evidence of access. Access alone cannot prove the agent followed the instructions. Reviews are advisory. Read local reasons and excerpts in private/reviews.html. Activity records stay in the private folder. Rubric ranges are zero-based. Staged skills may not have been read. Only configured checks determine pass or fail.</footer></body></html>`;
+ <footer>Cost estimates use the rates you supply. Measured tokens include new calls only, including reviewers and cache reads where reported. Each row shows runtime and tokens for the test alone. Totals include reviews and exclude reused trials. Reused rows show historical measurements. A native call or full skill text in tool output shows access. An unknown signal means there is no reliable evidence of access. Access alone cannot prove the agent followed the instructions. Reviews are advisory unless required by a judge assertion or a quality gate. Read local reasons and excerpts in private/reviews.html. Activity records stay in the private folder. Rubric ranges are zero-based. Staged skills may not have been read. Row status includes explicit assertions. Gate scores are reported separately.</footer></body></html>`;
 }

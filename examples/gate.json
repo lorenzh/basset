@@ -1,0 +1,8 @@
+{
+  "minPassRate": 90,
+  "minCoverage": 95,
+  "criticalCases": ["worktrees/disk-full"],
+  "maxCriticalFailures": 0,
+  "failOnRegression": false,
+  "reportOnly": true
+}

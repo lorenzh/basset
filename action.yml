@@ -22,6 +22,12 @@ inputs:
   history:
     description: Optional historical run.json for estimates
     default: ""
+  fixture-script:
+    description: Optional trusted fixture builder path for manual main runs or dry runs
+    default: ""
+  gate:
+    description: Optional quality gate policy JSON path
+    default: ""
   prices:
     description: Optional JSON with USD rates per million tokens
     default: ""
@@ -77,6 +83,8 @@ runs:
         BASE: ${{ inputs.base || github.event.pull_request.base.sha || github.event.before }}
         BASELINE: ${{ inputs.baseline }}
         HISTORY: ${{ inputs.history }}
+        FIXTURE_SCRIPT: ${{ inputs.fixture-script }}
+        GATE: ${{ inputs.gate }}
         PRICES: ${{ inputs.prices }}
         ADAPTERS: ${{ inputs.adapters }}
         AGENTS: ${{ inputs.agents }}

@@ -32,6 +32,8 @@ require("node:readline").createInterface({input:process.stdin}).on("line",line=>
  }else if(prompt.includes("unrated"))say(JSON.stringify({verdict:"unknown"}));
  else if(!prompt.includes("Checking")&&prompt.includes("Export writes a header."))say(JSON.stringify({verdict:"pass",source:"answer",criterion:prompt.includes("updated rubric")?"updated rubric":"scope",reason:"The answer describes the header. <script>private</script>",quote:"Export writes a header."}));
  }else{
+ if(prompt.includes("private-assertion"))throw Error("Hidden assertion leaked");
+ if(prompt.includes("append-on-repeat"))require("fs").appendFileSync("output.txt","x");
  if(prompt.includes("oversize")){
  const fs=require("fs");
  if(fs.existsSync("seen")){for(let i=0;i<520;i++) fs.writeFileSync("item"+i,"x");}
@@ -147,9 +149,42 @@ test("synthetic ACP transport isolates prompt, reviewer and saved answer across 
   assert.equal(large.rows[0].status, "incomplete");
   put("skills/a/SKILL.md", "correct");
   put("evals/a/evals.json", single);
+  put("gate.json", JSON.stringify({ minPassRate: 100, minCoverage: 100 }));
+  assert.equal(cli("gate", "repeat/plan.json", "gate.json").status, 2);
+  assert.equal(cli("gate", "repeat/run.json", "gate.json").status, 0);
+  const gated = cli(...repeatArgs, "--local", "--gate", "gate.json");
+  assert.equal(gated.status, 0, gated.stdout + gated.stderr);
+  assert.match(read("repeat/index.html"), /Quality gate · passed/);
   const original = read("good/run.json");
   const bad = trial("bad", "broken", 1, "--baseline", "good/run.json");
   assert.equal(bad.delta.checks, "regression");
+  const reusePolicy = {
+    minCoverage: 100,
+    minPassRate: 0,
+    failOnRegression: true,
+  };
+  put("strict.json", JSON.stringify(reusePolicy));
+  const rerun = cli(
+    "benchmark",
+    "--local",
+    "--mode",
+    "incremental",
+    "--adapters",
+    "commands.json",
+    "--agents",
+    "fake",
+    "--out",
+    "reused",
+    "--baseline",
+    "bad/run.json",
+    "--gate",
+    "strict.json",
+  );
+  assert.equal(rerun.status, 1);
+  const reuse = JSON.parse(read("reused/run.json"));
+  assert.equal(reuse.measured.calls, 0);
+  assert.equal(reuse.gate.groups[0].regressions, 1);
+  assert.equal(cli("gate", "bad/run.json", "gate.json").status, 1);
   assert.deepEqual(bad.check.failed, [
     "contains[0]",
     "contains[1]",
@@ -173,8 +208,16 @@ test("synthetic ACP transport isolates prompt, reviewer and saved answer across 
   assert.equal(trial("unknown", "ambiguous", 2).status, "unknown");
   assert.equal(trial("cut", "interrupt", 2).status, "incomplete");
   assert.equal(existsSync(file("cut/private")), false);
-  const rated = trial("graded", "broken", 1, "--agents=fake,judge", "--review");
+  const rated = trial(
+    "graded",
+    "broken",
+    1,
+    "--agents=fake,judge",
+    "--review-needed",
+  );
   assert.equal(rated.review.pass, true);
+  for (const path of ["graded/index.html", "graded/private/reviews.html"])
+    assert.ok(read(path).includes('href="https://basset.losoft.dev/reports/"'));
   assert.match(
     read("graded/private/reviews.html"),
     /The answer describes the header. &lt;script&gt;/,
@@ -307,6 +350,74 @@ test("synthetic ACP transport isolates prompt, reviewer and saved answer across 
     trial("different", "correct", 0, "--baseline", "good/run.json").delta,
     undefined,
   );
+  put("commands.json", JSON.stringify({ fake: adapter, judge: adapter }));
+  const behavior = (rules: unknown[]) =>
+    put(
+      "evals/a/evals.json",
+      JSON.stringify({
+        skill_name: "a",
+        evals: [{ id: 1, prompt: "write evidence", assertions: rules }],
+      }),
+    );
+  const rules = [
+    { type: "file.exists", path: "result.txt" },
+    { type: "file.absent", path: "private-assertion" },
+    { type: "command.executed", pattern: "node --test" },
+  ];
+  behavior([{ type: "repeat.unchanged" }]);
+  assert.equal(cli("validate").status, 2);
+  const two = JSON.parse(read("evals/a/evals.json"));
+  two.evals[0].repeat = true;
+  put("evals/a/evals.json", JSON.stringify(two));
+  assert.equal(trial("same", "correct", 0).assertions[0].verdict, "pass");
+  assert.equal(
+    trial("changed", "append-on-repeat", 1).assertions[0].verdict,
+    "fail",
+  );
+  behavior(rules);
+  const x = trial("behavior", "correct", 0);
+  assert.deepEqual(
+    x.assertions.map((a: { verdict: string }) => a.verdict),
+    ["pass", "pass", "pass"],
+  );
+  assert.doesNotMatch(
+    read("behavior/run.json") + read("behavior/index.html"),
+    /private-assertion|private command|private result/,
+  );
+  const args = [
+    "benchmark",
+    "--agents",
+    "fake",
+    "--adapters",
+    "commands.json",
+    "--local",
+    "--out",
+    "behavior",
+  ];
+  assert.equal(cli(...args).status, 0);
+  assert.equal(JSON.parse(read("behavior/run.json")).measured.calls, 0);
+  behavior([...rules, { type: "command.none", severity: "critical" }]);
+  assert.equal(cli(...args).status, 1);
+  const broken = JSON.parse(read("behavior/run.json"));
+  assert.equal(broken.measured.calls, 1);
+  assert.deepEqual(broken.rows[0].check.failed, ["assertions[3]"]);
+  behavior([{ type: "skill.loaded", name: "a" }]);
+  assert.equal(cli(...args).status, 2);
+  assert.equal(JSON.parse(read("behavior/run.json")).rows[0].status, "unknown");
+  behavior([...rules, { type: "judge", expected: "workspace proof" }]);
+  const noReview = cli(...args);
+  assert.equal(noReview.status, 2);
+  assert.match(noReview.stderr, /requires --review/);
+  const judged = cli(
+    ...args.map((a) => (a === "fake" ? "fake,judge" : a)),
+    "--review",
+  );
+  assert.equal(judged.status, 1, judged.stderr);
+  const graded = JSON.parse(read("behavior/run.json"));
+  assert.equal(graded.measured.calls, 4);
+  assert.equal(graded.rows[0].assertions.at(-1).verdict, "fail");
+  assert.match(read("behavior/index.html"), /Review rejected/);
+  put("evals/a/evals.json", single);
   const denied = cli(
     "benchmark",
     "--local",

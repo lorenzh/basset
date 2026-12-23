@@ -22,7 +22,7 @@ export function cost(
 export function estimate(
   jobs: Job[],
   history: Row[],
-  review: boolean,
+  review: boolean | ((task: Job["task"]) => boolean),
   rates: Rates,
   regrade = new Set<Job>(),
   saved = false,
@@ -42,7 +42,8 @@ export function estimate(
         r.agent === j.agent &&
         (saved || ["executed", "passed", "failed"].includes(r.status)),
     );
-    for (const judge of review ? [false, true] : [false]) {
+    const reviewed = typeof review === "function" ? review(j.task) : review;
+    for (const judge of reviewed ? [false, true] : [false]) {
       if (regrade.has(j) && judge === saved) continue;
       const units = !judge && j.task.repeat ? 2 : 1;
       calls += units;

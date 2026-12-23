@@ -400,3 +400,84 @@ test("missing and interrupted usage stays distinct from a measured zero", () => 
   assert.equal(measuredUsage([{ ...sample, usage: undefined }]).tokens, null);
   assert.equal(measuredUsage([{ ...sample, source: "regrade" }]).calls, 0);
 });
+
+test("selective review preserves full review and charges for both repeat sessions", (t) => {
+  const { root, put } = repo(t);
+  const optional = {
+    id: 1,
+    prompt: "edit",
+    expected_output: "grade",
+    review: "optional",
+    repeat: true,
+    assertions: [{ type: "repeat.unchanged" }],
+  };
+  const setCase = (value: object) =>
+    put(
+      "evals/a/evals.json",
+      JSON.stringify({ skill_name: "a", evals: [value] }),
+    );
+  setCase(optional);
+  for (const [flag, count] of [
+    ["--review-needed", 3],
+    ["--review", 4],
+  ] as const) {
+    const out = resolve(root, "out");
+    execFileSync(process.execPath, [
+      "src/cli.ts",
+      "benchmark",
+      "--dry-run",
+      "--repo",
+      root,
+      "--agents",
+      "claude,codex",
+      flag,
+      "--out",
+      out,
+    ]);
+    const data = json(resolve(out, "plan.json"));
+    assert.equal(data.budget.reviews, count * 2);
+    assert.equal(data.budget.calls, 10 + count * 2);
+    assert.equal(data.rows.filter((r: Row) => r.judge).length, count * 2);
+  }
+  for (const assertions of [
+    undefined,
+    [{ type: "judge", expected: "grade" }],
+  ]) {
+    setCase({ ...optional, assertions });
+    assert.throws(
+      () => plan(root, "all", "HEAD", ["claude"], 1, undefined),
+      /Optional review/,
+    );
+  }
+});
+
+test("flattenFixtures rejects duplicate basenames and keeps paths safe", (t) => {
+  const { root, put } = repo(t);
+  const stage = (files: string[]) => {
+    put(
+      "evals/a/evals.json",
+      JSON.stringify({
+        skill_name: "a",
+        evals: [
+          {
+            id: 1,
+            prompt: "run",
+            expected_output: "ok",
+            flattenFixtures: true,
+            files,
+          },
+        ],
+      }),
+    );
+    return plan(root, "all", "HEAD", ["claude"], 1, undefined).jobs.find(
+      (j) => j.task.skill === "a",
+    )!.task.files;
+  };
+  put("evals/a/fixtures/base/test.py", "test");
+  assert.equal(stage(["fixtures/base/test.py"])["test.py"], "test");
+  assert.throws(
+    () => stage(["fixtures/base/test.py", "fixtures/other/test.py"]),
+    /Unsafe fixture/,
+  );
+  assert.throws(() => stage(["fixtures/../test.py"]), /Unsafe fixture/);
+});
