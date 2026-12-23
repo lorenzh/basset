@@ -1,0 +1,19 @@
+## v0.1.0
+<!-- base: fd9377bd089f916cacda669f395c3ae95b5fa808 -->
+<!-- bump: current -->
+
+npm package @losoft/basset@0.1.0
+
+- Maintain a release PR and release only from its reviewed merge (#12)
+- Stage the first npm release and verify trusted releases against the tested CLI (#11)
+- Prepare Basset 0.1.0 and validate budgets before starting agent sessions (#10)
+- Separate Basset source, tests, scripts and examples while preserving the CLI (#9)
+- Benchmark full-catalog skill discovery and validate mirrored Collie evals (#8)
+- Report native skill calls and full skill text observed through ACP separately (#7)
+- Separate ACP answer evidence, isolate skill discovery and verify Collie regressions (#6)
+- Serve English-only documentation and redirect former German bookmarks
+- Match Collie's design language with Basset's own palette and document ACP
+- Support explicitly configured ACP stdio adapters in Basset and GitHub Actions
+- Add bilingual Basset documentation and interactive benchmark planner
+- Use Node 24 GitHub Actions for checkout, setup and artifact upload
+- Start Basset with ACP skill evaluation, benchmark planning and portable reports
