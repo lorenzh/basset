@@ -53,11 +53,11 @@ test("a reviewer gets the final file state, initial fixtures and observed comman
   );
   assert.deepEqual(summary, { changes: 3, commands: 2, skipped: 0 });
   assert.match(
-    evidence["command-1"],
+    evidence["command-2"],
     /npm test.*Exit code: not reported.*test passed/s,
   );
   assert.match(
-    evidence["command-2"],
+    evidence["command-1"],
     /node --test.*Exit code: 1.*test failed/s,
   );
   assert.match(evidence["fixture-1"], /src\/a\nfirst/);

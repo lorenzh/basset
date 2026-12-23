@@ -34,7 +34,12 @@ node dist/cli.js eval --repo ../collie --case prose/2 \
   --agents claude,codex --mode full --local --review --max-runs 4 --out results/first
 ```
 
-Each agent answers once. A fresh session in the other client reviews the answer against the hidden rubric. The answering provider receives the task and skill context. With `--review`, the reviewer also receives the answer, rubric, fixture text, final changes and excerpts from observed commands and their output. To run just Claude, use `--agents claude` and omit `--review`.
+Each agent answers once by default. Set `"repeat": true` on an evaluation to repeat the request in a fresh session in the same workspace before grading. Basset records the number of changed text files in `repeatChanges`. With `--review`, the reviewer gets the first answer and a comparison of visible project text files after each session. The budget counts two answer calls and the optional review. This differs from independent `--repetitions`.
+
+Use `"fixtureDir": "guided"` and `"files": ["fixtures/guided/AGENTS.md"]` to stage a variant as `AGENTS.md`. The directory prefix is required on every listed file. Missing inputs fail planning. A prose description alone cannot initialize a workspace.
+
+Reviewed local trials include observed skill signals. A native invocation and visible skill text are separate signals. Missing signals cannot prove that a companion was skipped.
+ A fresh session in the other client reviews the answer against the hidden rubric. The answering provider receives the task and skill context. With `--review`, the reviewer also receives the answer, rubric, fixture text, final changes and excerpts from observed commands and their output. To run just Claude, use `--agents claude` and omit `--review`.
 
 **Use trusted inputs only.** By default, the local profile uses a temporary working directory and inherits local permissions, environment and installed plugins. Never give credentials to code or skills from an untrusted pull request. Put only synthetic data in fixtures.
 
@@ -72,7 +77,7 @@ Open `private/reviews.html` in the output directory. Each review identifies a cr
 
 The public report lists file and command counts, omissions, the cited source and the criterion’s zero-based range in the rubric. It omits free text, file contents and logs. A downloaded public baseline cannot reconstruct private explanations. Keep the entire `private/` directory local.
 
-For reviewed trials Basset compares final workspace files with the starting fixtures. It supplies text changes, creates and deletes, plus observed ACP execute events in reverse chronological order. A tool completing does not establish that a test passed. The reviewer gets the exit code when reported and output excerpts when available. Without suitable evidence, a claimed action stays unverified. Basset does not rerun arbitrary test commands.
+For reviewed trials Basset compares final workspace files with the starting fixtures. It supplies text changes, creates and deletes, plus observed ACP execute events in chronological order. A tool completing does not establish that a test passed. The reviewer gets the exit code when reported and output excerpts when available. Without suitable evidence, a claimed action stays unverified. Basset does not rerun arbitrary test commands.
 
 Evidence is bounded to roughly 32,000 characters per trial. Large, binary and linked files, skill directories, dependency caches and selected credential files are skipped. The collector reports omissions and truncations. This is a final snapshot, so intermediate edits may be invisible. Redaction is best effort. Use synthetic data, trusted agents and a clean environment. Reviewers receive evidence even if it is omitted from the public artifact.
 

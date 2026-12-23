@@ -41,7 +41,7 @@ export function html(d: Summary) {
  <br><small>${r.evidence ? num(r.evidence.changes) + " file changes · " + num(r.evidence.commands) + " commands · " + num(r.evidence.skipped) + " omissions" : ""}
  ${r.review?.source ? " · Cited " + esc(r.review.source) : ""}
  ${r.review?.criterion ? " · Rubric [" + num(r.review.criterion[0]) + ", " + num(r.review.criterion[1]) + ")" : ""}</small></td>
- <td>${num(r.usage?.totalTokens)}<br>${r.ms == null ? "–" : num(r.ms) + " ms"}</td><td>${usd(r.cost)}</td>
+ <td>${num(r.repeatUsage === undefined ? r.usage?.totalTokens : r.usage?.totalTokens != null && r.repeatUsage?.totalTokens != null ? r.usage.totalTokens + r.repeatUsage.totalTokens : undefined)}<br>${r.ms == null ? "–" : num(r.ms) + " ms"}</td><td>${usd(r.cost)}</td>
  <td>${esc(r.delta?.checks)}<br>${esc(r.note)}${r.delta ? "<br>" + delta(r.delta.tokens) + " Tokens · " + delta(r.delta.ms) + " ms<br>Review outcome · " + (r.delta.quality === undefined ? "–" : r.delta.quality === 0 ? "unchanged" : r.delta.quality > 0 ? "improved" : "declined") : ""}</td></tr>`,
     )
     .join("");

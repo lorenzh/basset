@@ -15,6 +15,7 @@ export const hash = (s: unknown) =>
   createHash("sha256").update(JSON.stringify(s)).digest("hex");
 export const json = (p: string) => JSON.parse(readFileSync(p, "utf8"));
 export type Case = {
+  repeat?: boolean;
   fixture?: Fixture;
   key: string;
   skill: string;
@@ -55,6 +56,8 @@ export type Row = {
   adapter?: string;
   model?: string;
   version?: string;
+  repeatChanges?: number;
+  repeatUsage?: Usage | null;
   usage?: Usage;
   ms?: number;
   judge?: Agent;
@@ -171,9 +174,25 @@ export function catalog(root: string) {
           !e.expected_output?.trim()
         )
           throw Error("Invalid case " + key);
+        if (e.repeat !== undefined && typeof e.repeat !== "boolean")
+          throw Error("Invalid repeat " + key);
+        if (
+          e.fixtureDir !== undefined &&
+          (typeof e.fixtureDir !== "string" ||
+            !/^[a-z0-9_-]+$/i.test(e.fixtureDir) ||
+            !Array.isArray(e.files) ||
+            !e.files.length)
+        )
+          throw Error("Invalid fixtureDir " + key);
         const files: Record<string, string> = {};
         for (const f of e.files ?? []) {
-          const name = f.replace(/^fixtures\//, "");
+          if (typeof f !== "string") throw Error("Invalid fixture " + key);
+          const prefix = e.fixtureDir
+            ? "fixtures/" + e.fixtureDir + "/"
+            : "fixtures/";
+          if (e.fixtureDir && !f.startsWith(prefix))
+            throw Error("Missing required fixture " + key);
+          const name = f.startsWith(prefix) ? f.slice(prefix.length) : f;
           if (
             !/^[\w.-]+(?:\/[\w.-]+)*$/.test(name) ||
             name.split("/").some((s: string) => s.startsWith(".")) ||
@@ -184,6 +203,7 @@ export function catalog(root: string) {
           files[name] = local(resolve(root, evalDir), f);
         }
         const input = {
+          repeat: e.repeat,
           fixture: fixture(e.fixture, e.cwd),
           question: e.prompt,
           rubric: e.expected_output,

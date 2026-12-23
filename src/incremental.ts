@@ -66,7 +66,8 @@ export function select(
     prior.delete(id);
     // Increment when the prompt, grading or delivery contract changes.
     row.execution = hash([
-      "benchmark-v2-workspace",
+      "benchmark-v3-sequence",
+      jobs[i].task.repeat,
       id,
       row.revision,
       jobs[i].task.question,
@@ -136,6 +137,8 @@ export function select(
           staged: old.staged,
           ms: old.ms,
           usage: old.usage,
+          repeatUsage: old.repeatUsage,
+          repeatChanges: old.repeatChanges,
           version: old.version,
           model: old.model,
         });

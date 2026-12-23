@@ -295,6 +295,7 @@ export async function benchmark(args: string[]) {
           isolated,
           row.judge ? t.files : undefined,
           t.fixture && script ? { ...t.fixture, script } : undefined,
+          t.repeat,
         );
         if (sample.workspace) {
           row.evidence = sample.workspace.summary;
@@ -313,6 +314,8 @@ export async function benchmark(args: string[]) {
           staged,
           ms: sample.ms,
           usage: sample.usage,
+          repeatUsage: sample.repeatUsage,
+          repeatChanges: sample.repeatChanges,
           version: sample.version,
           model: sample.model,
         });
@@ -346,6 +349,10 @@ export async function benchmark(args: string[]) {
       }
       completed = true;
       let amount = answers.has(i) ? 0 : cost(row.usage, row.model, rates);
+      if (!answers.has(i) && row.repeatUsage !== undefined) {
+        const price = cost(row.repeatUsage ?? undefined, row.model, rates);
+        amount = price == null || amount == null ? undefined : price + amount;
+      }
       if (row.judge) {
         row.reviewStarted = true;
         save();

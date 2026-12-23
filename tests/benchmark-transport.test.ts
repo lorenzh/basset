@@ -101,6 +101,41 @@ test("synthetic ACP transport isolates prompt, reviewer and saved answer across 
     return JSON.parse(json).rows[0];
   }
   trial("good", "correct", 0);
+  const single = read("evals/a/evals.json");
+  const multi = JSON.parse(single);
+  multi.evals[0].repeat = true;
+  multi.evals[0].fixtureDir = "seed";
+  multi.evals[0].files = ["fixtures/seed/project.md"];
+  put("evals/a/evals.json", JSON.stringify(multi));
+  assert.equal(cli("validate").status, 2);
+  mkdirSync(file("evals/a/fixtures/seed"), { recursive: true });
+  put("evals/a/fixtures/seed/project.md", "example");
+  const repeatArgs = [
+    "benchmark",
+    "--mode",
+    "full",
+    "--adapters",
+    "commands.json",
+    "--agents",
+    "fake,judge",
+    "--review",
+    "--out",
+    "repeat",
+  ];
+  assert.equal(cli(...repeatArgs, "--dry-run").status, 0);
+  assert.equal(JSON.parse(read("repeat/plan.json")).budget.calls, 6);
+  assert.equal(cli(...repeatArgs, "--local", "--max-runs", "5").status, 2);
+  assert.equal(cli(...repeatArgs, "--local", "--max-runs", "6").status, 0);
+  const repeated = JSON.parse(read("repeat/run.json"));
+  assert.equal(repeated.measured.calls, 6);
+  assert.equal(repeated.rows[0].repeatChanges, 0);
+  assert.equal(repeated.measured.tokens, 42);
+  const evidence = JSON.parse(
+    read("repeat/private/" + repeated.rows[0].answerId + "-evidence.txt"),
+  );
+  assert.match(evidence.repeat, /Identical on repeat/);
+  assert.match(evidence["fixture-1"], /^project.md/);
+  put("evals/a/evals.json", single);
   const original = read("good/run.json");
   const bad = trial("bad", "broken", 1, "--baseline", "good/run.json");
   assert.equal(bad.delta.checks, "regression");

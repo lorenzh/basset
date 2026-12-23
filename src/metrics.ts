@@ -44,7 +44,8 @@ export function estimate(
     );
     for (const judge of review ? [false, true] : [false]) {
       if (regrade.has(j) && judge === saved) continue;
-      calls++;
+      const units = !judge && j.task.repeat ? 2 : 1;
+      calls += units;
       if (judge) reviews++;
       const records = samples
         .map((r) => (judge ? r.review : r))
@@ -53,16 +54,27 @@ export function estimate(
         )
         .filter((r) => r !== undefined);
       if (!records.length) continue;
-      known++;
+      known += units;
       let subtotal = 0;
       for (const r of records) {
         tokens += r.usage!.totalTokens / records.length;
         ms += r.ms! / records.length;
         subtotal += (cost(r.usage, r.model, rates) ?? NaN) / records.length;
       }
+      if (units === 2)
+        for (const r of samples) {
+          if (!r.repeatUsage) {
+            known--;
+            subtotal = NaN;
+            break;
+          }
+          tokens += r.repeatUsage.totalTokens / samples.length;
+          subtotal +=
+            (cost(r.repeatUsage, r.model, rates) ?? NaN) / samples.length;
+        }
       if (Number.isFinite(subtotal)) {
         usd += subtotal;
-        priced++;
+        priced += units;
       }
     }
   }
@@ -163,6 +175,8 @@ export function measuredUsage(rows: Row[]) {
   for (const row of rows) {
     if (row.source === "reused") continue;
     if (row.source !== "regrade" && row.measuredAt) add(row.usage);
+    if (row.source !== "regrade" && row.repeatUsage !== undefined)
+      add(row.repeatUsage ?? undefined);
     if (row.reviewStarted || row.review) {
       reviews++;
       add(row.review?.usage);

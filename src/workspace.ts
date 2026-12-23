@@ -67,8 +67,7 @@ export function capture(
       )
         add("change-" + ++changes, "Deleted " + path, 512);
     }
-  // Keep the latest command results first when output must be bounded.
-  for (const e of [...events].reverse()) {
+  for (const e of events) {
     if (e.kind !== "execute") continue;
     const raw = (e.rawInput as { command?: unknown })?.command;
     const command =
@@ -92,7 +91,7 @@ export function capture(
         "\nExit code: " +
         (e.exitCode ?? "not reported") +
         "\nOutput:\n" +
-        (output || "[not captured]"),
+        (output ?? "[not captured]"),
       1800,
     );
   }
@@ -105,7 +104,7 @@ export function capture(
     changes +
     " file changes observed. " +
     commands +
-    " ACP execute calls (newest first). " +
+    " ACP execute calls (oldest first). " +
     skipped +
     " omissions or truncations. Skill directories, VCS metadata and dependency caches excluded. Tool completion alone does not establish a passing test.";
   return { evidence, summary: { changes, commands, skipped } };
