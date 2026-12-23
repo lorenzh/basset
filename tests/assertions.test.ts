@@ -231,3 +231,24 @@ test("public assertion IDs are short and unique", () => {
   assert.throws(() => readAssertions([rule, rule]));
   assert.throws(() => readAssertions([{ ...rule, id: "<script>" }]));
 });
+
+test("file.sha256 checks exact bytes even for new files and keeps the digest private", (t) => {
+  const cwd = mkdtempSync(join(tmpdir(), "basset-digest-"));
+  t.after(() => rmSync(cwd, { recursive: true, force: true }));
+  const rule = {
+    type: "file.sha256",
+    path: "sample",
+    digest: "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
+  };
+  for (const digest of [undefined, "abc", rule.digest.toUpperCase()])
+    assert.throws(() => readAssertions([{ ...rule, digest }]));
+  const check = prepareAssertions(readAssertions([rule])!, cwd);
+  assert.equal(check([])[0].verdict, "fail");
+  writeFileSync(join(cwd, "sample"), "abc");
+  assert.equal(check([])[0].verdict, "pass");
+  assert.ok(!JSON.stringify(check([])).includes(rule.digest));
+  writeFileSync(join(cwd, "sample"), "abc\n");
+  assert.equal(check([])[0].verdict, "fail");
+  writeFileSync(join(cwd, "sample"), Buffer.alloc(1024 * 1024 + 1));
+  assert.equal(check([])[0].verdict, "unknown");
+});

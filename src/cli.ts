@@ -112,7 +112,7 @@ async function main() {
   basset eval | benchmark [--repo PATH] [--agents NAME,NAME] [--adapters FILE] [--case skill/id]
     [--mode incremental|full|retry] [--fixture-script PATH] [--cache-key STRING]
     [--scope all|changed|affected|failed] [--base REF] [--baseline run.json]
-    [--review] [--gate policy.json] [--history run.json] [--prices rates.json] [--repetitions N]
+    [--review | --review-needed] [--gate policy.json] [--history run.json] [--prices rates.json] [--repetitions N]
     [--profile local|isolated] [--use-login] [--max-runs N] [--max-cost USD] [--out DIR] --dry-run | --local
   basset discovery [--mode automatic|descriptions] [--repo PATH] [--suite FILE] [--agents claude,codex] [--case IDS] [--repetitions N] [--out DIR] --dry-run | --local --use-login --max-runs N
   basset gate run.json policy.json

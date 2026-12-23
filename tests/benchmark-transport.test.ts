@@ -208,7 +208,13 @@ test("synthetic ACP transport isolates prompt, reviewer and saved answer across 
   assert.equal(trial("unknown", "ambiguous", 2).status, "unknown");
   assert.equal(trial("cut", "interrupt", 2).status, "incomplete");
   assert.equal(existsSync(file("cut/private")), false);
-  const rated = trial("graded", "broken", 1, "--agents=fake,judge", "--review");
+  const rated = trial(
+    "graded",
+    "broken",
+    1,
+    "--agents=fake,judge",
+    "--review-needed",
+  );
   assert.equal(rated.review.pass, true);
   assert.match(
     read("graded/private/reviews.html"),

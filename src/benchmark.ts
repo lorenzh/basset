@@ -18,7 +18,7 @@ import {
 import { agents, adapters, validAgent, reviewer } from "./adapters.ts";
 import { run, type Agent } from "./agent.ts";
 import { preflight } from "./isolated.ts";
-import { hash, plan, json, type Row } from "./plan.ts";
+import { hash, plan, json, type Case, type Row } from "./plan.ts";
 import { compare, cost, estimate, measuredUsage } from "./metrics.ts";
 import { html } from "./summary.ts";
 function history(path?: string): Row[] {
@@ -75,6 +75,7 @@ export async function benchmark(args: string[]) {
       repetitions: str,
       "dry-run": bool,
       review: bool,
+      "review-needed": bool,
       local: bool,
       profile: str,
       "use-login": bool,
@@ -92,6 +93,10 @@ export async function benchmark(args: string[]) {
     (!maxCost || !Number.isFinite(Number(maxCost)) || Number(maxCost) < 0)
   )
     throw Error("Expected a non-negative cost limit");
+  if (v.review && v["review-needed"])
+    throw Error("Choose --review or --review-needed");
+  const needsReview = (task: Case) =>
+    !!v.review || (!!v["review-needed"] && task.review !== "optional");
   if (v.case !== undefined && !v.case.trim()) throw Error("Expected a case ID");
   const profile = v.profile ?? "local";
   if (profile !== "local" && profile !== "isolated")
@@ -113,12 +118,6 @@ export async function benchmark(args: string[]) {
   const old = existsSync(baseline) ? history(baseline) : undefined;
   if (v.baseline && !old && mode === "full")
     throw Error("Baseline file missing");
-  if (
-    v.scope === "failed" &&
-    old?.some((r) => !["executed", "passed"].includes(r.status) && r.judge) &&
-    !v.review
-  )
-    throw Error("Use --review to retry graded cases");
   const rates = v.prices ? json(v.prices) : {};
   const repeats = count(v.repetitions ?? "1");
   if (repeats > 100 || (v.scope === "failed" && v.repetitions))
@@ -132,10 +131,19 @@ export async function benchmark(args: string[]) {
     old,
     v.case,
   );
+  const reviewedRetries = new Set(
+    v.scope === "failed"
+      ? old
+          ?.filter((r) => r.judge && !["executed", "passed"].includes(r.status))
+          .map((r) => r.key)
+      : [],
+  );
   for (const { task } of jobs) {
-    if (task.assertions?.some((r) => r.type === "judge") && !v.review)
+    if (reviewedRetries.has(task.key) && !needsReview(task))
+      throw Error("Use --review to retry graded cases");
+    if (task.assertions?.some((r) => r.type === "judge") && !needsReview(task))
       throw Error(task.key + " requires --review for judge assertions");
-    if (v.review && !task.rubric)
+    if (needsReview(task) && !task.rubric)
       throw Error(
         task.key + " requires expected_output or judge.expected for --review",
       );
@@ -159,7 +167,7 @@ export async function benchmark(args: string[]) {
     agent,
     n,
     status: "incomplete",
-    judge: v.review ? reviewer(agent, selected) : undefined,
+    judge: needsReview(task) ? reviewer(agent, selected) : undefined,
   }));
   const { retained, answers, evidence } = select(
     rows,
@@ -173,11 +181,11 @@ export async function benchmark(args: string[]) {
   const samples = v.history ? history(v.history) : (old ?? []);
   const pending = jobs.filter((_, i) => rows[i].source !== "reused");
   const regrade = new Set([...answers.keys()].map((i) => jobs[i]));
-  const budget = estimate(pending, samples, !!v.review, rates, regrade);
+  const budget = estimate(pending, samples, needsReview, rates, regrade);
   const saved = estimate(
     jobs.filter((_, i) => rows[i].source === "reused" || answers.has(i)),
     old ?? [],
-    !!v.review,
+    needsReview,
     rates,
     regrade,
     true,
@@ -446,7 +454,7 @@ export async function benchmark(args: string[]) {
       console.log(row.key, row.agent, row.status);
     }
   }
-  if (v.review) writeReviews(out, rows);
+  if (v.review || v["review-needed"]) writeReviews(out, rows);
   const baseExit = summary.uncovered.length
     ? 2
     : exitCode(rows.map((r) => r.status as Status));

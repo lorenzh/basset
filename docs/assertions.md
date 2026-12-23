@@ -33,6 +33,14 @@ This example needs just one agent call. Use `basset validate` before a live run.
 
 Use up to 64 rules. Optional `id` values are unique per case and appear in public reports. Use short non-sensitive labels made of lowercase letters, digits, hyphens or underscores. Public findings include the rule type, index, severity, verdict and a generic reason. Paths, command patterns and rubric text stay out of the public findings. Review evidence can include task content and command output, so use synthetic data and trusted local adapters.
 
+## Compare a complete file
+
+Use `{"type":"file.sha256","path":"AGENTS.md","digest":"…"}` with the 64 lowercase hexadecimal characters from `sha256sum expected/AGENTS.md`. Generate the digest from an independently checked reference outside the agent workspace. Line endings and whitespace count. An absent file fails. An unreadable or oversized file is unknown. Use this rule only when exact bytes matter.
+
+Set `"flattenFixtures": true` on a case to stage nested inputs by basename. For example, `fixtures/base/example.py` becomes `example.py`. Duplicate basenames are rejected.
+
+A case with assertions and no judge can declare `"review": "optional"`. With `--review-needed`, Basset reviews all other cases. Keep reviews for requirements such as technical accuracy that a file check alone cannot decide. See the [report guide](guide.md).
+
 ## Test a sequence
 
 ```json

@@ -14,6 +14,7 @@ type Rule =
         | "directory.exists";
       path: string;
     }
+  | { type: "file.sha256"; path: string; digest: string }
   | { type: "command.executed"; pattern: string }
   | { type: "command.none" | "repeat.unchanged" }
   | { type: "events.inOrder"; steps: string[] }
@@ -67,6 +68,7 @@ export function readAssertions(value: unknown): Assertion[] | undefined {
     }
     let field = "";
     switch (r.type) {
+      case "file.sha256":
       case "file.exists":
       case "file.absent":
       case "file.unchanged":
@@ -74,6 +76,11 @@ export function readAssertions(value: unknown): Assertion[] | undefined {
       case "directory.exists":
       case "directory.absent":
         field = "path";
+        if (
+          r.type === "file.sha256" &&
+          (typeof r.digest !== "string" || !/^[a-f0-9]{64}$/.test(r.digest))
+        )
+          invalid();
         if (
           typeof r.path !== "string" ||
           r.path.length > 500 ||
@@ -132,6 +139,7 @@ export function readAssertions(value: unknown): Assertion[] | undefined {
         (k) =>
           k !== "type" &&
           k !== "severity" &&
+          !(r.type === "file.sha256" && k === "digest") &&
           k !== "id" &&
           (!field || k !== field),
       )
@@ -203,7 +211,14 @@ export function prepareAssertions(
         reason,
       });
       if ("path" in r) {
-        const v = fileVerdict(r.type, start[i]!, fileState(root, r.path));
+        const v =
+          r.type === "file.sha256"
+            ? fileVerdict(
+                "file.unchanged",
+                { kind: "file", digest: r.digest },
+                fileState(root, r.path),
+              )
+            : fileVerdict(r.type, start[i]!, fileState(root, r.path));
         return finding(
           v,
           v === "unknown"

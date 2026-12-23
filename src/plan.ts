@@ -16,6 +16,7 @@ export const hash = (s: unknown) =>
   createHash("sha256").update(JSON.stringify(s)).digest("hex");
 export const json = (p: string) => JSON.parse(readFileSync(p, "utf8"));
 export type Case = {
+  review?: "optional";
   assertions?: Assertion[];
   repeat?: boolean;
   fixture?: Fixture;
@@ -200,6 +201,11 @@ export function catalog(root: string) {
             !e.files.length)
         )
           throw Error("Invalid fixtureDir " + key);
+        if (
+          e.flattenFixtures !== undefined &&
+          typeof e.flattenFixtures !== "boolean"
+        )
+          throw Error("Invalid flattenFixtures " + key);
         const files: Record<string, string> = {};
         for (const f of e.files ?? []) {
           if (typeof f !== "string") throw Error("Invalid fixture " + key);
@@ -208,17 +214,27 @@ export function catalog(root: string) {
             : "fixtures/";
           if (e.fixtureDir && !f.startsWith(prefix))
             throw Error("Missing required fixture " + key);
-          const name = f.startsWith(prefix) ? f.slice(prefix.length) : f;
+          const relative = f.startsWith(prefix) ? f.slice(prefix.length) : f;
+          const name = e.flattenFixtures ? basename(relative) : relative;
           if (
-            !/^[\w.-]+(?:\/[\w.-]+)*$/.test(name) ||
-            name.split("/").some((s: string) => s.startsWith(".")) ||
+            !/^[\w.-]+(?:\/[\w.-]+)*$/.test(relative) ||
+            relative.split("/").some((s: string) => s.startsWith(".")) ||
             Object.hasOwn(files, name) ||
             name === "__proto__"
           )
             throw Error("Unsafe fixture " + name);
           files[name] = local(resolve(root, evalDir), f);
         }
+        if (
+          e.review !== undefined &&
+          (e.review !== "optional" || !assertions?.length || qualitative)
+        )
+          throw Error(
+            "Optional review requires deterministic assertions and no judge in " +
+              key,
+          );
         const input = {
+          review: e.review,
           repeat: e.repeat,
           fixture: fixture(e.fixture, e.cwd),
           question: e.prompt,

@@ -2,6 +2,8 @@
 
 Evaluate skills with agents that use the Agent Client Protocol (ACP). Preview the work before spending model quota and open the HTML report offline.
 
+[What can Basset test? Learn to read a report with a real Collie example.](docs/guide.md)
+
 Use Linux with Node.js 24.12 or newer. For a source checkout, follow the build instructions below. For the npm package, use these commands in a skill repository.
 
 ```sh
