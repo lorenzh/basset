@@ -78,7 +78,7 @@ runs:
         MAX_RUNS: ${{ inputs.max-runs }}
         REPEATS: ${{ inputs.repetitions }}
         ANTHROPIC_API_KEY: ${{ inputs.anthropic-api-key }}
-      run: bash "$GITHUB_ACTION_PATH/action.sh"
+      run: bash "$GITHUB_ACTION_PATH/scripts/action.sh"
     - uses: actions/upload-artifact@v7
       if: always() && steps.run.outputs.report != ''
       with:

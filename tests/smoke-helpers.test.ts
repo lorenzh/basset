@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { check } from "./evidence.ts";
-import { render } from "./report.ts";
+import { check } from "../src/evidence.ts";
+import { render } from "../src/report.ts";
 const base = "~/.codex/plugins/cache/lorenzh-collie/collie/0.1.1/skills/";
 const path = base + "development/prose/SKILL.md";
 const query = (title: string, status = "completed", kind = "execute") =>

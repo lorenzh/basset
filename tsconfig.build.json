@@ -2,9 +2,10 @@
   "extends": "./tsconfig.json",
   "compilerOptions": {
     "noEmit": false,
+    "rootDir": "src",
     "outDir": "dist",
     "resolveJsonModule": true,
     "rewriteRelativeImportExtensions": true
   },
-  "exclude": ["*.test.ts"]
+  "include": ["src/**/*.ts"]
 }

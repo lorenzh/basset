@@ -1,4 +1,4 @@
-import { catalog } from "./plan.ts";
+import { catalog } from "../src/plan.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
@@ -12,8 +12,8 @@ import {
 } from "node:fs";
 import { resolve } from "node:path";
 import { tmpdir } from "node:os";
-import { scenarios, choice, score, expand } from "./discovery.ts";
-import { aggregate, discoveryHtml } from "./discovery-report.ts";
+import { scenarios, choice, score, expand } from "../src/discovery.ts";
+import { aggregate, discoveryHtml } from "../src/discovery-report.ts";
 const item = { id: "check", prompt: "PRIVATE", expected: ["review"] };
 const names = ["review", "verify"];
 const a = { skill: "review", signal: "native" as const };
@@ -151,7 +151,7 @@ test("discovery CLI plans all skills including competitors without evals and kee
     ]),
   );
   const cli = (...args: string[]) =>
-    spawnSync(process.execPath, [resolve("cli.ts"), ...args], {
+    spawnSync(process.execPath, [resolve("src/cli.ts"), ...args], {
       cwd,
       encoding: "utf8",
       env: { HOME: cwd },

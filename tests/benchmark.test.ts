@@ -11,8 +11,8 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { resolve, dirname } from "node:path";
-import { plan, json, type Row } from "./plan.ts";
-import { estimate, cost, compare } from "./metrics.ts";
+import { plan, json, type Row } from "../src/plan.ts";
+import { estimate, cost, compare } from "../src/metrics.ts";
 function repo(t: { after: (f: () => void) => void }) {
   const root = mkdtempSync(resolve(tmpdir(), "toolkit-test-"));
   t.after(() => rmSync(root, { recursive: true, force: true }));
@@ -176,7 +176,7 @@ test("action entrypoint creates only portable dry-run outputs without credential
   const { root, put } = repo(t);
   put("skills/a/SKILL.md", "new");
   const output = resolve(root, "outputs");
-  execFileSync("bash", ["action.sh"], {
+  execFileSync("bash", ["scripts/action.sh"], {
     env: {
       PATH: process.env.PATH,
       GITHUB_ACTION_PATH: process.cwd(),
@@ -212,7 +212,7 @@ test("isolated dry run needs no credentials or agent process", (t) => {
   const result = spawnSync(
     process.execPath,
     [
-      resolve("cli.ts"),
+      resolve("src/cli.ts"),
       "benchmark",
       "--profile",
       "isolated",
@@ -248,7 +248,7 @@ test("live budget checks fail before ACP starts", (t) => {
     const p = spawnSync(
       process.execPath,
       [
-        "cli.ts",
+        "src/cli.ts",
         "benchmark",
         "--local",
         "--repo",

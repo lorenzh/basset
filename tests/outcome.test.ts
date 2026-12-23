@@ -1,7 +1,7 @@
 // outcome.test.ts
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { exitCode, outcome, type Status } from "./outcome.ts";
+import { exitCode, outcome, type Status } from "../src/outcome.ts";
 
 const outcomes: [string, Parameters<typeof outcome>[0], Status][] = [
   [

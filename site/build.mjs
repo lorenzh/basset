@@ -146,7 +146,7 @@ const docs = [
   ],
   [
     "How do I compare two runs?",
-    "Use the first run as your baseline. Comparable trials show regressions and recoveries separately from reviewer opinions. The planner estimates time and tokens from matching cases. Add your own USD rates per million tokens to prices.json using prices.example.json as a template. Missing data stays unknown.",
+    "Use the first run as your baseline. Comparable trials show regressions and recoveries separately from reviewer opinions. The planner estimates time and tokens from matching cases. Add your own USD rates per million tokens to prices.json using examples/prices.example.json as a template. Missing data stays unknown.",
     benchmark +
       " --case prose/2 --agents claude,codex --review --baseline results/first/run.json --prices prices.json --dry-run",
   ],
