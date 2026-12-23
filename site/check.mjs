@@ -20,14 +20,26 @@ assert.doesNotMatch(
   s,
   /src="https?:|\/home\/|\/Users\/|FONT_DATA|undefined|<script src=/,
 );
-assert.equal(s.match(/<details[ >]/g).length, 9);
+assert.equal(s.match(/<details[ >]/g).length, 14);
+const guide = s.split('id="reports"')[1].split("</section>")[0];
+for (const term of [
+  "90%",
+  "80%",
+  "file.sha256",
+  "incomplete",
+  "--review-needed",
+  "private/reviews.html",
+  "0.3.0 preview",
+])
+  assert(guide.includes(term), term);
+assert.doesNotMatch(guide, /`|\*\*|\]\(/);
 assert(
   s.includes(
     'href="https://github.com/marketplace/actions/basset-skill-evaluation"',
   ),
 );
 assert.match(s, /uses: lorenzh\/basset-action@v\d+\.\d+\.\d+/);
-assert.doesNotMatch(s, /lorenzh\/basset@main|Source preview|node dist\/cli/);
+assert.doesNotMatch(s, /lorenzh\/basset@main|Source preview/);
 for (const mode of ["full", "incremental", "retry"])
   assert(s.includes('data-plan="' + mode + '"'));
 assert(s.includes("--mode full --local --max-runs 4"));

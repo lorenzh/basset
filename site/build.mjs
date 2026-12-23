@@ -1,3 +1,4 @@
+import { guide } from "./guide.mjs";
 import {
   readFileSync as read,
   writeFileSync as write,
@@ -177,7 +178,7 @@ const docs = [
 ];
 const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Basset · Test agent skills</title><meta name="description" content="${intro}"><link rel="icon" href="${mark}"><style>${style}</style></head>
 <body id="top"><a class="skip" href="#main">Skip to content</a>
-<header class="wrap">${logo}<nav id="links"><a href="#planner">Planner</a><a href="#start">Quickstart</a><a href="#actions">GitHub Actions</a><a href="#docs">Docs</a></nav>
+<header class="wrap">${logo}<nav id="links"><a href="#planner">Planner</a><a href="#start">Quickstart</a><a href="#actions">GitHub Actions</a><a href="#reports">Reports</a><a href="#docs">Docs</a></nav>
 <div class="tools">
 <a class="github" aria-label="GitHub" href="${project}">${gh}<span>GitHub</span>${icon('<path d="M5 19 19 5M6 5h13v13"/>')}</a>
 <button id="menu" aria-label="Menu" aria-expanded="false" aria-controls="links">${icon('<path d="M2 5h20M2 12h20M2 19h20"/>')}</button></div></header>
@@ -202,7 +203,15 @@ const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta n
 ${code(text("example.yml").trim(), "Copy workflow")}
 <p>Open the workflow run and download <code>skill-report</code>. Read <code>plan.html</code> in your browser or use <code>plan.json</code> in another tool.</p></div>
 </section>
-<section class="wrap grid section" id="docs"><div><small>Documentation</small><h2>Working with Basset.</h2><a class="readme textlink" href="${project}/blob/main/docs/guide.md">How to read a report ${arrow}</a><a class="readme textlink" href="${project}/releases/tag/v${version}">Release notes ${arrow}</a><a class="readme textlink" href="${project}#readme">README ${arrow}</a></div><div class="questions">${docs.map(([q, a, s]) => (q === "How do I run a live evaluation?" ? '<details id="live"><summary>' : "<details><summary>") + q + "</summary><p>" + a + "</p>" + (s ? code(s.trim()) : "") + "</details>").join("")}</div></section></main>
+<section class="wrap grid section" id="reports" aria-labelledby="report-title">
+<div><small>Report guide</small><h2 id="report-title">Read your results.</h2>
+<p>Start with <code>plan.html</code> to check planned calls and estimated costs. Open <code>index.html</code> after a live run to see what the agents did.</p>
+<div class="sample"><small>Collie · Live example</small><h3>collie-setup/enable</h3>
+<p>Claude and Codex both passed. Each ran setup twice. The second run left the project text unchanged.</p>
+<strong>4 test calls · 0 reviews</strong></div>
+<p class="note">The walkthrough uses the 0.3.0 preview. Selective review, assertions and quality gates require that version.</p></div>
+<div class="questions">${guide(text("../docs/guide.md"), project, esc, code)}</div></section>
+<section class="wrap grid section" id="docs"><div><small>Documentation</small><h2>Working with Basset.</h2><a class="readme textlink" href="#reports">How to read a report ${arrow}</a><a class="readme textlink" href="${project}/releases/tag/v${version}">Release notes ${arrow}</a><a class="readme textlink" href="${project}#readme">README ${arrow}</a></div><div class="questions">${docs.map(([q, a, s]) => (q === "How do I run a live evaluation?" ? '<details id="live"><summary>' : "<details><summary>") + q + "</summary><p>" + a + "</p>" + (s ? code(s.trim()) : "") + "</details>").join("")}</div></section></main>
 <footer class="wrap">${logo}<a href="${project}/issues">Issues</a><a href="#top">Back to top ↑</a></footer>
 <div role="status" id="notice"></div><script>${text("app.js")}</script><!-- Font licenses
 ${text("fonts/dm-sans-LICENSE.txt").replaceAll("--", "- -")}

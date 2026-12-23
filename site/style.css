@@ -741,3 +741,66 @@ footer .brand {
     gap: 14px;
   }
 }
+#reports {
+  border-top: 1px solid var(--line);
+}
+#reports .sample {
+  margin: 24px 0 16px;
+  padding: 24px;
+  background: var(--ink);
+  color: white;
+  border-radius: 20px;
+}
+#reports .sample small,
+#reports .sample strong {
+  color: var(--yellow);
+}
+#reports .sample p {
+  color: white;
+  font-size: 1rem;
+  margin: 12px 0;
+}
+#reports details {
+  overflow-wrap: anywhere;
+}
+#reports dl,
+#reports ul {
+  margin: 0 0 24px;
+}
+#reports ul {
+  padding-left: 20px;
+}
+#reports li {
+  margin-bottom: 12px;
+}
+#reports dl > div {
+  background: var(--mint);
+  border-radius: 12px;
+  padding: 16px;
+  margin-bottom: 8px;
+}
+#reports dt {
+  font-weight: 700;
+}
+#reports dd {
+  margin: 5px 0 0;
+  color: var(--muted);
+}
+#reports dd b {
+  font-size: 0.9em;
+  margin-right: 5px;
+}
+#reports details a {
+  text-decoration: underline;
+}
+@media (min-width: 761px) and (max-width: 1050px) {
+  nav {
+    gap: 14px;
+    margin-right: 16px;
+    font-size: 14px;
+  }
+}
+@media (min-width: 761px) and (max-width: 850px) {
+  header .github span { display: none; }
+  nav a { white-space: nowrap; }
+}
