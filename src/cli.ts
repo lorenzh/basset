@@ -101,14 +101,19 @@ async function review(agent: Agent, subject: Agent) {
   return { agent, model: r.model, ms: r.ms, pass: items.map((x) => x.pass) };
 }
 async function main() {
+  if (cmd === "--version") {
+    const manifest = new URL("../package.json", import.meta.url);
+    return console.log(JSON.parse(readFileSync(manifest, "utf8")).version);
+  }
   if (!cmd || cmd === "--help" || cmd === "help")
     return console.log(`Basset · @losoft/basset
+  basset --version
   basset validate [--repo PATH]
   basset eval | benchmark [--repo PATH] [--agents NAME,NAME] [--adapters FILE] [--case skill/id]
     [--scope all|changed|affected|failed] [--base REF] [--baseline run.json]
     [--review] [--history run.json] [--prices rates.json] [--repetitions N]
     [--profile local|isolated] [--use-login] [--max-runs N] [--max-cost USD] [--out DIR] --dry-run | --local
-  basset discovery [--mode automatic|descriptions] --repo PATH --suite FILE [--agents claude,codex] [--case IDS] [--repetitions N] [--out DIR] --dry-run | --local --use-login --max-runs N
+  basset discovery [--mode automatic|descriptions] [--repo PATH] [--suite FILE] [--agents claude,codex] [--case IDS] [--repetitions N] [--out DIR] --dry-run | --local --use-login --max-runs N
   basset report [run.json|plan.json]
   basset smoke --local [claude|codex] [--review]  (installed Collie plugin)`);
   if (cmd === "discovery")

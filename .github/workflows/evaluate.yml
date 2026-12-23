@@ -38,7 +38,17 @@ jobs:
           path: collie
           fetch-depth: 0
           persist-credentials: false
-      - run: node dist/cli.js validate --repo collie
+      - name: Smoke-test the packed CLI outside the checkout
+        shell: bash
+        run: |
+          tarball=$(npm pack --silent --pack-destination "$RUNNER_TEMP")
+          install_dir=$(mktemp -d)
+          npm install --prefix "$install_dir" --no-audit --no-fund --ignore-scripts "$RUNNER_TEMP/$tarball"
+          cli="$install_dir/node_modules/.bin/basset"
+          test "$("$cli" --version)" = "$(node -p "require('./package.json').version")"
+          "$cli" validate --repo collie
+          "$cli" benchmark --repo collie --case prose/1 --dry-run --out "$install_dir/check"
+          test -s "$install_dir/check/plan.html"
       - run: node dist/cli.js discovery --repo collie --suite examples/collie.json --agents claude,codex --dry-run
       - uses: ./
         with:

@@ -155,7 +155,7 @@ export async function discovery(args: string[]) {
   const cases = scenarios(
     expand(json(v.suite ?? resolve(root, "evals/discovery.json")), suites),
     inventory,
-  ).filter((c) => !v.case || v.case.split(",").includes(c.id));
+  ).filter((c) => v.case === undefined || v.case.split(",").includes(c.id));
   const clients = [...new Set((v.agents ?? "claude").split(","))];
   const n = Number(v.repetitions ?? 1);
   if (
