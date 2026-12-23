@@ -6,6 +6,11 @@ on:
       - 'docs/guide.md'
       - '.github/workflows/pages.yml'
       - 'package.json'
+  workflow_call:
+    inputs:
+      publish:
+        type: boolean
+        default: false
   workflow_dispatch:
     inputs:
       publish:
@@ -27,17 +32,25 @@ jobs:
         with:
           node-version: 24
       - run: npm run site
+      - name: Check that the CLI version has been released
+        if: github.ref == 'refs/heads/main' && inputs.publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(node -p "require('./package.json').version")
+          test "$(gh release view "v$version" --json isDraft --jq .isDraft)" = false
+          test "$(npm view @losoft/basset dist-tags.latest --prefer-online)" = "$version"
       - uses: actions/upload-artifact@v7
         with:
           name: basset-preview
           path: site/dist/
       - uses: actions/upload-pages-artifact@v5
-        if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.publish
+        if: github.ref == 'refs/heads/main' && inputs.publish
         with:
           path: site/dist
   deploy:
     needs: preview
-    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.publish
+    if: github.ref == 'refs/heads/main' && inputs.publish
     runs-on: ubuntu-latest
     permissions:
       pages: write

@@ -17,7 +17,7 @@ The packaged command `basset` accepts the same arguments as `node dist/cli.js` i
 See the [development guide](https://github.com/lorenzh/basset/blob/main/AGENTS.md) for the repository layout and focused tests.
 See [release instructions](https://github.com/lorenzh/basset/blob/main/docs/releasing.md) for staging, trusted publishing and recovery.
 
-## Behavioral assertions (0.3.0 preview)
+## Behavioral assertions
 
 Check what the agent did alongside the final answer. Verify file changes, command order, skill activation and repeat setup. Mark a rule critical to include it in the quality gate. An explicit `judge` rule makes the cross-review binding for that trial. [See the rules and examples](docs/assertions.md).
 
@@ -281,7 +281,7 @@ jobs:
 
 For manual comparisons set `base` explicitly. For retries download a previous run.json and supply its path as `baseline`. Live Claude runs require a trusted branch, `dry-run: 'false'` and an `anthropic-api-key` secret. Leave cross-review off unless both agents can authenticate. See [action.yml](https://github.com/lorenzh/basset/blob/main/action.yml) for inputs.
 
-## Quality gates (0.3.0 preview)
+## Quality gates
 
 Pass a trusted policy with `benchmark --gate examples/gate.json` or the action input `gate: examples/gate.json`. This is opt-in. The example uses report-only mode. Calibrate on a representative run before setting `reportOnly` to false. A dry run validates the policy without spending tokens or assigning a score.
 

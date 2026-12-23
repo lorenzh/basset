@@ -150,3 +150,14 @@ jobs:
           VERSION: ${{ needs.pack.outputs.version }}
           DIGEST: ${{ needs.pack.outputs.digest }}
         run: bash scripts/release-finish.sh
+
+  pages:
+    needs: release
+    if: always() && !cancelled() && needs.release.result == 'success'
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/pages.yml
+    with:
+      publish: true

@@ -253,7 +253,7 @@ const html = page(
 <div class="steps"><h3>1. Install Basset and clone Collie</h3>${code(setup)}<h3>2. Validate Collie and generate a plan</h3>${code(base + "validate --repo ./collie\n" + benchmark + fixture + " --mode full --agents claude,codex --review --dry-run")}<p>Open <code>results/benchmark/plan.html</code> in your browser. The plan reads the fixture script without executing it. For your first live run, <a href="#live">start with one case</a>.</p></div></div></section>
 <section id="actions" class="wrap grid section">
 <div><small>GitHub Actions</small><h2>Plan each pull request.</h2>
-<p>See which skills a change affects and how many agent calls to expect. The Marketplace Action uses its own version. This v0.1.2 example plans pull requests without API keys or model calls. Use the CLI for incremental runs.</p>
+<p>See which skills a change affects and how many agent calls to expect. The Marketplace Action uses its own version. This example plans pull requests without API keys or model calls.</p>
 <a class="primary" href="https://github.com/marketplace/actions/basset-skill-evaluation">${gh} GitHub Marketplace ${arrow}</a>
 <a class="textlink" href="https://github.com/lorenzh/collie/blob/main/.github/workflows/checks.yml">See how Collie pins the commit ${arrow}</a></div>
 <div class="steps"><h3>Save as <code>.github/workflows/basset.yml</code></h3>
@@ -285,7 +285,7 @@ write(
 <p>Follow one documentation task from the user’s request to a failed check, a one-line diff and a second run.</p></section>
 ${tutorial()}
 ${walkthrough()}
-<section id="reports" class="wrap grid section"><div><small>Reference</small><h2 id="reference">From results to decisions.</h2><p>For the 0.3.0 preview examples, use the matching <a href="${project}/tree/a1f5d0f"><u>Basset</u></a> and <a href="https://github.com/lorenzh/collie/tree/28b9586"><u>Collie</u></a> checkouts.</p></div><div class="questions">${guide(text("../docs/guide.md"), project, esc, code)}</div></section>`,
+<section id="reports" class="wrap grid section"><div><small>Reference</small><h2 id="reference">From results to decisions.</h2><p>Run the examples with <a href="${project}/tree/v${version}"><u>Basset v${version}</u></a> and <a href="https://github.com/lorenzh/collie/tree/v0.2.0"><u>Collie v0.2.0</u></a>.</p></div><div class="questions">${guide(text("../docs/guide.md"), project, esc, code)}</div></section>`,
     logo.replace("#top", "../index.html"),
     "reports/",
   ),
