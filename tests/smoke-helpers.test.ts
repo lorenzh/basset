@@ -43,7 +43,9 @@ test("partial run still renders and escapes HTML", () => {
     task: { question: "<img src=x>", rubric: [] },
     runs: [{ agent: "claude", status: "incomplete" }],
   });
-  assert.match(html, /Unvollständig/);
+  assert.match(html, /lang="en"/);
+  assert.match(html, /Incomplete/);
+  assert.match(html, /No review available/);
   assert.doesNotMatch(html, /<img|<script/);
   assert.match(html, /&lt;img/);
 });

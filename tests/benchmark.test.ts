@@ -229,6 +229,11 @@ test("isolated dry run needs no credentials or agent process", (t) => {
     { env: { HOME: root }, encoding: "utf8" },
   );
   assert.equal(result.status, 0, result.stderr);
+  const page = readFileSync(resolve(root, "plan.html"), "utf8");
+  assert.match(page, /lang="en"/);
+  assert.match(page, /Dry run/);
+  assert.match(page, /1 case selected/);
+  assert.match(page, /Estimated cost/);
   const data = json(resolve(root, "plan.json"));
   assert.equal(data.budget.calls, 2);
   for (const r of data.rows) {
