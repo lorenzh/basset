@@ -88,6 +88,11 @@ export function estimate(
     usd: priced === calls ? Number(usd.toFixed(6)) : null,
   };
 }
+export function answerTokens(r: Row) {
+  const first = r.usage?.totalTokens;
+  const second = r.repeatUsage === undefined ? 0 : r.repeatUsage?.totalTokens;
+  return first != null && second != null ? first + second : undefined;
+}
 export function compare(r: Row, previous: Row[]) {
   const old = previous.find(
     (p) => p.agent === r.agent && p.key === r.key && p.n === r.n,
@@ -96,6 +101,12 @@ export function compare(r: Row, previous: Row[]) {
     r.note = "No matching trial";
     return;
   }
+  const checksOnly =
+    r.status === "failed" &&
+    r.check?.verdict === "fail" &&
+    old.check?.verdict === "pass" &&
+    old.status === "passed" &&
+    !r.review;
   if (
     ![r, old].every(
       (p) =>
@@ -108,7 +119,8 @@ export function compare(r: Row, previous: Row[]) {
         p.delivery &&
         p.requested?.length &&
         p.requested.every((id) => p.staged?.includes(id)) &&
-        (!p.judge ||
+        (checksOnly ||
+          !p.judge ||
           (p.review?.adapter &&
             p.review.model?.trim() &&
             p.review.model !== "default" &&
@@ -117,13 +129,13 @@ export function compare(r: Row, previous: Row[]) {
     old.profile !== r.profile ||
     old.delivery !== r.delivery ||
     old.adapter !== r.adapter ||
-    old.review?.adapter !== r.review?.adapter ||
+    (!checksOnly && old.review?.adapter !== r.review?.adapter) ||
     old.test !== r.test ||
     old.model !== r.model ||
     old.version !== r.version ||
     old.judge !== r.judge ||
-    old.review?.model !== r.review?.model ||
-    old.review?.version !== r.review?.version ||
+    (!checksOnly && old.review?.model !== r.review?.model) ||
+    (!checksOnly && old.review?.version !== r.review?.version) ||
     ![r, old].every(
       (p) =>
         ["executed", "passed", "failed"].includes(p.status) && p.ms != null,
@@ -135,6 +147,8 @@ export function compare(r: Row, previous: Row[]) {
   const decisive = (p: Row) =>
     (p.status === "passed" && p.check?.verdict === "pass") ||
     (p.status === "failed" && p.check?.verdict === "fail");
+  const current = answerTokens(r),
+    previousTokens = answerTokens(old);
   r.delta = {
     checks:
       decisive(old) && decisive(r)
@@ -146,8 +160,8 @@ export function compare(r: Row, previous: Row[]) {
         : undefined,
     ms: r.ms! - old.ms!,
     tokens:
-      r.usage?.totalTokens != null && old.usage?.totalTokens != null
-        ? r.usage.totalTokens - old.usage.totalTokens
+      current != null && previousTokens != null
+        ? current - previousTokens
         : undefined,
     quality:
       r.review?.pass !== undefined && old.review?.pass !== undefined

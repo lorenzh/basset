@@ -234,7 +234,18 @@ export async function run(
     let repeatChanges: number | undefined;
     let repeatUsage: Record<string, number> | null | undefined;
     if (repeat && first.stop === "end_turn" && first.answer.trim()) {
-      const before = snapshot(cwd);
+      const incomplete = () => ({
+        ...first,
+        stop: "cancelled" as const,
+        repeatUsage,
+        repeatChanges: undefined,
+      });
+      let before: Record<string, string>, after: Record<string, string>;
+      try {
+        before = snapshot(cwd);
+      } catch {
+        return incomplete();
+      }
       const second = await session().catch(() => undefined);
       if (!second)
         return {
@@ -244,7 +255,12 @@ export async function run(
           repeatChanges: undefined,
         };
       repeatUsage = second.usage ?? null;
-      const after = snapshot(cwd);
+      first.ms += second.ms;
+      try {
+        after = snapshot(cwd);
+      } catch {
+        return incomplete();
+      }
       const changed = [
         ...new Set([...Object.keys(before), ...Object.keys(after)]),
       ].filter((k) => before[k] !== after[k]);
@@ -257,7 +273,7 @@ export async function run(
             : "Identical on repeat.") +
           " Second session omissions: " +
           second.workspace?.summary.skipped;
-      first.ms += second.ms;
+
       if (second.stop !== "end_turn" || !second.answer.trim())
         first.stop = "cancelled";
     }

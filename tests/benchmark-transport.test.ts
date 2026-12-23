@@ -32,6 +32,11 @@ require("node:readline").createInterface({input:process.stdin}).on("line",line=>
  }else if(prompt.includes("unrated"))say(JSON.stringify({verdict:"unknown"}));
  else if(!prompt.includes("Checking")&&prompt.includes("Export writes a header."))say(JSON.stringify({verdict:"pass",source:"answer",criterion:prompt.includes("updated rubric")?"updated rubric":"scope",reason:"The answer describes the header. <script>private</script>",quote:"Export writes a header."}));
  }else{
+ if(prompt.includes("oversize")){
+ const fs=require("fs");
+ if(fs.existsSync("seen")){for(let i=0;i<520;i++) fs.writeFileSync("item"+i,"x");}
+ else fs.writeFileSync("seen","x");
+ }
  if(prompt.includes("write evidence")){
  require("fs").writeFileSync("result.txt","private result");
  update({sessionUpdate:"tool_call",toolCallId:"exec",kind:"execute",title:"Test",rawInput:{command:"node --test"},status:"completed",rawOutput:"private command"});
@@ -135,6 +140,12 @@ test("synthetic ACP transport isolates prompt, reviewer and saved answer across 
   );
   assert.match(evidence.repeat, /Identical on repeat/);
   assert.match(evidence["fixture-1"], /^project.md/);
+  trial("large", "oversize correct", 2);
+  const large = JSON.parse(read("large/run.json"));
+  assert.equal(large.measured.calls, 2);
+  assert.equal(large.measured.tokens, 14);
+  assert.equal(large.rows[0].status, "incomplete");
+  put("skills/a/SKILL.md", "correct");
   put("evals/a/evals.json", single);
   put("gate.json", JSON.stringify({ minPassRate: 100, minCoverage: 100 }));
   assert.equal(cli("gate", "repeat/plan.json", "gate.json").status, 2);
