@@ -196,3 +196,26 @@ test("incomplete skill text is diagnostic and never a discovery hit", () => {
   assert.deepEqual(r.observed, []);
   assert.deepEqual(r.missing, ["review"]);
 });
+
+test("multi-skill reports identify missing access alongside confirmed and extra skills", () => {
+  const expected = ["review", "verify"];
+  const result = score({ expected }, [
+    a,
+    { ...b, signal: "partial" },
+    { skill: "dev", signal: "content" },
+  ]);
+  assert.equal(result.status, "other");
+  const html = discoveryHtml({
+    schema: 1,
+    kind: "discovery",
+    mode: "automatic",
+    dryRun: false,
+    inventory: [...expected, "dev"],
+    revision: "abc",
+    rows: [
+      { id: "pair", agent: "claude", expected, n: 1, test: "abc", ...result },
+    ],
+  });
+  assert.match(html, /<th>Observed<\/th><th>Unconfirmed<\/th><th>Extra<\/th>/);
+  assert.match(html, /<td>verify<\/td><td>dev<\/td><td>other<\/td>/);
+});

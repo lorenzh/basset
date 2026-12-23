@@ -54,7 +54,8 @@ export function discoveryHtml(data: Report) {
             [...(r.observed ?? []), ...(r.partial ?? [])]
               .map(describeAccess)
               .join(", "),
-            r.extra?.join(", "),
+            r.missing?.join(", ") || undefined,
+            r.extra?.join(", ") || undefined,
           ];
       return (
         "<tr>" +
@@ -78,6 +79,6 @@ export function discoveryHtml(data: Report) {
 <style>body{font:16px/1.5 system-ui;background:#f4f4ef;color:#143e3d;margin:5%}section{overflow:auto}div{display:flex;flex-wrap:wrap;gap:1rem;margin:1.5rem 0}article{flex:1 1 260px;padding:1.2rem;background:white;border-radius:1rem}h2{margin:0}td,th{padding:.75rem;text-align:left;border-bottom:1px solid #ddd}table{background:white;border-collapse:collapse;width:100%}th{color:white;background:#143e3d}</style>
 <small>BASSET / ${data.dryRun ? "PLAN" : "DISCOVERY"}</small><h1>${selection ? "Description choices" : "Automatic discovery"}</h1>${reportGuide}
 <p>${esc(data.inventory.length)} skills · ${esc(data.rows.length)} trials · inventory ${esc(data.revision.slice(0, 12))}</p>
-<p>${selection ? "Models chose from names and descriptions. An alternative is a possible overlap, not an observed skill call." : "Native calls and full text in tool output show access. Partial access does not count as a hit. Unknown means the expected signal was missing. A quiet control cannot prove absence."}</p>
-<div>${cards}</div><section><table><thead><tr><th>Agent</th><th>Case</th><th>Expected</th><th>Allowed</th>${selection ? "<th>Choice</th><th>Alternative</th>" : "<th>Observed</th><th>Extra</th>"}<th>Result</th><th>Tokens</th><th>ms</th></tr></thead><tbody>${rows}</tbody></table></section></html>`;
+<p>${selection ? "Models chose from names and descriptions. An alternative is a possible overlap, not an observed skill call." : "Native calls and full text in tool output show access. Partial access does not count as a hit. Unconfirmed lists expected skills without full evidence. Unknown means at least one expected signal was missing. A quiet control cannot prove absence."}</p>
+<div>${cards}</div><section><table><thead><tr><th>Agent</th><th>Case</th><th>Expected</th><th>Allowed</th>${selection ? "<th>Choice</th><th>Alternative</th>" : "<th>Observed</th><th>Unconfirmed</th><th>Extra</th>"}<th>Result</th><th>Tokens</th><th>ms</th></tr></thead><tbody>${rows}</tbody></table></section></html>`;
 }

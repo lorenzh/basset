@@ -170,6 +170,8 @@ node dist/cli.js discovery --repo ../collie --suite examples/collie.json \
 
 In `descriptions` mode the client gets only the names, descriptions and request. It chooses one primary skill or none and can suggest a competing alternative. Even repetitions reverse catalog order. Tool use or an invalid answer makes a trial incomplete. An alternative is a reason to inspect wording. Only automatic trials can show a real skill call.
 
+For [Collie routing trials](examples/collie-routing.json), use automatic mode. Each case reuses the original eval prompt and fixtures. Every skill in `expected` needs evidence. Optional helpers belong in `allow`. The report lists unconfirmed skills separately. [See the measured results](docs/routing.md).
+
 Use `evals/discovery.json` in your project or pass a suite path. The file is a JSON array. Use a prompt or a catalog case ID. A source reuses its prompt and, in automatic mode, its fixtures.
 
 ```json

@@ -1,0 +1,32 @@
+[
+  {
+    "id": "draft",
+    "source": "collie/draft",
+    "expected": ["collie", "prose", "issue"]
+  },
+  { "id": "local", "source": "dev/4", "expected": ["dev"] },
+  {
+    "id": "search",
+    "source": "dev/7",
+    "expected": ["debug"],
+    "allow": ["dev", "review", "verify"]
+  },
+  {
+    "id": "pricing",
+    "source": "refactor/1",
+    "expected": ["refactor", "architect"],
+    "allow": ["dev", "verify", "review"]
+  },
+  {
+    "id": "paths",
+    "source": "dev/8",
+    "expected": ["impact"],
+    "allow": ["dev"]
+  },
+  {
+    "id": "permissions",
+    "source": "dev/5",
+    "expected": ["dev", "impact", "review"],
+    "allow": ["architect", "verify", "simplify"]
+  }
+]
