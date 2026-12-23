@@ -20,5 +20,8 @@ assert.doesNotMatch(
   s,
   /src="https?:|\/home\/|\/Users\/|FONT_DATA|undefined|<script src=/,
 );
-assert.equal(s.match(/<details>/g).length, 7);
+assert.equal(s.match(/<details>/g).length, 6);
+assert(s.includes('href="https://github.com/marketplace/actions/basset-skill-evaluation"'));
+assert.match(s, /uses: lorenzh\/basset-action@v\d+\.\d+\.\d+/);
+assert.doesNotMatch(s, /lorenzh\/basset@main|Source preview|node dist\/cli/);
 console.log(page, "OK");

@@ -9,7 +9,7 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      - uses: lorenzh/basset@main
+      - uses: lorenzh/basset-action@v0.1.1
         with:
           scope: affected
           agents: claude,codex

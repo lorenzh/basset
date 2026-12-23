@@ -54,9 +54,9 @@ const scopes = [
     "One failed trial in an earlier prototype run. Today, a negative review alone no longer counts as a failed test.",
   ],
 ];
-const code = (s) =>
+const code = (s, label = "Copy command") =>
   '<div class="snippet"><button class="copy" aria-label="' +
-  "Copy command" +
+  label +
   '">' +
   copy +
   "</button><pre><code>" +
@@ -65,10 +65,10 @@ const code = (s) =>
 const link = "Get started";
 const intro =
   "Test skills with agents that speak the Agent Client Protocol (ACP). Plan runs in your terminal, compare results and share an offline HTML report.";
-const base = "node dist/cli.js ";
+const base = "basset ";
 const setup =
-  "git clone https://github.com/lorenzh/collie.git\ngit clone https://github.com/lorenzh/basset.git\ncd basset\nnpm ci\nnpm run build";
-const benchmark = base + "benchmark --repo ../collie";
+  "npm install -g @losoft/basset\ngit clone https://github.com/lorenzh/collie.git";
+const benchmark = base + "benchmark --repo ./collie";
 const scopeCards = scopes
   .map(([scope, n, en]) => {
     const trials = scope === "failed" ? 1 : n * 2;
@@ -138,7 +138,7 @@ const docs = [
     "How do I run a live evaluation?",
     "For this example, sign in to Claude and Codex locally. This example starts up to four sessions. Each agent answers once and reviews the other answer. Only run trusted cases. Temporary folders still share your local profile and permissions.",
     base +
-      "eval --repo ../collie --case prose/2 --agents claude,codex --review --local --max-runs 4 --out results/first",
+      "eval --repo ./collie --case prose/2 --agents claude,codex --review --local --max-runs 4 --out results/first",
   ],
   [
     "What counts as a pass?",
@@ -146,7 +146,7 @@ const docs = [
   ],
   [
     "How do I compare two runs?",
-    "Use the first run as your baseline. Comparable trials show regressions and recoveries separately from reviewer opinions. The planner estimates time and tokens from matching cases. Add your own USD rates per million tokens to prices.json using examples/prices.example.json as a template. Missing data stays unknown.",
+    `Use the first run as your baseline. Comparable trials show regressions and recoveries separately from reviewer opinions. The planner estimates time and tokens from matching cases. Add your own USD rates per million tokens to prices.json using the <a href="${project}/blob/main/examples/prices.example.json">example prices file</a> as a template. Missing data stays unknown.`,
     benchmark +
       " --case prose/2 --agents claude,codex --review --baseline results/first/run.json --prices prices.json --dry-run",
   ],
@@ -155,20 +155,15 @@ const docs = [
     "The default profile supplies skill text directly. On Linux, the isolated profile stages files for discovery with a fresh home. It requires Bubblewrap and a trusted local login. Staging alone cannot confirm activation. For the installed Collie plugin, the smoke test records native tool calls and recognized file reads. Those signals show access. They cannot establish whether the instructions were followed.",
     base + "smoke --local claude codex",
   ],
-  [
-    "How do I use GitHub Actions?",
-    "Save the workflow in .github/workflows/basset.yml in your skills repository. It uploads the plan as HTML and JSON without starting agents. Pin the action to a reviewed commit for production.",
-    text("example.yml"),
-  ],
 ];
 const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Basset · Test agent skills</title><meta name="description" content="${intro}"><link rel="icon" href="${mark}"><style>${style}</style></head>
 <body id="top"><a class="skip" href="#main">Skip to content</a>
-<header class="wrap">${logo}<nav id="links"><a href="#planner">Planner</a><a href="#start">Quickstart</a><a href="#docs">Docs</a></nav>
+<header class="wrap">${logo}<nav id="links"><a href="#planner">Planner</a><a href="#start">Quickstart</a><a href="#actions">GitHub Actions</a><a href="#docs">Docs</a></nav>
 <div class="tools">
 <a class="github" aria-label="GitHub" href="${project}">${gh}<span>GitHub</span>${icon('<path d="M5 19 19 5M6 5h13v13"/>')}</a>
 <button id="menu" aria-label="Menu" aria-expanded="false" aria-controls="links">${icon('<path d="M2 5h20M2 12h20M2 19h20"/>')}</button></div></header>
 <main id="main"><section class="wrap hero"><div class="intro">
-<a class="version" href="${project}/blob/main/package.json"><span></span>Source preview <i>/</i> v${version}</a>
+<a class="version" href="https://www.npmjs.com/package/@losoft/basset"><span></span>npm <i>/</i> v${version}</a>
 <h1>Test skills with<br><em>real agents<b>.</b></em></h1>
 <p>${intro}</p><div class="actions"><a class="primary" href="#start">${link} ${icon('<path d="M12 3v18m-7-7 7 7 7-7"/>')}</a><a class="textlink" href="#docs">${icon('<path d="M12 6Q8 3 2 5v15q6-2 10 1 4-3 10-1V5q-6-2-10 1v15"/>')} Read the docs</a></div>
 </div><img class="art" src="${trail}" alt="" width="780" height="580"></section>
@@ -176,8 +171,17 @@ const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta n
 <p class="note">Example from <a href="https://lorenzh.github.io/collie/">Collie</a> · No live calls</p></div>
 <div class="panel"><div class="scope options" role="group" aria-label="Scope">${scopes.map(([id]) => '<button aria-pressed="' + (id === "affected") + '" data-scope="' + id + '">' + id + "</button>").join("")}</div>
 <div aria-live="polite">${scopeCards}</div></div></div></section>
-<section id="start"><div class="wrap grid section"><div><small>Quickstart</small><h2>Your first dry run.</h2><p>Build Basset from source on Linux with Git, Node.js 24.12+ and npm. Use Collie as a sample project. No login or API key needed.</p></div>
-<div class="steps"><h3>1. Clone both projects and build Basset</h3>${code(setup)}<h3>2. Validate Collie and generate a plan</h3>${code(base + "validate --repo ../collie\n" + benchmark + " --agents claude,codex --dry-run")}<p>Open <code>results/benchmark/plan.html</code> in your browser.</p></div></div></section>
+<section id="start"><div class="wrap grid section"><div><small>Quickstart</small><h2>Your first dry run.</h2><p>Install the CLI on Linux with Node.js 24.12+ and npm, then try it on Collie with Git. No login or API key needed.</p></div>
+<div class="steps"><h3>1. Install Basset and clone Collie</h3>${code(setup)}<h3>2. Validate Collie and generate a plan</h3>${code(base + "validate --repo ./collie\n" + benchmark + " --agents claude,codex --dry-run")}<p>Open <code>results/benchmark/plan.html</code> in your browser.</p></div></div></section>
+<section id="actions" class="wrap grid section">
+<div><small>GitHub Actions</small><h2>Plan each pull request.</h2>
+<p>See which skills a change affects and how many agent calls to expect. This workflow runs without API keys or model calls.</p>
+<a class="primary" href="https://github.com/marketplace/actions/basset-skill-evaluation">${gh} GitHub Marketplace ${arrow}</a>
+<a class="textlink" href="https://github.com/lorenzh/collie/blob/main/.github/workflows/checks.yml">See how Collie pins the commit ${arrow}</a></div>
+<div class="steps"><h3>Save as <code>.github/workflows/basset.yml</code></h3>
+${code(text("example.yml").trim(), "Copy workflow")}
+<p>Open the workflow run and download <code>skill-report</code>. Read <code>plan.html</code> in your browser or use <code>plan.json</code> in another tool.</p></div>
+</section>
 <section class="wrap grid section" id="docs"><div><small>Documentation</small><h2>Working with Basset.</h2><a class="readme textlink" href="${project}#readme">README ${arrow}</a></div><div class="questions">${docs.map(([q, a, s]) => "<details><summary>" + q + "</summary><p>" + a + "</p>" + (s ? code(s.trim()) : "") + "</details>").join("")}</div></section></main>
 <footer class="wrap">${logo}<a href="${project}/issues">Issues</a><a href="#top">Back to top ↑</a></footer>
 <div role="status" id="notice"></div><script>${text("app.js")}</script><!-- Font licenses
