@@ -98,3 +98,30 @@ for (const term of [
   "--max-cost",
 ])
   assert(manual.includes(term), term);
+
+// Social previews need a crawlable, absolute image URL from every public page.
+const previewUrl = "https://basset.losoft.dev/social-preview.png";
+const preview = readFileSync(new URL("social-preview.png", root));
+assert.deepEqual(
+  preview,
+  readFileSync(new URL("social-preview.png", import.meta.url)),
+);
+assert.equal(preview.readUInt32BE(16), 1280);
+assert.equal(preview.readUInt32BE(20), 640);
+assert(preview.length < 1_000_000);
+for (const [html, location] of [
+  [s, ""],
+  [manual, "docs/"],
+  [report, "reports/"],
+]) {
+  assert(
+    html.includes(
+      `<meta property="og:url" content="https://basset.losoft.dev/${location}">`,
+    ),
+  );
+  assert(html.includes(`<meta property="og:image" content="${previewUrl}">`));
+  assert(html.includes(`<meta name="twitter:image" content="${previewUrl}">`));
+  assert(
+    html.includes('<meta name="twitter:card" content="summary_large_image">'),
+  );
+}
