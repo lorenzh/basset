@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
+if [[ "$MODE" == prepare ]]; then MODE=preview; fi
 case "$MODE:$BUMP" in
-  preview:current|finish:current|bootstrap:current) ;;
+  publish:current|preview:current|finish:current|bootstrap:current) ;;
   preview:patch|preview:minor|preview:major|publish:patch|publish:minor|publish:major|finish:patch|finish:minor|finish:major)
     npm version "$BUMP" --no-git-tag-version --ignore-scripts ;;
   *) echo "Use current for bootstrap or a version increment for publish" >&2; exit 1 ;;
@@ -15,7 +16,7 @@ if [[ "$MODE" == bootstrap ]]; then
   [[ "$status" == 404 ]] || { echo "Package already exists or registry unavailable. Check pending stages."; exit 1; }
 fi
 if [[ "$MODE" == publish ]]; then
-  current=$(git show HEAD:package.json | node -p "JSON.parse(require('fs').readFileSync(0)).version")
+  current=$(git show HEAD^1:package.json | node -p "JSON.parse(require('fs').readFileSync(0)).version")
   [[ "$(npm view @losoft/basset dist-tags.latest --registry=https://registry.npmjs.org)" == "$current" ]]
   ! git rev-parse --verify --quiet "refs/tags/v$version" >/dev/null || exit 1
 fi

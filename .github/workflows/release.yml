@@ -1,17 +1,19 @@
 name: Release Basset
 on:
+  push:
+    branches: [main]
   workflow_dispatch:
     inputs:
       mode:
-        description: Preview, stage first package, finish after approval, or publish with OIDC
+        description: Preview, refresh the release PR or finish after npm approval
         type: choice
-        options: [preview, bootstrap, finish, publish]
+        options: [preview, prepare, finish]
         default: preview
       bump:
-        description: Use current for 0.1.0 and finish. Otherwise select the version increment.
+        description: Version increment after 0.1.0. Auto preserves an open PR's selection.
         type: choice
-        options: [current, patch, minor, major]
-        default: current
+        options: [auto, patch, minor, major]
+        default: auto
 
 permissions:
   contents: read
@@ -20,8 +22,30 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  pack:
+  classify:
     if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      mode: ${{ steps.route.outputs.mode }}
+      bump: ${{ steps.route.outputs.bump }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - id: route
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MODE: ${{ inputs.mode }}
+          BUMP: ${{ inputs.bump }}
+        run: bash scripts/release-route.sh
+
+  pack:
+    needs: classify
+    if: needs.classify.outputs.mode != 'wait'
     runs-on: ubuntu-latest
     outputs:
       version: ${{ steps.pack.outputs.version }}
@@ -42,8 +66,8 @@ jobs:
           persist-credentials: false
       - id: pack
         env:
-          BUMP: ${{ inputs.bump }}
-          MODE: ${{ inputs.mode }}
+          BUMP: ${{ needs.classify.outputs.bump }}
+          MODE: ${{ needs.classify.outputs.mode }}
         run: bash scripts/release-pack.sh
       - uses: actions/upload-artifact@v7
         with:
@@ -52,9 +76,34 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
+  prepare:
+    needs: [classify, pack]
+    if: needs.classify.outputs.mode == 'prepare'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+      actions: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+      - name: Refresh the release pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BUMP: ${{ needs.classify.outputs.bump }}
+          VERSION: ${{ needs.pack.outputs.version }}
+        run: |
+          if [[ "$BUMP" != current ]]; then npm version "$VERSION" --no-git-tag-version --ignore-scripts; fi
+          test "$(node -p "require('./package.json').version")" = "$VERSION"
+          bash scripts/release-pr.sh
+
   bootstrap:
-    needs: pack
-    if: inputs.mode == 'bootstrap'
+    needs: [classify, pack]
+    if: needs.classify.outputs.mode == 'bootstrap'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/setup-node@v7
@@ -78,8 +127,8 @@ jobs:
           echo "Approve @losoft/basset@$VERSION on npm, then run finish on this same main revision." >> "$GITHUB_STEP_SUMMARY"
 
   publish:
-    needs: pack
-    if: inputs.mode == 'publish'
+    needs: [classify, pack]
+    if: needs.classify.outputs.mode == 'publish'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -102,10 +151,10 @@ jobs:
           npm publish "./$file" --access public --tag latest --ignore-scripts --registry=https://registry.npmjs.org
 
   release:
-    needs: [pack, publish]
+    needs: [classify, pack, publish]
     if: >-
       always() && !cancelled() && needs.pack.result == 'success' &&
-      (inputs.mode == 'finish' || (inputs.mode == 'publish' && needs.publish.result == 'success'))
+      (needs.classify.outputs.mode == 'finish' || (needs.classify.outputs.mode == 'publish' && needs.publish.result == 'success'))
     runs-on: ubuntu-latest
     permissions:
       contents: write
