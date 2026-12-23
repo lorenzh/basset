@@ -18,16 +18,12 @@ test "$(npm view @losoft/basset dist-tags.latest --registry="$registry")" = "$VE
 root=$(mktemp -d)
 npm install --prefix "$root" --registry="$registry" --ignore-scripts --no-audit --no-fund "@losoft/basset@$VERSION"
 test "$("$root/node_modules/.bin/basset" --version)" = "$VERSION"
-if [[ "$(node -p "require('./package.json').version")" != "$VERSION" ]]; then
-  npm version "$VERSION" --no-git-tag-version --ignore-scripts
-  git add package.json package-lock.json
-  git -c user.name=github-actions[bot] -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -m "Release $tag"
-fi
+test "$(node -p "require('./package.json').version")" = "$VERSION"
 test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$GITHUB_SHA"
 if git rev-parse --verify --quiet "refs/tags/$tag" >/dev/null; then
   test "$(git rev-parse "$tag^{commit}")" = "$(git rev-parse HEAD)"
 else
   git tag "$tag"
-  git push --atomic origin HEAD:main "refs/tags/$tag"
+  git push origin "refs/tags/$tag"
 fi
 gh release create "$tag" "$file" --verify-tag --generate-notes --title "Basset $tag"
