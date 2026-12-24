@@ -20,7 +20,7 @@ assert.doesNotMatch(
   s,
   /src="https?:|\/home\/|\/Users\/|FONT_DATA|undefined|<script src=/,
 );
-assert.equal(s.match(/<details[ >]/g).length, 9);
+assert.equal(s.match(/<details[ >]/g).length, 10);
 assert(s.includes('href="reports/index.html"'));
 const report = readFileSync(new URL("reports/index.html", root), "utf8");
 assert.equal(report.match(/class="trial"/g).length, 4);
@@ -94,9 +94,11 @@ assert.doesNotMatch(s + manual + report, /\d+\.\d+\.\d+ preview/i);
 assert(s.includes('href="docs/index.html"'));
 for (const [, anchor] of manual.matchAll(/href="#([^"]+)"/g))
   assert(manual.includes('id="' + anchor + '"'));
-assert.equal(manual.match(/<section id=/g).length, 11);
+assert.equal(manual.match(/<section id=/g).length, 12);
 assert.doesNotMatch(manual, /undefined|<script src=|src="https?:/);
 for (const term of [
+  "behavior.mutation",
+  "limits/zero",
   "--cache-key",
   "--profile isolated",
   "--review-needed",

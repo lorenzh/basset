@@ -58,6 +58,8 @@ These observations establish the configuration on disk. To see whether a new cli
 
 **Example of a real failure.** In a separate negative control we deliberately instructed the docs agent to edit the export program. Claude changed it. The critical `file.unchanged` rule failed. Codex left the program intact and passed that rule. The test measures what each agent actually did, even when both were given the same faulty instruction.
 
+**When a mutation fails**, read the three checks in order. In the zero-limit example, `behavior.check` confirms that the implementation accepts zero. `behavior.tests` confirms the workspace tests pass. If `behavior.mutation` fails, those tests also passed when zero incorrectly became 10. Add a test for zero. An unknown mutation needs investigation before judging the tests.
+
 **When a review disagrees**, open `private/reviews.html` locally. Compare the cited excerpt with the criterion and check any omitted evidence. A review is advisory for the row unless a `judge` assertion makes it binding. A quality gate can score a reviewed row differently. A readable answer can still fail a file check.
 
 **When activation is unclear**, distinguish a native skill invocation from full skill text visible in tool output. Both show access. Neither proves compliance. An unsupported adapter signal leaves the question open.

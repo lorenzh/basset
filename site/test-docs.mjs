@@ -64,6 +64,41 @@ try {
     "--dry-run",
   );
   assert.equal(plan().rows[0].agent, "local");
+  run("benchmark", "--case", "limits/zero", "--mode", "full", "--dry-run");
+  assert.equal(plan().rows[0].behavior.mutations, 1);
+  assert.equal(plan().budget.calls, 1);
+  const example = JSON.parse(sample["evals/development/limits/evals.json"])
+    .evals[0];
+  const docs = readFileSync(
+    new URL("../docs/behavior.md", import.meta.url),
+    "utf8",
+  );
+  const block = (text, lang) =>
+    text
+      .split("```" + lang + "\n")[1]
+      .split("```")[0]
+      .trim();
+  assert.deepEqual(JSON.parse(block(docs, "json")), example);
+  if (process.argv[2]) {
+    const guide = readFileSync(
+      join(
+        process.argv[2],
+        "skills/agents/evaluating-skills/references/basset.md",
+      ),
+      "utf8",
+    );
+    assert.deepEqual(JSON.parse(block(guide, "json")), example.behavior);
+    const snippets = guide
+      .split("```js\n")
+      .slice(1)
+      .map((s) => s.split("```")[0].trim());
+    assert.deepEqual(
+      snippets,
+      [example.behavior.check, example.behavior.mutations[0].replacement].map(
+        (path) => sample["evals/development/limits/" + path],
+      ),
+    );
+  }
   console.log("Developer examples OK");
 } finally {
   rmSync(root, { recursive: true, force: true });

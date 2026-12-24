@@ -2,25 +2,29 @@
 
 Add `behavior` to an eval to test the workspace after the agent finishes. The benchmark runs the check locally without another model call. Discovery only observes selection. It never runs project checks.
 
+The [runnable example](../examples/behavior/) fixes a default that treats zero as missing. To draft a similar case, ask [evaluating-skills](https://github.com/lorenzh/skills/tree/main/skills/agents/evaluating-skills) to write the check and calibrate it on correct and faulty implementations.
+
 ```json
 {
-  "id": 7,
-  "prompt": "Fix stale search results and add a regression test.",
-  "files": ["fixtures/search.mjs"],
+  "id": "zero",
+  "prompt": "Fix limit so zero is accepted. Keep the default of 10 for omitted values. Add a regression test discoverable by node --test.",
+  "files": [
+    "fixtures/limit.mjs"
+  ],
   "behavior": {
-    "check": "checks/7.mjs",
+    "check": "checks/limit.mjs",
     "mutations": [
       {
-        "id": "stale-clear",
-        "target": "search.mjs",
-        "replacement": "checks/stale-clear.mjs"
+        "id": "zero-default",
+        "target": "limit.mjs",
+        "replacement": "checks/zero-default.mjs"
       }
     ]
   }
 }
 ```
 
-Keep check and replacement modules under the eval's `checks/` directory, outside the skill, prompt and fixture list. Use self-contained Node ES modules and built-in dependencies. The check runs as `probe.mjs` next to the finished files. Use `node:assert/strict` to compare observable results. A normal return means success. For a preservation check, set `"baseline": "search.mjs"` to import the starting fixture as `./baseline.mjs`.
+Keep check and replacement modules under the eval's `checks/` directory, outside the skill, prompt and fixture list. Use self-contained Node ES modules and built-in dependencies. The check runs as `probe.mjs` next to the finished files. Use `node:assert/strict` to compare observable results. A normal return means success. For a preservation check, set `"baseline": "limit.mjs"` to import the starting fixture as `./baseline.mjs`.
 
 ## Read the result
 

@@ -23,6 +23,8 @@ Check what the agent did alongside the final answer. Verify file changes, comman
 
 [Independent behavior checks](docs/behavior.md) run held-out Node assertions against the finished files and inject faults to see whether the workspace tests catch them.
 
+[Try the zero-limit example](examples/behavior/) with a build that supports the 0.5 behavior format.
+
 ## Try it with Collie
 
 From the Basset checkout, with [Collie](https://github.com/lorenzh/collie) checked out next to it, run

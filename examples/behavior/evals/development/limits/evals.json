@@ -1,0 +1,22 @@
+{
+  "skill_name": "limits",
+  "evals": [
+    {
+      "id": "zero",
+      "prompt": "Fix limit so zero is accepted. Keep the default of 10 for omitted values. Add a regression test discoverable by node --test.",
+      "files": [
+        "fixtures/limit.mjs"
+      ],
+      "behavior": {
+        "check": "checks/limit.mjs",
+        "mutations": [
+          {
+            "id": "zero-default",
+            "target": "limit.mjs",
+            "replacement": "checks/zero-default.mjs"
+          }
+        ]
+      }
+    }
+  ]
+}

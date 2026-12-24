@@ -1,5 +1,14 @@
+import { readFileSync } from "node:fs";
 // The same examples feed the page and the CLI smoke test.
+export const behaviorFiles = [
+  "skills/development/limits/SKILL.md",
+  "evals/development/limits/fixtures/limit.mjs",
+  "evals/development/limits/checks/limit.mjs",
+  "evals/development/limits/checks/zero-default.mjs",
+  "evals/development/limits/evals.json"
+];
 export const sample = {
+  ...Object.fromEntries(behaviorFiles.map(path => [path, readFileSync(new URL("../examples/behavior/" + path, import.meta.url), "utf8").trimEnd()])),
   "skills/writing/release-note/SKILL.md": `---
 name: release-note
 description: Turn a merged change into a short release note.
@@ -54,7 +63,7 @@ export function developers(code, workflow, version) {
         ["prompt", "The user request. Keep scoring instructions out of it."],
         [
           "expected_output",
-          "Describe the expected behavior for review. Required unless assertions supply the criteria.",
+          "Describe the expected behavior for review. Optional when assertions or behavior checks supply the criteria.",
         ],
         [
           "checks.contains",
@@ -269,6 +278,18 @@ export function developers(code, workflow, version) {
       ],
     ])}
     <a href="../reports/index.html">Inspect the two Collie reports →</a>`,
+    ],
+    [
+      "behavior",
+      "Independent behavior checks",
+      `<p>${/^0\.[0-4]\./.test(version) ? "Requires the 0.5 development build. " : ""}Can a test catch a real fault? The example below accepts zero as a limit. Its faulty replacement treats zero as a missing value.</p>
+      <p>Use <a href="https://github.com/lorenzh/skills/tree/main/skills/agents/evaluating-skills">evaluating-skills</a> from lorenzh/skills to draft a check. Keep the check and replacement outside the installable skill. Use Linux with Bubblewrap.</p>
+      ${behaviorFiles.map(file).join("")}
+      <h3>Preview before running</h3>
+      ${code("basset validate\nbasset benchmark --case limits/zero --mode full --dry-run")}
+      <p>Expect one independent Node check and one mutation. If the plan omits them, check the CLI version.</p>
+      ${rows([["behavior.check","An offline check tests the finished function, including zero and the default."],["behavior.tests","The workspace tests must pass before Basset changes anything."],["behavior.mutation","Basset confirms the fault in a copy. Tests that still pass miss the fault and fail the trial. A crash alone leaves the result unknown."]])}
+      <p>These checks make no extra model calls. <a href="../reports/index.html#reference">Read the report →</a></p>`,
     ],
     [
       "preview",

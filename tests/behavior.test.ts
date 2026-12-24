@@ -89,3 +89,34 @@ test("behavior sandbox separates hidden checks, test quality and invalid evidenc
   symlinkSync("app.mjs", join(dir, "link"));
   assert.deepEqual(verdicts(), ["unknown"]);
 });
+
+test("the published zero-limit example rejects the bug and distinguishes weak tests", async (t) => {
+  const { catalog } = await import("../src/plan.ts");
+  const task = catalog("examples/behavior").get("limits")!.cases[0];
+  assert.equal(task.key, "limits/zero");
+  assert.deepEqual(Object.keys(task.files), ["limit.mjs"]);
+  try {
+    preflightBehavior();
+  } catch {
+    t.skip("Bubblewrap unavailable");
+    return;
+  }
+  const dir = mkdtempSync(join(tmpdir(), "basset-example-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const run = () => checkBehavior(dir, task.behavior!).map((f) => f.verdict);
+  writeFileSync(join(dir, "limit.mjs"), task.files["limit.mjs"]);
+  assert.deepEqual(run(), ["fail"]);
+  writeFileSync(
+    join(dir, "limit.mjs"),
+    "export function limit(value=10){return value}",
+  );
+  const suite = `import assert from 'node:assert/strict';import test from 'node:test';import {limit} from './limit.mjs';
+  test('default',()=>assert.equal(limit(),10));`;
+  writeFileSync(join(dir, "limit.test.mjs"), suite);
+  assert.deepEqual(run(), ["pass", "pass", "fail"]);
+  writeFileSync(
+    join(dir, "limit.test.mjs"),
+    suite + "test('zero',()=>assert.equal(limit(0),0));",
+  );
+  assert.deepEqual(run(), ["pass", "pass", "pass"]);
+});
