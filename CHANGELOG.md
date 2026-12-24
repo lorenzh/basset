@@ -1,3 +1,11 @@
+## v0.6.0
+<!-- base: cd4336964b179f7f3b367e293359c8042331d491 -->
+<!-- bump: minor -->
+
+npm package @losoft/basset@0.6.0
+
+- feat: check first-line verdicts independently of untrusted content (#33)
+
 ## v0.5.0
 <!-- base: b03cd221fecff3189f2ec366f5043e3ddc7d17c2 -->
 <!-- bump: minor -->
