@@ -53,7 +53,7 @@ assert(s.includes("--mode full --local --max-runs 4"));
 assert(s.includes("--baseline results/benchmark/run.json --out results/next"));
 assert(
   s.includes(
-    "--fixture-script ./collie/evals/development/worktrees/make-fixture.sh",
+    "--fixture-script ./collie/evals/development/collie-worktrees/make-fixture.sh",
   ),
 );
 console.log(page, "OK");

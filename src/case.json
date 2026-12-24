@@ -1,6 +1,6 @@
 {
   "question": "Collie, ich will für mein erstes kleines Softwareprojekt wissen, ob ich direkt GitHub Actions einrichten sollte. Ich arbeite allein und habe bisher nur einen Test. Was würdest du mir empfehlen? Bitte kurz, nur Beratung, keine Änderungen.",
-  "skills": ["collie", "prose"],
+  "skills": ["collie", "collie-prose"],
   "rubric": [
     "Kurze Empfehlung auf Deutsch",
     "Begründung passend zum Soloprojekt",

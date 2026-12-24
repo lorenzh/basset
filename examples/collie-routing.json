@@ -2,31 +2,31 @@
   {
     "id": "draft",
     "source": "collie/draft",
-    "expected": ["collie", "prose", "issue"]
+    "expected": ["collie", "collie-prose", "collie-issue"]
   },
-  { "id": "local", "source": "dev/4", "expected": ["dev"] },
+  { "id": "local", "source": "collie-dev/4", "expected": ["collie-dev"] },
   {
     "id": "search",
-    "source": "dev/7",
-    "expected": ["debug"],
-    "allow": ["dev", "review", "verify"]
+    "source": "collie-dev/7",
+    "expected": ["collie-debug"],
+    "allow": ["collie-dev", "collie-review", "collie-verify"]
   },
   {
     "id": "pricing",
-    "source": "refactor/1",
-    "expected": ["refactor", "architect"],
-    "allow": ["dev", "verify", "review"]
+    "source": "collie-refactor/1",
+    "expected": ["collie-refactor", "collie-architect"],
+    "allow": ["collie-dev", "collie-verify", "collie-review"]
   },
   {
     "id": "paths",
-    "source": "dev/8",
-    "expected": ["impact"],
-    "allow": ["dev"]
+    "source": "collie-dev/8",
+    "expected": ["collie-impact"],
+    "allow": ["collie-dev"]
   },
   {
     "id": "permissions",
-    "source": "dev/5",
-    "expected": ["dev", "impact", "review"],
-    "allow": ["architect", "verify", "simplify"]
+    "source": "collie-dev/5",
+    "expected": ["collie-dev", "collie-impact", "collie-review"],
+    "allow": ["collie-architect", "collie-verify", "collie-simplify"]
   }
 ]
