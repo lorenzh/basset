@@ -1,3 +1,12 @@
+## v0.5.0
+<!-- base: b03cd221fecff3189f2ec366f5043e3ddc7d17c2 -->
+<!-- bump: minor -->
+
+npm package @losoft/basset@0.5.0
+
+- feat: verify skill access and test behavior with independent checks (#32)
+- Deploy Basset Pages from the verified release revision (#30)
+
 ## v0.4.0
 <!-- base: 23f7cb3fc4bf45c3e3d920b5b4f9d80943af077d -->
 <!-- bump: minor -->
