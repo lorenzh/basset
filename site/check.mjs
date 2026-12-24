@@ -94,9 +94,14 @@ assert.doesNotMatch(s + manual + report, /\d+\.\d+\.\d+ preview/i);
 assert(s.includes('href="docs/index.html"'));
 for (const [, anchor] of manual.matchAll(/href="#([^"]+)"/g))
   assert(manual.includes('id="' + anchor + '"'));
-assert.equal(manual.match(/<section id=/g).length, 12);
+const sections = Array.from(manual.matchAll(/<section id="([^"]+)"/g), m => m[1]);
+assert.equal(new Set(sections).size, sections.length);
+for (const id of sections) assert(manual.includes('href="#' + id + '"'), id);
 assert.doesNotMatch(manual, /undefined|<script src=|src="https?:/);
 for (const term of [
+  "checks.firstLine",
+  "examples/security",
+  'id="untrusted"',
   "behavior.mutation",
   "limits/zero",
   "--cache-key",
