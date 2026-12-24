@@ -103,7 +103,8 @@ try {
     );
     return matches[0];
   }
-  const skillPath = unique(/^skills\/(?:[^/]+\/)*prose\/SKILL\.md$/);
+  const skillPath = unique(/^skills\/(?:[^/]+\/)*(?:collie-)?prose\/SKILL\.md$/);
+  const skillName = dirname(skillPath).split("/").at(-1);
   const skill = copy(skillPath);
   const suitePath =
     dirname(skillPath).replace(/^skills\//, "evals/") + "/evals.json";
@@ -139,7 +140,7 @@ try {
           "--repo",
           repo,
           "--case",
-          "prose/1",
+          skillName + "/1",
           "--agents",
           agents.join(","),
           "--repetitions",
@@ -175,18 +176,18 @@ try {
           phase,
           native: selected.filter(
             (r) =>
-              r.observations?.find((o) => o.skill === "prose")?.signal ===
+              r.observations?.find((o) => o.skill === skillName)?.signal ===
               "native",
           ).length,
           content: selected.filter(
             (r) =>
-              r.observations?.find((o) => o.skill === "prose")?.signal ===
+              r.observations?.find((o) => o.skill === skillName)?.signal ===
               "content",
           ).length,
           unobserved: selected.filter(
             (r) =>
               !r.observations?.some(
-                (o) => o.skill === "prose" && o.signal !== "unknown",
+                (o) => o.skill === skillName && o.signal !== "unknown",
               ),
           ).length,
           passed: count("passed"),

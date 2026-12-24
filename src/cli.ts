@@ -17,7 +17,7 @@ function report() {
 function validate() {
   if (
     !task.question.trim() ||
-    task.skills.join() !== "collie,prose" ||
+    task.skills.join() !== "collie,collie-prose" ||
     !task.rubric.length ||
     task.rubric.some((s) => !s.trim())
   )

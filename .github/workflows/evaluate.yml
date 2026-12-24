@@ -43,6 +43,14 @@ jobs:
           path: collie
           fetch-depth: 0
           persist-credentials: false
+      - name: Select the installed Collie prose case
+        id: catalog
+        run: |
+          if test -f collie/skills/development/collie-prose/SKILL.md; then
+            echo "case=collie-prose/1" >> "$GITHUB_OUTPUT"
+          else
+            echo "case=prose/1" >> "$GITHUB_OUTPUT"
+          fi
       - name: Smoke-test the packed CLI outside the checkout
         shell: bash
         run: |
@@ -52,9 +60,9 @@ jobs:
           cli="$install_dir/node_modules/.bin/basset"
           test "$("$cli" --version)" = "$(node -p "require('./package.json').version")"
           "$cli" validate --repo collie
-          "$cli" benchmark --repo collie --case prose/1 --dry-run --out "$install_dir/check"
+          "$cli" benchmark --repo collie --case "${{ steps.catalog.outputs.case }}" --dry-run --out "$install_dir/check"
           test -s "$install_dir/check/plan.html"
-      - run: node dist/cli.js discovery --repo collie --suite examples/collie.json --agents claude,codex --dry-run
+      - run: node dist/cli.js discovery --repo collie --suite collie/evals/discovery.json --agents claude,codex --dry-run
       - uses: ./
         with:
           repo: collie
@@ -62,6 +70,6 @@ jobs:
           scope: ${{ inputs.scope || 'all' }}
           base: ${{ inputs.base || 'HEAD~1' }}
           baseline: ${{ inputs.baseline }}
-          case: prose/1
+          case: ${{ steps.catalog.outputs.case }}
           dry-run: ${{ !(github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.live) }}
           anthropic-api-key: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.live && secrets.ANTHROPIC_API_KEY || '' }}

@@ -1,58 +1,58 @@
 [
   {
     "id": "prose-file",
-    "source": "prose/1",
+    "source": "collie-prose/1",
     "expected": [
-      "prose"
+      "collie-prose"
     ],
     "allow": []
   },
   {
     "id": "docs-file",
-    "source": "docs/1",
+    "source": "collie-docs/1",
     "expected": [
-      "docs"
+      "collie-docs"
     ],
     "allow": [
-      "prose"
+      "collie-prose"
     ]
   },
   {
     "id": "review-file",
-    "source": "review/1",
+    "source": "collie-review/1",
     "expected": [
-      "review"
+      "collie-review"
     ],
     "allow": [
-      "verify"
+      "collie-verify"
     ]
   },
   {
     "id": "verify-file",
-    "source": "verify/1",
+    "source": "collie-verify/1",
     "expected": [
-      "verify"
+      "collie-verify"
     ],
     "allow": []
   },
   {
     "id": "architect-file",
-    "source": "architect/1",
+    "source": "collie-architect/1",
     "expected": [
-      "architect"
+      "collie-architect"
     ],
     "allow": []
   },
   {
     "id": "refactor-file",
-    "source": "refactor/1",
+    "source": "collie-refactor/1",
     "expected": [
-      "refactor"
+      "collie-refactor"
     ],
     "allow": [
-      "architect",
-      "dev",
-      "verify"
+      "collie-architect",
+      "collie-dev",
+      "collie-verify"
     ]
   }
 ]

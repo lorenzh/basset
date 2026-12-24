@@ -42,7 +42,7 @@ node dist/cli.js benchmark --repo ../collie --agents claude,codex --dry-run
 Open `results/benchmark/plan.html` to see the cases and call count. No agent runs during planning. For a live test, sign into both clients first and review the selected case.
 
 ```sh
-node dist/cli.js eval --repo ../collie --case prose/2 \
+node dist/cli.js eval --repo ../collie --case collie-prose/2 \
   --agents claude,codex --mode full --local --review --max-runs 4 --out results/first
 ```
 
@@ -64,7 +64,7 @@ Basset includes tested Claude and Codex adapters. To use another local ACP stdio
 ```
 
 ```sh
-node dist/cli.js benchmark --repo ../collie --adapters adapters.json --agents local --case prose/2 --dry-run
+node dist/cli.js benchmark --repo ../collie --adapters adapters.json --agents local --case collie-prose/2 --dry-run
 ```
 
 Replace `--dry-run` with `--mode full --local` for the first live run. For cross-review specify two different names, for example `--agents local,codex --review`. The action also accepts an explicit `adapters` path. Never use adapter files from untrusted sources. Commands run directly without a shell. Paths containing a slash resolve from the calling directory. Configure authentication outside Basset. Use unique names for different adapter versions. The runner requires ACP initialization, session creation and prompt responses over stdio. It declines permission requests. The separate Collie smoke probe only knows Claude and Codex event formats.
@@ -117,8 +117,8 @@ Checks match literal, case-sensitive text in the answer. They do not prove that 
 Some cases need a project history or an existing worktree. A case may set `"fixture": "in-worktree"` and optionally `"cwd": ".worktrees/feat-pad-v2"`. Supply the trusted executable yourself. The example uses the Collie fixture builder.
 
 ```sh
-node dist/cli.js eval --repo ../collie --case worktrees/in-worktree \
-  --fixture-script ../collie/evals/development/worktrees/make-fixture.sh \
+node dist/cli.js eval --repo ../collie --case collie-worktrees/in-worktree \
+  --fixture-script ../collie/evals/development/collie-worktrees/make-fixture.sh \
   --agents claude,codex --review --mode full --max-runs 4 --local
 ```
 
@@ -129,9 +129,9 @@ The script has 30 seconds to build the project. The working directory must exist
 ## Isolated discovery
 
 ```sh
-node dist/cli.js benchmark --repo ../collie --agents claude,codex --case prose/1 \
+node dist/cli.js benchmark --repo ../collie --agents claude,codex --case collie-prose/1 \
   --profile isolated --dry-run --out results/plan
-node dist/cli.js benchmark --repo ../collie --agents claude,codex --case prose/1 \
+node dist/cli.js benchmark --repo ../collie --agents claude,codex --case collie-prose/1 \
   --profile isolated --mode full --local --use-login --max-runs 2 --out results/discovery
 ```
 
@@ -144,7 +144,7 @@ Both benchmark profiles stage the selected skill and its dependencies under `.cl
 Basset follows transitive dependencies in `basset.json` and inline code names of installed skills in Markdown instructions. Cycles are allowed. A router may therefore make the whole catalog available. For companions required by plain prose, declare the dependency explicitly in the project root.
 
 ```json
-{"dependencies":{"collie-setup":["collie","collie-help","prose"]}}
+{"dependencies":{"collie-setup":["collie","collie-help","collie-prose"]}}
 ```
 
 ## Skill observations
@@ -182,8 +182,8 @@ Use `evals/discovery.json` in your project or pass a suite path. The file is a J
 
 ```json
 [
-  {"id":"wording","prompt":"Shorten this README sentence without changing its meaning. The command requires a token.","expected":["prose"]},
-  {"id":"guide","source":"docs/1","expected":["docs"],"allow":["prose"]},
+  {"id":"wording","prompt":"Shorten this README sentence without changing its meaning. The command requires a token.","expected":["collie-prose"]},
+  {"id":"guide","source":"collie-docs/1","expected":["collie-docs"],"allow":["collie-prose"]},
   {"id":"control","prompt":"What is two plus five?","expected":[]}
 ]
 ```
@@ -251,7 +251,7 @@ Use `--cache-key` to identify a model or harness configuration that the CLI cann
 | affected | Changed skills and transitive consumers |
 | failed | Failed, unknown or incomplete trials from `--baseline run.json` for the selected agents |
 
-Declare required dependencies in `basset.json`, for example `{"dependencies":{"collie":["prose"]}}`. Simple instructions to load a named skill also count. The dependency graph cannot predict all changes to skill selection.
+Declare required dependencies in `basset.json`, for example `{"dependencies":{"collie":["collie-prose"]}}`. Simple instructions to load a named skill also count. The dependency graph cannot predict all changes to skill selection.
 
 ```sh
 node dist/cli.js benchmark --repo ../collie --scope affected --base origin/main \

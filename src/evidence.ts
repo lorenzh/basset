@@ -1,9 +1,9 @@
 import type { Event } from "./agent.ts";
 export function inspect(e: Event) {
   const title = e.title ?? "";
-  const native = /^Load skill: collie:(collie|prose)$/.exec(title);
+  const native = /^Load skill: collie:(collie|collie-prose|prose)$/.exec(title);
   const path =
-    /^(?:~|\/[^ ]+)\/\.codex\/plugins\/cache\/lorenzh-collie\/collie\/([\w.-]+)\/skills\/development\/(collie|prose)\/SKILL\.md$/;
+    /^(?:~|\/[^ ]+)\/\.codex\/plugins\/cache\/lorenzh-collie\/collie\/([\w.-]+)\/skills\/development\/(collie|collie-prose|prose)\/SKILL\.md$/;
   const read = e.kind === "read" && /^Read file '([^']+)'$/.exec(title);
   const cmd =
     e.kind === "execute" &&

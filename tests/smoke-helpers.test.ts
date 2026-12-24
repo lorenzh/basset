@@ -50,3 +50,14 @@ test("partial run still renders and escapes HTML", () => {
   assert.doesNotMatch(html, /<img|<script/);
   assert.match(html, /&lt;img/);
 });
+
+test("Collie 0.4 smoke checks require the prefixed specialist from Collie", () => {
+  const current = path.replace("0.1.1", "0.4.0").replace("prose", "collie-prose");
+  const missing = (title: string) =>
+    check([{ title, status: "completed", kind: "execute", id: "t" }], ["collie-prose"]).missing;
+  assert.deepEqual(missing("Load skill: collie:collie-prose"), []);
+  assert.deepEqual(missing("cat " + current), []);
+  for (const title of ["Load skill: other:collie-prose", "cat " + path, "Load skill: collie:prose"]) {
+    assert.deepEqual(missing(title), ["collie-prose"]);
+  }
+});

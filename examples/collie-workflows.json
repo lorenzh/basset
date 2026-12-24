@@ -23,70 +23,70 @@
   {
     "id": "rules",
     "expected": [
-      "project-setup"
+      "collie-project-setup"
     ],
     "prompt": "Wie bereite ich ein bestehendes Repo auf Coding-Agenten vor? Welche Konventionen und Testbefehle gehören in die AGENTS.md?"
   },
   {
     "id": "health",
     "expected": [
-      "audit"
+      "collie-audit"
     ],
     "prompt": "Untersuche das bestehende Projekt auf Wartbarkeit, Architekturabweichungen und fehlende Tests. Priorisiere die wichtigsten Probleme, ohne Code zu ändern."
   },
   {
     "id": "trace",
     "expected": [
-      "dev"
+      "collie-dev"
     ],
     "prompt": "Erkläre mir anhand des Quellcodes, welchen Weg eine Bestellung vom Eingang bis zur Bestätigung nimmt."
   },
   {
     "id": "failure",
     "expected": [
-      "debug"
+      "collie-debug"
     ],
     "prompt": "Beim schnellen Wechsel zwischen zwei Konten sehe ich manchmal noch alte Nachrichten. Wie können wir die Ursache im Code eingrenzen?"
   },
   {
     "id": "scope",
     "expected": [
-      "impact"
+      "collie-impact"
     ],
     "prompt": "Wenn wir das Feld customerId von Zahl auf Text umstellen, welche Aufrufer und Abläufe sind betroffen und was sollten wir erneut testen?"
   },
   {
     "id": "parallel",
     "expected": [
-      "orchestrate"
+      "collie-orchestrate"
     ],
     "prompt": "Teile die Umsetzung des neuen Imports in kleine Arbeitspakete für drei Entwickler auf. Welche Schritte können parallel laufen?"
   },
   {
     "id": "isolation",
     "expected": [
-      "worktrees"
+      "collie-worktrees"
     ],
     "prompt": "Ich will zwei Implementierungen desselben Features gleichzeitig ausprobieren. Wie richte ich dafür zwei getrennte Arbeitsverzeichnisse desselben Git-Repos ein?"
   },
   {
     "id": "message",
     "expected": [
-      "commit"
+      "collie-commit"
     ],
     "prompt": "Formuliere nur eine kurze Git-Nachricht für die gestagten Änderungen. Der Export enthält jetzt auch bei null Treffern eine Kopfzeile."
   },
   {
     "id": "branch",
     "expected": [
-      "pr"
+      "collie-pr"
     ],
     "prompt": "Entwirf Titel und Beschreibung für den Pull Request aus den Änderungen auf meinem Branch. Bitte nicht veröffentlichen."
   },
   {
     "id": "deploy",
     "expected": [
-      "ship"
+      "collie-ship"
     ],
     "prompt": "Wie prüfe ich nach einem Deployment, ob die neue Version wirklich bei allen Nutzern angekommen ist?"
   }

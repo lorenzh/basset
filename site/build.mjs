@@ -79,7 +79,7 @@ const setup =
   "npm install -g @losoft/basset\ngit clone https://github.com/lorenzh/collie.git";
 const benchmark = base + "benchmark --repo ./collie";
 const fixture =
-  " --fixture-script ./collie/evals/development/worktrees/make-fixture.sh";
+  " --fixture-script ./collie/evals/development/collie-worktrees/make-fixture.sh";
 const scopeCards = scopes
   .map(([scope, n, fresh, description]) => {
     const retry = scope === "failed";
@@ -127,7 +127,7 @@ const docs = [
     "Basset uses ACP over standard input and output. Claude and Codex are the two built-in, tested adapters. For another compatible agent, install its adapter and save the first line below as adapters.json. Replace the example command with yours. Only use trusted commands.",
     '{"local":["my-agent","--acp"]}\n\n' +
       benchmark +
-      " --adapters adapters.json --agents local --case prose/2 --dry-run",
+      " --adapters adapters.json --agents local --case collie-prose/2 --dry-run",
   ],
 
   [
@@ -154,13 +154,13 @@ const docs = [
     "How do I run a live evaluation?",
     "Sign in to Claude and Codex locally. Start with one trusted case in full mode to create a baseline. This example starts up to four sessions. Each agent answers once and reviews the other answer. Only run trusted cases. Temporary folders still share your local profile and permissions.",
     base +
-      "eval --repo ./collie --case prose/2 --agents claude,codex --review --mode full --local --max-runs 4 --out results/first",
+      "eval --repo ./collie --case collie-prose/2 --agents claude,codex --review --mode full --local --max-runs 4 --out results/first",
   ],
   [
     "How do I reuse previous results?",
     "A baseline is a saved run.json. After the first live run, keep the same output directory and omit --mode full. Incremental mode reuses matching trials by default. Try the plan below, then replace --dry-run with --local to run it. Change --cache-key when you switch models or external settings.",
     benchmark +
-      " --case prose/2 --agents claude,codex --review --out results/first --dry-run",
+      " --case collie-prose/2 --agents claude,codex --review --out results/first --dry-run",
   ],
   [
     "What does the reviewer see?",
@@ -178,7 +178,7 @@ const docs = [
     "How do I compare two runs?",
     `Use the first run as your baseline. Comparable trials show regressions and recoveries separately from reviewer opinions. The planner estimates time and tokens from matching cases. Add your own USD rates per million tokens to prices.json using the <a href="${project}/blob/main/examples/prices.example.json">example prices file</a> as a template. Missing data stays unknown.`,
     benchmark +
-      " --case prose/2 --agents claude,codex --review --mode full --baseline results/first/run.json --prices prices.json --dry-run",
+      " --case collie-prose/2 --agents claude,codex --review --mode full --baseline results/first/run.json --prices prices.json --dry-run",
   ],
   [
     "Can I test automatic activation?",
