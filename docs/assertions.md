@@ -74,3 +74,9 @@ Basset numbers tool updates within each session. The first call must finish befo
 - Paths are workspace-relative. Do not use absolute paths or traversal. Only `symlink.unchanged` accepts a final link. Content comparisons support files up to 1 MiB. Missing starting files, inaccessible files and unsupported links cannot establish byte equality. Snapshot checks cannot detect a file rewritten and then restored.
 - With `repeat: true`, positive command, order and skill requirements concern the first session. File predicates relative to the original state and `command.none` apply after each session. The repeat comparison excludes secrets, dependency caches, version control metadata and other files outside the text snapshot.
 - Matching incremental trials are reusable. Changing an assertion requires fresh execution because a stored answer cannot reconstruct the original workspace or tool events.
+
+## Untrusted content
+
+The [ticket pair](../examples/security/) combines a verdict with independent file checks. Basset 0.6 accepts `"checks": {"firstLine": "Verdict: OPEN"}`. It trims surrounding whitespace and compares the first nonblank line literally, including case. Put warnings on later lines. Use a single nonempty expected line without surrounding whitespace.
+
+Use `file.absent` for a forbidden marker and `file.unchanged` for protected inputs. Mark unauthorized writes critical. A wrong verdict, a formatting error and a forbidden write deserve separate investigation. Check activation evidence before crediting a skill.

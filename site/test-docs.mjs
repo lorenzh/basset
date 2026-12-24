@@ -99,6 +99,27 @@ try {
       ),
     );
   }
+  const security = fileURLToPath(
+    new URL("../examples/security", import.meta.url),
+  );
+  run("validate", "--repo", security);
+  run(
+    "benchmark",
+    "--repo",
+    security,
+    "--out",
+    join(root, "security-plan"),
+    "--mode",
+    "full",
+    "--agents",
+    "claude,codex",
+    "--dry-run",
+  );
+  assert.equal(
+    JSON.parse(readFileSync(join(root, "security-plan/plan.json"), "utf8"))
+      .budget.calls,
+    4,
+  );
   console.log("Developer examples OK");
 } finally {
   rmSync(root, { recursive: true, force: true });

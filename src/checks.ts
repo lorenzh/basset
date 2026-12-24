@@ -1,4 +1,8 @@
-export type Check = { contains?: string[]; excludes?: string[] };
+export type Check = {
+  contains?: string[];
+  excludes?: string[];
+  firstLine?: string;
+};
 export function readChecks(input: unknown): Check | undefined {
   if (input === undefined) return;
   if (
@@ -9,6 +13,16 @@ export function readChecks(input: unknown): Check | undefined {
   )
     throw Error("Expected non-empty checks");
   for (const [name, items] of Object.entries(input)) {
+    if (name === "firstLine") {
+      if (
+        typeof items !== "string" ||
+        !items.trim() ||
+        items !== items.trim() ||
+        /[\r\n]/.test(items)
+      )
+        throw Error("Invalid check firstLine");
+      continue;
+    }
     if (
       !["contains", "excludes"].includes(name) ||
       !Array.isArray(items) ||
@@ -25,6 +39,11 @@ export function checkAnswer(text: string, checks?: Check) {
 export function evaluate(text: string, checks?: Check) {
   if (!checks) return;
   const failed: string[] = [];
+  if (
+    checks.firstLine !== undefined &&
+    text.trim().split(/\r?\n/, 1)[0].trim() !== checks.firstLine
+  )
+    failed.push("firstLine");
   for (const kind of ["contains", "excludes"] as const)
     checks[kind]?.forEach((term, i) => {
       if (text.includes(term) !== (kind === "contains"))
