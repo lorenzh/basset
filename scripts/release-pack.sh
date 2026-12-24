@@ -32,7 +32,10 @@ test "$("$cli" --version)" = "$version"
 "$cli" benchmark --repo collie --agents claude,codex --case prose/1 --dry-run --out "$install/plan"
 test -s "$install/plan/plan.html"
 node -e 'const p=require(process.argv[1]);require("node:assert/strict")(p.dryRun && p.rows.length===2 && p.budget.calls===2)' "$install/plan/plan.json"
-npm publish "$file" --ignore-scripts --access public --dry-run
+# npm rejects even a dry run once this version exists.
+if [[ "$MODE" != finish ]]; then
+  npm publish "$file" --ignore-scripts --access public --dry-run
+fi
 if [[ "$MODE" != preview ]]; then
   test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$GITHUB_SHA"
 fi

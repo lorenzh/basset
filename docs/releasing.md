@@ -12,7 +12,17 @@ Complete the first publish within two days of setup or recreate the expired conf
 
 ## Release and recovery
 
-The default increment is patch. Use **Release Basset → prepare** with minor or major to change the pending PR. Automatic refreshes retain that choice. **Preview** only builds and tests. Squash-merging the release PR publishes via OIDC and creates the matching GitHub release. If npm succeeded but tagging failed, use **finish** on that same merge. If the merge was stale, review the diff and prepare a fresh release from a corrected main before publishing.
+The default increment is patch. Use **Release Basset → prepare** with minor or major to change the pending PR. Automatic refreshes retain that choice. **Preview** only builds and tests. Squash-merging the release PR publishes via OIDC and creates the matching GitHub release.
+
+### After npm accepts a publish
+
+The release job waits for the package checksum and the latest tag to agree. It allows five minutes of backoff plus request time. A checksum mismatch stops the release immediately.
+
+1. If verification times out, check `npm view @losoft/basset dist-tags.latest` and retry the **release** job with the original artifact. Never repeat a successful publish.
+2. If the original run is unavailable, choose **Release Basset → finish** while main still points to the release merge. This rebuilds and tests the package, skips both publish commands and verifies npm before tagging. An existing GitHub release must contain the same archive.
+3. If main moved or the bytes differ, stop and investigate. Keep published versions and tags intact.
+
+Run `node --test tests/release.test.ts` for offline recovery tests.
 
 ## Website
 
