@@ -1,3 +1,4 @@
+import { readBehavior, type Behavior } from "./behavior.ts";
 import { readAssertions, type Assertion, type Finding } from "./assertions.ts";
 import { fixture, type Fixture } from "./fixture.ts";
 import { readChecks, type Check } from "./checks.ts";
@@ -16,6 +17,7 @@ export const hash = (s: unknown) =>
   createHash("sha256").update(JSON.stringify(s)).digest("hex");
 export const json = (p: string) => JSON.parse(readFileSync(p, "utf8"));
 export type Case = {
+  behavior?: Behavior;
   review?: "optional";
   assertions?: Assertion[];
   repeat?: boolean;
@@ -35,6 +37,7 @@ export type Case = {
 export type Job = { task: Case; agent: Agent; n: number };
 export type Usage = Record<string, number>;
 export type Row = {
+  behavior?: { mutations: number };
   assertions?: Finding[];
   source?: "new" | "stale" | "reused" | "rerun" | "regrade";
   execution?: string;
@@ -189,7 +192,7 @@ export function catalog(root: string) {
           !/^[\w.-]+$/.test(String(e.id ?? "")) ||
           cases.some((c) => c.key === key) ||
           !e.prompt?.trim() ||
-          (!e.expected_output && !assertions)
+          (!e.expected_output && !assertions && e.behavior === undefined)
         )
           throw Error("Invalid case " + key);
         if (e.repeat !== undefined && typeof e.repeat !== "boolean")
@@ -228,13 +231,18 @@ export function catalog(root: string) {
         }
         if (
           e.review !== undefined &&
-          (e.review !== "optional" || !assertions?.length || qualitative)
+          (e.review !== "optional" ||
+            (!assertions?.length && !e.behavior) ||
+            qualitative)
         )
           throw Error(
             "Optional review requires deterministic assertions and no judge in " +
               key,
           );
         const input = {
+          behavior: readBehavior(e.behavior, files, (path) =>
+            local(resolve(root, evalDir), path),
+          ),
           review: e.review,
           repeat: e.repeat,
           fixture: fixture(e.fixture, e.cwd),

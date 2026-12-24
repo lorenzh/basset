@@ -444,3 +444,84 @@ test("synthetic ACP transport isolates prompt, reviewer and saved answer across 
   assert.notEqual(denied.status, 0);
   assert.equal(existsSync(file("unsupported/run.json")), false);
 });
+
+test("benchmark isolates a held-out check and invalidates cached runs on check edits", async (t) => {
+  const { preflightBehavior } = await import("../src/behavior.ts");
+  try {
+    preflightBehavior();
+  } catch {
+    t.skip("Bubblewrap unavailable");
+    return;
+  }
+  const cwd = mkdtempSync(resolve(tmpdir(), "basset-held-"));
+  t.after(() => rmSync(cwd, { recursive: true, force: true }));
+  const file = (path: string) => resolve(cwd, path);
+  const put = (path: string, s: string) => writeFileSync(file(path), s);
+  mkdirSync(file("skills/a"), { recursive: true });
+  mkdirSync(file("evals/a/checks"), { recursive: true });
+  put("skills/a/SKILL.md", "correct");
+  put(
+    "commands.json",
+    JSON.stringify({ fake: [process.execPath, "-e", server] }),
+  );
+  put(
+    "evals/a/evals.json",
+    JSON.stringify({
+      skill_name: "a",
+      evals: [
+        {
+          id: 1,
+          prompt: "write evidence",
+          behavior: { check: "checks/output.mjs" },
+        },
+      ],
+    }),
+  );
+  const probe = "checks/output.mjs";
+  put(
+    "evals/a/" + probe,
+    `import assert from "node:assert/strict"; import {readFileSync} from "node:fs"; assert.equal(readFileSync("result.txt","utf8"),"private result"); // private-assertion`,
+  );
+  const cli = (...extra: string[]) =>
+    spawnSync(
+      process.execPath,
+      [
+        resolve("src/cli.ts"),
+        "benchmark",
+        "--local",
+        "--agents",
+        "fake",
+        "--adapters",
+        "commands.json",
+        "--out",
+        "out",
+        ...extra,
+      ],
+      {
+        cwd,
+        encoding: "utf8",
+        env: { ...process.env, GITHUB_ACTIONS: "false" },
+      },
+    );
+  const read = (name: string) => readFileSync(file("out/" + name), "utf8");
+  assert.equal(cli("--mode", "full", "--dry-run").status, 0);
+  assert.match(read("plan.html"), /Independent Node check/);
+  assert.equal(cli("--mode", "full").status, 0);
+  assert.equal(
+    JSON.parse(read("run.json")).rows[0].assertions[0].type,
+    "behavior.check",
+  );
+  assert.doesNotMatch(
+    read("run.json") + read("index.html"),
+    /private-assertion|private result|output.mjs/,
+  );
+  assert.equal(cli().status, 0);
+  assert.equal(JSON.parse(read("run.json")).measured.calls, 0);
+  put(
+    "evals/a/" + probe,
+    'import assert from "node:assert/strict";assert.fail("private-assertion")',
+  );
+  assert.equal(cli().status, 1);
+  assert.equal(JSON.parse(read("run.json")).measured.calls, 1);
+  assert.match(read("index.html"), /Independent assertion failed/);
+});

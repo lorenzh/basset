@@ -1,3 +1,4 @@
+import { checkBehavior, type Behavior } from "./behavior.ts";
 import { recordTool, type Event } from "./tool-events.ts";
 export type { Event } from "./tool-events.ts";
 
@@ -45,6 +46,7 @@ export async function run(
   setup?: Setup,
   repeat = false,
   rules?: Assertion[],
+  behavior?: Behavior,
 ) {
   if (!command) throw Error("Unknown ACP adapter");
   const root = await mkdtemp(resolve(tmpdir(), "skill-case-"));
@@ -316,6 +318,11 @@ export async function run(
         }),
       );
     }
+    if (behavior && first.stop === "end_turn" && first.answer.trim())
+      first.assertions = [
+        ...(first.assertions ?? []),
+        ...checkBehavior(cwd, behavior),
+      ];
     return { ...first, repeatUsage, repeatChanges };
   } finally {
     await rm(root, { recursive: true, force: true });

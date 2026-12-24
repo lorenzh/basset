@@ -28,7 +28,11 @@ export type Assertion = Rule & {
 type Verdict = "pass" | "fail" | "unknown";
 export type Finding = {
   id?: string;
-  type: Assertion["type"];
+  type:
+    | Assertion["type"]
+    | "behavior.check"
+    | "behavior.tests"
+    | "behavior.mutation";
   verdict: Verdict;
   critical: boolean;
   reason: string;

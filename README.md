@@ -21,6 +21,8 @@ See [release instructions](https://github.com/lorenzh/basset/blob/main/docs/rele
 
 Check what the agent did alongside the final answer. Verify file changes, command order, skill activation and repeat setup. Mark a rule critical to include it in the quality gate. An explicit `judge` rule makes the cross-review binding for that trial. [See the rules and examples](docs/assertions.md).
 
+[Independent behavior checks](docs/behavior.md) run held-out Node assertions against the finished files and inject faults to see whether the workspace tests catch them.
+
 ## Try it with Collie
 
 From the Basset checkout, with [Collie](https://github.com/lorenzh/collie) checked out next to it, run

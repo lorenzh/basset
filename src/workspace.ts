@@ -208,11 +208,12 @@ function scan(cwd: string, visit: (path: string, text: string) => void) {
   }
   return { seen, complete: entries <= 512, omitted: skipped };
 }
-export function snapshot(cwd: string) {
+export function snapshot(cwd: string, strict = false) {
   const files: Record<string, string> = Object.create(null);
-  const { complete } = scan(cwd, (path, text) => {
+  const { complete, omitted } = scan(cwd, (path, text) => {
     files[path] = text;
   });
-  if (!complete) throw Error("Incomplete fixture snapshot");
+  if (!complete || (strict && omitted))
+    throw Error("Incomplete fixture snapshot");
   return files;
 }

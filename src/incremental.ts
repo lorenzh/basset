@@ -82,6 +82,9 @@ export function select(
             jobs[i].task.assertions,
           ]
         : []),
+      ...(jobs[i].task.behavior
+        ? ["offline-node-v1", jobs[i].task.behavior]
+        : []),
       jobs[i].task.repeat,
       id,
       row.revision,
@@ -118,6 +121,7 @@ export function select(
     } else if (
       mode === "incremental" &&
       !jobs[i].task.assertions &&
+      !jobs[i].task.behavior &&
       old?.execution === row.execution &&
       old.measuredAt &&
       old.test !== row.test &&

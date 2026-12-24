@@ -15,6 +15,7 @@ import {
   renameSync,
   readFileSync,
 } from "node:fs";
+import { preflightBehavior } from "./behavior.ts";
 import { agents, adapters, validAgent, reviewer } from "./adapters.ts";
 import { run, type Agent } from "./agent.ts";
 import { preflight } from "./isolated.ts";
@@ -161,6 +162,9 @@ export async function benchmark(args: string[]) {
     profile,
     delivery: isolated ? "discovery" : "injected",
     requested: task.requested,
+    behavior: task.behavior
+      ? { mutations: task.behavior.mutations.length }
+      : undefined,
     key: task.key,
     revision: task.revision,
     test: task.test,
@@ -260,6 +264,8 @@ export async function benchmark(args: string[]) {
     return;
   }
   if (!v.local) throw Error("Live runs require --local with trusted skills");
+  if (jobs.some((job, i) => job.task.behavior && rows[i].source !== "reused"))
+    preflightBehavior();
   if (isolated && budget.calls) {
     if (!v["use-login"]) throw Error("Isolated profile requires --use-login");
     for (const name of new Set(
@@ -319,6 +325,7 @@ export async function benchmark(args: string[]) {
           t.fixture && script ? { ...t.fixture, script } : undefined,
           t.repeat,
           t.assertions,
+          t.behavior,
         );
         if (sample.workspace) {
           row.evidence = sample.workspace.summary;

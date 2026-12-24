@@ -42,6 +42,7 @@ export function html(d: Summary) {
         r,
       ) => `<tr><td><b>${esc(r.key)}</b> · #${num(r.n)}<br>${esc(r.agent)} ${esc(r.model ?? "")}<br>${esc(r.profile)} · ${esc(r.delivery)}${r.capability ? " · " + esc(r.capability) + " " + esc(r.version) : ""}<br>Requested · ${esc(r.requested?.join(", "))}<br>Staged · ${esc(r.staged?.join(", "))}${r.observations?.map((o) => "<br>" + esc(describeAccess(o))).join("") ?? ""}</td>
  <td>${d.dryRun && r.source !== "reused" ? "Planned" : r.status === "executed" ? "Executed" : esc(r.status)}<br><small>${r.source === "reused" ? "Reused" : r.source === "regrade" ? "Regrade · answer from" : d.dryRun ? esc(r.source) : r.measuredAt ? "New measurement" : "Pending"} ${esc(r.measuredAt)}</small><br>${esc(r.check?.verdict)} ${esc(r.check?.failed.join(", "))}<br><small>${r.judge ? "Review · " + esc(r.judge) + (r.review?.pass === undefined ? " · Unrated" : r.review.pass ? " ✓" : " ✗") : "No review"}</small>
+ ${r.behavior ? "<br><small>Independent Node check · " + count(r.behavior.mutations, "mutation") + "</small>" : ""}
  ${r.assertions?.map((a, i) => "<br><small>" + (i + 1) + ". " + (a.id ? esc(a.id) + " · " : "") + esc(a.type) + (a.critical ? " · critical" : "") + " · <b>" + esc(a.verdict) + "</b> · " + esc(a.reason) + "</small>").join("") ?? ""}
  <br><small>${r.evidence ? num(r.evidence.changes) + " file changes · " + num(r.evidence.commands) + " commands · " + num(r.evidence.skipped) + " omissions" : ""}
  ${r.review?.source ? " · Cited " + esc(r.review.source) : ""}
