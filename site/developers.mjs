@@ -242,6 +242,7 @@ export function developers(code, workflow, version) {
       "Budget and usage",
       `<p>Preview new calls before setting limits. Unknown cost means missing usage history or rates.</p>
     ${rows([
+      ["--timeout-seconds N", "Allow 1–3600 seconds per agent session, including each repeat and review. Defaults to 120. Try 600 for full builds."],
       ["--max-runs N", "Cap new answer and review calls combined."],
       [
         "--max-cost USD",

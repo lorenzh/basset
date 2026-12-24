@@ -45,6 +45,7 @@ const menu = document.querySelector("#menu");
 const links = document.querySelector("#links");
 function show(open) {
   links.classList.toggle("open", open);
+  if (open) links.querySelector("a").focus();
   menu.setAttribute("aria-expanded", String(open));
 }
 menu.onclick = () => show(!links.classList.contains("open"));

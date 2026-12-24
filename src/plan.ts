@@ -37,6 +37,7 @@ export type Case = {
 export type Job = { task: Case; agent: Agent; n: number };
 export type Usage = Record<string, number>;
 export type Row = {
+  timeout?: { phase: "task" | "review"; seconds: number };
   behavior?: { mutations: number };
   assertions?: Finding[];
   source?: "new" | "stale" | "reused" | "rerun" | "regrade";

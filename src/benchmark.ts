@@ -17,7 +17,7 @@ import {
 } from "node:fs";
 import { preflightBehavior } from "./behavior.ts";
 import { agents, adapters, validAgent, reviewer } from "./adapters.ts";
-import { run, type Agent } from "./agent.ts";
+import { sessionRunner, SessionTimeout, type Agent } from "./agent.ts";
 import { preflight } from "./isolated.ts";
 import { hash, plan, json, type Case, type Row } from "./plan.ts";
 import { compare, cost, estimate, measuredUsage } from "./metrics.ts";
@@ -82,9 +82,11 @@ export async function benchmark(args: string[]) {
       "use-login": bool,
       out: str,
       "max-runs": str,
+      "timeout-seconds": str,
       "max-cost": str,
     },
   });
+  const { run, seconds: timeoutSeconds } = sessionRunner(v["timeout-seconds"]);
   const gatePolicy = v.gate !== undefined ? policy(json(v.gate)) : undefined;
   const maxRuns =
     v["max-runs"] === undefined ? undefined : count(v["max-runs"]);
@@ -218,6 +220,7 @@ export async function benchmark(args: string[]) {
               ? "Every case needs a new run. Start a manual workflow."
               : undefined;
   const data = {
+    timeoutSeconds,
     mode,
     saved,
     blocked,
@@ -429,8 +432,14 @@ export async function benchmark(args: string[]) {
       }
 
       row.cost = amount;
-    } catch {
-      console.error("Session or review unavailable", row.key);
+    } catch (err) {
+      if (err instanceof SessionTimeout) {
+        row.timeout = {
+          phase: answer === undefined ? "task" : "review",
+          seconds: timeoutSeconds,
+        };
+        console.error(row.key, row.timeout.phase, err.message);
+      } else console.error("Session or review unavailable", row.key);
     } finally {
       if (row.assertions && completed) {
         for (const a of row.assertions)

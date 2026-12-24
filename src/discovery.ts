@@ -4,7 +4,7 @@ import { parseArgs } from "node:util";
 import { resolve } from "node:path";
 import { mkdirSync, writeFileSync, existsSync } from "node:fs";
 import { catalog, skillFiles, hash, json } from "./plan.ts";
-import { agents, run } from "./agent.ts";
+import { agents, sessionRunner, SessionTimeout } from "./agent.ts";
 import { preflight } from "./isolated.ts";
 import type { Observation } from "./activation.ts";
 
@@ -155,11 +155,13 @@ export async function discovery(args: string[]) {
       case: str,
       repetitions: str,
       "max-runs": str,
+      "timeout-seconds": str,
       "dry-run": bool,
       local: bool,
       "use-login": bool,
     },
   });
+  const { run, seconds: timeoutSeconds } = sessionRunner(v["timeout-seconds"]);
   const mode = v.mode ?? "automatic";
   if (!["automatic", "descriptions"].includes(mode))
     throw Error("Expected automatic or descriptions mode");
@@ -207,6 +209,7 @@ export async function discovery(args: string[]) {
           status: v["dry-run"] ? "planned" : "incomplete",
         });
   const data = {
+    timeoutSeconds,
     mode,
     profile: "isolated",
     at: new Date().toISOString(),
@@ -284,10 +287,14 @@ export async function discovery(args: string[]) {
             if (!selection) Object.assign(row, score(c, r.observations ?? []));
             else Object.assign(row, choice(r.answer, inventory, c));
           }
-        } catch {
+        } catch (err) {
           row.status = "incomplete";
           row.reason =
-            row.ms === undefined ? "session unavailable" : "invalid choice";
+            err instanceof SessionTimeout
+              ? err.message
+              : row.ms === undefined
+                ? "session unavailable"
+                : "invalid choice";
         }
         save();
         console.log(

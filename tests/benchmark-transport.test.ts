@@ -108,6 +108,46 @@ test("synthetic ACP transport isolates prompt, reviewer and saved answer across 
     return JSON.parse(json).rows[0];
   }
   trial("good", "correct", 0);
+  assert.equal(JSON.parse(read("good/run.json")).timeoutSeconds, 120);
+  const stalled = [process.execPath, "-e", "setInterval(()=>{},1000)"];
+  put("commands.json", JSON.stringify({ fake: stalled, judge: adapter }));
+  const timed = trial("deadline", "correct", 2, "--timeout-seconds", "1");
+  assert.equal(timed.status, "incomplete");
+  assert.deepEqual(timed.timeout, { phase: "task", seconds: 1 });
+  assert.match(read("deadline/index.html"), /task timed out after 1s/);
+  put("commands.json", JSON.stringify({ fake: adapter, judge: adapter }));
+  const retried = trial(
+    "retry-deadline",
+    "correct",
+    0,
+    "--timeout-seconds",
+    "600",
+  );
+  assert.equal(retried.timeout, undefined);
+  assert.equal(JSON.parse(read("retry-deadline/run.json")).timeoutSeconds, 600);
+  put("commands.json", JSON.stringify({ fake: adapter, judge: stalled }));
+  const interrupted = cli(
+    "benchmark",
+    "--local",
+    "--mode",
+    "full",
+    "--adapters",
+    "commands.json",
+    "--agents",
+    "fake,judge",
+    "--review",
+    "--timeout-seconds",
+    "1",
+    "--out",
+    "interrupted-review",
+  );
+  assert.equal(interrupted.status, 2, interrupted.stderr);
+  const reviewRows = JSON.parse(read("interrupted-review/run.json")).rows;
+  assert.deepEqual(
+    reviewRows.map((row: { timeout: { phase: string } }) => row.timeout.phase),
+    ["review", "task"],
+  );
+  put("commands.json", JSON.stringify({ fake: adapter, judge: adapter }));
   const single = read("evals/a/evals.json");
   const multi = JSON.parse(single);
   multi.evals[0].repeat = true;
