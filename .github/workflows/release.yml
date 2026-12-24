@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: Preview, refresh the release PR or finish after npm publication
+        description: Preview, refresh the release PR or verify and finish an existing npm publication
         type: choice
         options: [preview, prepare, finish]
         default: preview
@@ -126,6 +126,7 @@ jobs:
           npm publish "./$file" --access public --tag latest --ignore-scripts --registry=https://registry.npmjs.org
 
   release:
+    timeout-minutes: 15
     needs: [classify, pack, publish]
     if: >-
       always() && !cancelled() && needs.pack.result == 'success' &&
