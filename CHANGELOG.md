@@ -1,3 +1,11 @@
+## v0.6.2
+<!-- base: acadd4414b6a62d15f94c1c69f7926927e022ddb -->
+<!-- bump: patch -->
+
+npm package @losoft/basset@0.6.2
+
+- fix: recover after delayed npm publication (#37)
+
 ## v0.6.1
 <!-- base: 3883ec1f61340cd62b4ef8faf7f8291cdd603cce -->
 <!-- bump: patch -->
