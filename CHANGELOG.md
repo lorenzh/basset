@@ -1,3 +1,11 @@
+## v0.6.1
+<!-- base: 3883ec1f61340cd62b4ef8faf7f8291cdd603cce -->
+<!-- bump: patch -->
+
+npm package @losoft/basset@0.6.1
+
+- fix: recognize Collie 0.4 specialist names (#35)
+
 ## v0.6.0
 <!-- base: cd4336964b179f7f3b367e293359c8042331d491 -->
 <!-- bump: minor -->
