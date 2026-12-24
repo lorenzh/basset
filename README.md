@@ -55,6 +55,12 @@ Local trials record observed skill signals even without review. A native invocat
 
 **Use trusted inputs only.** By default, the local profile uses a temporary working directory and inherits local permissions, environment and installed plugins. Never give credentials to code or skills from an untrusted pull request. Put only synthetic data in fixtures.
 
+### Longer agent sessions
+
+For full builds, add `--timeout-seconds 600` to an eval, benchmark or discovery command. The default is 120 seconds per ACP session. Use a whole number from 1 to 3600. Each repeat and review gets its own limit. Raising it can increase runtime and model usage. It does not change call limits or force cached successes to run again.
+
+A timed-out benchmark records the phase and limit. Use `--mode retry` with a longer limit to revisit incomplete results.
+
 ## Bring your own ACP agent
 
 Basset includes tested Claude and Codex adapters. To use another local ACP stdio server, explicitly pass a trusted JSON file with a name and an argument array per adapter. For example, save this as `adapters.json` after replacing the command with your installed agent.

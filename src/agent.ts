@@ -36,7 +36,23 @@ function messagePhase(meta?: Record<string, unknown> | null) {
   return typeof phase === "string" ? phase : undefined;
 }
 
-export async function run(
+export class SessionTimeout extends Error {
+  constructor(seconds: number) {
+    super(`ACP session timed out after ${seconds}s`);
+  }
+}
+
+export function sessionRunner(value = "120") {
+  const seconds = Number(value);
+  if (!/^\d+$/.test(value) || seconds < 1 || seconds > 3600)
+    throw Error("--timeout-seconds must be an integer from 1 to 3600");
+  return { seconds, run: runSession.bind(null, seconds) };
+}
+
+export const { run } = sessionRunner();
+
+async function runSession(
+  seconds: number,
   agent: Agent,
   text: string,
   fixtures: Record<string, string> = {},
@@ -93,7 +109,11 @@ export async function run(
         version = "",
         denied = 0,
         step = "initialize";
-      const timer = setTimeout(() => stop(), 120000);
+      let expired = false;
+      const timer = setTimeout(() => {
+        expired = true;
+        stop();
+      }, seconds * 1000);
       function stop() {
         if (child.pid)
           try {
@@ -224,6 +244,7 @@ export async function run(
           };
         });
       } catch (err) {
+        if (expired) throw new SessionTimeout(seconds);
         throw Error(
           step +
             " failed " +
@@ -250,7 +271,10 @@ export async function run(
       } catch {
         return incomplete();
       }
-      const second = await session().catch(() => undefined);
+      const second = await session().catch((err) => {
+        if (err instanceof SessionTimeout) throw err;
+        return undefined;
+      });
       if (!second)
         return {
           ...first,

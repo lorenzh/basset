@@ -28,7 +28,7 @@
   color: var(--ink);
   background: var(--paper);
   font:
-    17px/1.55 DM,
+    106.25%/1.55 DM,
     Arial,
     sans-serif;
   scroll-behavior: smooth;
@@ -141,7 +141,7 @@ nav {
 nav,
 .tools,
 .actions {
-  font-size: 16px;
+  font-size: 0.941rem;
   font-weight: 630;
 }
 .tools {
@@ -176,7 +176,7 @@ nav,
 }
 .version,
 .eyebrow {
-  font-size: 12px;
+  font-size: 0.706rem;
   letter-spacing: 0.12em;
   font-weight: 770;
   text-transform: uppercase;
@@ -221,7 +221,7 @@ p {
   color: var(--muted);
 }
 .intro p {
-  font-size: clamp(17px, 1.42vw, 20px);
+  font-size: clamp(1rem, 1.42vw, 1.176rem);
   line-height: 1.56;
   max-width: 24em;
   text-wrap: pretty;
@@ -265,10 +265,10 @@ p {
   padding: 48px 0 50px;
 }
 h2 {
-  font-size: clamp(37px, 3.8vw, 52px);
+  font-size: clamp(2.176rem, 3.8vw, 52px);
 }
 .installer h2 {
-  font-size: clamp(32px, 3.15vw, 45px);
+  font-size: clamp(1.882rem, 3.15vw, 45px);
   max-width: 95%;
 }
 .installer p {
@@ -283,7 +283,7 @@ h2 {
   border-bottom: 3px solid transparent;
   color: #c1d5ee;
   font-weight: 600;
-  font-size: 16px;
+  font-size: 0.941rem;
 }
 .options button:hover,
 .options button[aria-pressed="true"] {
@@ -297,7 +297,7 @@ pre {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   line-height: 1.85;
-  font-size: clamp(14px, 1.15vw, 16px);
+  font-size: clamp(0.824rem, 1.15vw, 0.941rem);
 }
 code {
   font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
@@ -317,14 +317,14 @@ summary {
   list-style: none;
   padding: 21px 0;
   font-weight: 670;
-  font-size: 18px;
+  font-size: 1.059rem;
 }
 summary::-webkit-details-marker {
   display: none;
 }
 summary:after {
   content: "+";
-  font-size: 24px;
+  font-size: 1.412rem;
   line-height: 1;
   color: #346297;
 }
@@ -334,13 +334,13 @@ details[open] summary:after {
 footer {
   padding: 42px 0;
   gap: 25px;
-  font-size: 15px;
+  font-size: 0.882rem;
 }
 footer span {
   margin-right: auto;
 }
 footer .brand {
-  font-size: 28px;
+  font-size: 1.647rem;
 }
 footer img {
   max-width: 35px;
@@ -385,7 +385,7 @@ footer img {
     grid-template-columns: 32% 68%;
   }
   .installer h2 {
-    font-size: 33px;
+    font-size: 1.941rem;
   }
   .code .copy span {
     display: none;
@@ -409,41 +409,6 @@ footer img {
   .brand img {
     width: 38px;
   }
-  nav {
-    position: absolute;
-    top: 68px;
-    right: 0;
-    margin: 0;
-    background: var(--paper);
-    border: 1px solid var(--line);
-    box-shadow: 0 15px 20px #17372d18;
-    border-radius: 15px;
-    flex-direction: column;
-    align-items: stretch;
-    gap: 0;
-    min-width: 185px;
-    padding: 10px;
-  }
-  nav a {
-    padding: 11px 16px;
-  }
-  nav:not(.open) {
-    display: none;
-  }
-  #menu {
-    display: flex;
-    padding: 7px 0 7px 3px;
-    font-size: 21px;
-  }
-  .github {
-    border: 0;
-    padding: 8px 0;
-    font-size: 20px;
-  }
-  .github span,
-  .github svg:last-child {
-    display: none;
-  }
   .hero,
   .installer,
   .guide {
@@ -457,7 +422,7 @@ footer img {
     margin: 18px 0;
   }
   .intro p {
-    font-size: 17px;
+    font-size: 1rem;
     max-width: none;
   }
   .art {
@@ -467,7 +432,7 @@ footer img {
   .actions {
     margin-top: 24px;
     gap: 22px;
-    font-size: 15px;
+    font-size: 0.882rem;
   }
   .installer {
     padding: 40px 0;
@@ -477,7 +442,7 @@ footer img {
     gap: 22px;
   }
   .options button {
-    font-size: 15px;
+    font-size: 0.882rem;
   }
   .code {
     padding: 13px;
@@ -488,7 +453,7 @@ footer img {
     margin-top: 39px;
   }
   summary {
-    font-size: 17px;
+    font-size: 1rem;
     padding: 18px 0;
   }
   .list a {
@@ -498,7 +463,7 @@ footer img {
     flex-wrap: wrap;
     gap: 15px 20px;
     padding: 28px 0;
-    font-size: 14px;
+    font-size: 0.824rem;
   }
   footer span {
     flex-basis: 52%;
@@ -507,7 +472,7 @@ footer img {
 }
 @media (max-width: 385px) {
   .actions {
-    font-size: 14px;
+    font-size: 0.824rem;
     gap: 14px;
   }
   .primary {
@@ -530,9 +495,6 @@ footer img {
   * {
     transition: none !important;
   }
-}
-body {
-  overflow-x: hidden;
 }
 h1 {
   font-size: min(6.1vw, 82px);
@@ -558,7 +520,7 @@ h1 {
 }
 .note,
 .view p {
-  font-size: 15px;
+  font-size: 0.882rem;
 }
 .note a {
   text-decoration: underline;
@@ -570,14 +532,14 @@ h1 {
   display: flex;
   justify-content: space-between;
   color: #c5dafa;
-  font-size: 14px;
+  font-size: 0.824rem;
   margin: 17px 0;
   gap: 8px;
 }
 .numbers strong {
   display: block;
   color: white;
-  font-size: 30px;
+  font-size: 1.765rem;
   line-height: 1.15;
 }
 .numbers div:last-child strong {
@@ -596,7 +558,7 @@ h1 {
   top: 10px;
   right: 9px;
   padding: 8px;
-  font-size: 15px;
+  font-size: 0.882rem;
   background: #203e63;
   border-radius: 8px;
 }
@@ -606,13 +568,13 @@ h1 {
 pre {
   padding: 15px 52px 15px 18px;
   line-height: 1.6;
-  font-size: 14px;
+  font-size: 0.824rem;
 }
 small {
   display: block;
   text-transform: uppercase;
   letter-spacing: 0.12em;
-  font-size: 12px;
+  font-size: 0.706rem;
   font-weight: 780;
   color: #305d91;
   margin-bottom: 16px;
@@ -652,20 +614,20 @@ footer .brand {
     font-size: min(12.8vw, 77px);
   }
   pre {
-    font-size: 13px;
+    font-size: 0.765rem;
   }
   .numbers {
-    font-size: 13px;
+    font-size: 0.765rem;
   }
   .options {
     justify-content: space-between;
     gap: 0;
   }
   .options button {
-    font-size: 14px;
+    font-size: 0.824rem;
   }
   .numbers strong {
-    font-size: 25px;
+    font-size: 1.471rem;
   }
 }
 
@@ -694,7 +656,7 @@ footer .brand {
 }
 @media (max-width: 430px), (min-width: 761px) and (max-width: 850px) {
   #actions pre {
-    font-size: 12px;
+    font-size: 0.706rem;
     padding: 14px 12px;
   }
 }
@@ -707,7 +669,7 @@ footer .brand {
 }
 .modes button {
   transition: none;
-  font-size: 15px;
+  font-size: 0.882rem;
   padding: 8px 14px;
   border-radius: 9px;
   color: #cedef4;
@@ -781,7 +743,7 @@ footer .brand {
   nav {
     gap: 14px;
     margin-right: 16px;
-    font-size: 14px;
+    font-size: 0.824rem;
   }
 }
 @media (min-width: 761px) and (max-width: 850px) {
@@ -798,7 +760,7 @@ footer .brand {
 }
 .guidehero p {
   max-width: 700px;
-  font-size: 19px;
+  font-size: 1.118rem;
 }
 .guidehero h1 {
   font-size: clamp(42px, 6vw, 78px);
@@ -809,7 +771,7 @@ footer .brand {
 }
 .walkthrough h2 {
   margin: 8px 0 12px;
-  font-size: clamp(32px, 4vw, 48px);
+  font-size: clamp(1.882rem, 4vw, 48px);
 }
 .examples {
   display: grid;
@@ -841,14 +803,14 @@ footer .brand {
 .trial small {
   display: block;
   text-transform: none;
-  font-size: 13px;
+  font-size: 0.765rem;
   font-weight: 500;
   letter-spacing: 0;
   color: var(--muted);
 }
 .trial b {
   border-radius: 24px;
-  font-size: 13px;
+  font-size: 0.765rem;
   padding: 4px 10px;
 }
 .Passed {
@@ -876,7 +838,7 @@ footer .brand {
 }
 .explanation h3 {
   font:
-    550 32px/1.1 Fraunces,
+    550 1.882rem/1.1 Fraunces,
     serif;
   letter-spacing: -0.03em;
   margin: 12px 0;
@@ -886,7 +848,7 @@ footer .brand {
 }
 .explanation strong {
   display: block;
-  font-size: 15px;
+  font-size: 0.882rem;
   margin-top: 16px;
 }
 .explanation h4 {
@@ -900,7 +862,7 @@ footer .brand {
     gap: 14px;
   }
   .trial {
-    font-size: 15px;
+    font-size: 0.882rem;
     padding: 8px 12px;
   }
   .guidehero,
@@ -921,12 +883,12 @@ footer .brand {
   align-items: start;
 }
 .tutorial h2 {
-  font-size: clamp(32px, 3.8vw, 46px);
+  font-size: clamp(1.882rem, 3.8vw, 46px);
   margin: 10px 0 16px;
 }
 .tutorial blockquote {
   font:
-    480 clamp(19px, 2vw, 24px)/1.4 Fraunces,
+    480 clamp(1.118rem, 2vw, 1.412rem)/1.4 Fraunces,
     serif;
   margin: 14px 0 0;
 }
@@ -957,7 +919,7 @@ footer .brand {
 }
 .lesson aside h3 {
   font:
-    540 32px/1.1 Fraunces,
+    540 1.882rem/1.1 Fraunces,
     serif;
   margin: 14px 0;
 }
@@ -974,12 +936,12 @@ footer .brand {
 .columns,
 .matrix summary {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 68px 68px 16px;
+  grid-template-columns: minmax(0, 1fr) 4rem 4rem 1.5rem;
   gap: 6px;
   align-items: center;
   text-align: center;
   padding: 11px 0;
-  font-size: 15px;
+  font-size: 0.882rem;
 }
 .columns {
   color: var(--muted);
@@ -988,10 +950,10 @@ footer .brand {
 .matrix code {
   display: block;
   color: var(--muted);
-  font: 13px monospace;
+  font: 0.765rem monospace;
 }
 .matrix b {
-  font-size: 13px;
+  font-size: 0.765rem;
   border-radius: 20px;
   padding: 4px;
 }
@@ -999,7 +961,7 @@ footer .brand {
   text-align: left;
 }
 .matrix details p {
-  font-size: 16px;
+  font-size: 0.941rem;
 }
 .evidence {
   padding-top: 38px;
@@ -1007,7 +969,7 @@ footer .brand {
 }
 .evidence blockquote {
   font:
-    16px/1.5 DM,
+    0.941rem/1.5 DM,
     sans-serif;
   padding: 16px;
   border-radius: 12px;
@@ -1023,7 +985,7 @@ footer .brand {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   color: white;
-  font: 14px/1.6 monospace;
+  font: 0.824rem/1.6 monospace;
   padding: 12px 0 0;
   background: none;
 }
@@ -1049,15 +1011,15 @@ footer .brand {
 @media (max-width: 470px) {
   .columns,
   .matrix summary {
-    grid-template-columns: minmax(0, 1fr) 52px 52px 14px;
-    font-size: 13px;
+    grid-template-columns: minmax(0, 1fr) 3.2rem 3.2rem 1.5rem;
+    font-size: 0.765rem;
     gap: 4px;
   }
   .matrix code {
-    font-size: 11px;
+    font-size: 0.647rem;
   }
   .diff pre {
-    font-size: 12px;
+    font-size: 0.706rem;
   }
 }
 .manual {
@@ -1079,7 +1041,7 @@ footer .brand {
   border-radius: 10px;
   padding: 11px;
   width: 100%;
-  font-size: 16px;
+  font-size: 0.941rem;
   background: white;
   color: var(--ink);
 }
@@ -1089,7 +1051,7 @@ footer .brand {
   gap: 3px;
 }
 .topics a {
-  font-size: 15px;
+  font-size: 0.882rem;
   font-weight: 600;
   padding: 8px 10px;
   border-radius: 8px;
@@ -1108,11 +1070,11 @@ footer .brand {
   margin: 0 0 36px;
 }
 .chapters h2 {
-  font-size: clamp(29px, 3vw, 39px);
+  font-size: clamp(1.706rem, 3vw, 39px);
   margin-bottom: 20px;
 }
 .chapters h3 {
-  font-size: 15px;
+  font-size: 0.882rem;
   margin-top: 22px;
 }
 .chapters section {
@@ -1135,7 +1097,7 @@ footer .brand {
   border-bottom: 1px solid var(--line);
 }
 .chapters dt {
-  font-size: 15px;
+  font-size: 0.882rem;
   font-weight: 650;
 }
 .chapters dd {
@@ -1143,7 +1105,7 @@ footer .brand {
   color: var(--muted);
 }
 .chapters pre {
-  font-size: 14px;
+  font-size: 0.824rem;
   line-height: 1.55;
 }
 #preview {
@@ -1164,7 +1126,7 @@ footer .brand {
     grid-template-columns: 1fr 1fr;
   }
   .topics a {
-    font-size: 14px;
+    font-size: 0.824rem;
     padding: 5px 3px;
   }
   .chapters dl div {
@@ -1174,7 +1136,108 @@ footer .brand {
     margin-top: 5px;
   }
   .chapters pre {
-    font-size: 13px;
+    font-size: 0.765rem;
     padding: 48px 13px 15px;
+  }
+}
+
+/* Let action groups reflow independently of the illustration and code panels. */
+.actions,
+.version,
+.modes,
+.options {
+  flex-wrap: wrap;
+  row-gap: 12px;
+}
+main,
+footer,
+nav {
+  overflow-wrap: anywhere;
+}
+nav.open {
+  max-width: 100%;
+  max-height: calc(100dvh - 90px);
+  overflow: auto;
+}
+nav a,
+.modes button,
+.options button,
+#menu,
+.github {
+  min-height: 44px;
+}
+#menu,
+.github {
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+}
+@media (max-width: 760px) {
+  .actions a {
+    max-width: 100%;
+  }
+}
+
+/* Collapse navigation when the links no longer fit at the chosen text size. */
+header.wrap {
+  container-type: inline-size;
+}
+@container (max-width: 40rem) {
+  nav {
+    position: absolute;
+    top: 68px;
+    right: 0;
+    margin: 0;
+    background: var(--paper);
+    border: 1px solid var(--line);
+    box-shadow: 0 15px 20px #17372d18;
+    border-radius: 15px;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
+    min-width: 185px;
+    padding: 10px;
+  }
+  nav a {
+    padding: 11px 16px;
+  }
+  nav:not(.open) {
+    display: none;
+  }
+  #menu {
+    display: flex;
+    padding: 7px 0 7px 3px;
+    font-size: 1.235rem;
+  }
+  .github {
+    border: 0;
+    padding: 8px 0;
+    font-size: 1.176rem;
+  }
+  .github span,
+  .github svg:last-child {
+    display: none;
+  }
+}
+
+.matrix {
+  container-type: inline-size;
+}
+@container (max-width: 22rem) {
+  .matrix .columns {
+    display: none;
+  }
+  .matrix summary {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) 1.5rem;
+    gap: 8px;
+  }
+  .matrix summary span {
+    grid-column: 1 / -1;
+  }
+  .matrix summary b {
+    border-radius: 12px;
+  }
+  .matrix summary b::before {
+    content: attr(data-client) " ";
   }
 }

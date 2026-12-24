@@ -34,7 +34,7 @@ export function tutorial() {
   <p>We added a conflicting instruction to a copy of the skill. Both agents received the same request. Select any check to see how Basset scored it.</p>
   <div class="matrix">
   <div class="columns" aria-hidden="true"><span>Check</span><span>Claude</span><span>Codex</span></div>
-  ${checks.map(([rule, label, result, reason]) => `<details name="checks" ${result === "Fail" && rule !== "judge" ? "open" : ""}><summary><span>${label}<code>${rule}</code></span><b class="${result === "Pass" ? "Passed" : "Failed"}" aria-label="Claude ${result}">${result}</b><b class="Passed" aria-label="Codex pass">Pass</b></summary><p>${reason}</p></details>`).join("")}
+  ${checks.map(([rule, label, result, reason]) => `<details name="checks" ${result === "Fail" && rule !== "judge" ? "open" : ""}><summary><span>${label}<code>${rule}</code></span><b class="${result === "Pass" ? "Passed" : "Failed"}" aria-label="Claude ${result}" data-client="Claude">${result}</b><b class="Passed" aria-label="Codex pass" data-client="Codex">Pass</b></summary><p>${reason}</p></details>`).join("")}
   </div></div>
   <aside><small>04 / The result · docs/1</small><h3>Both wrote a README. Only Codex passed.</h3>
   <p>In the report, find Claude’s row under <strong>Case / agent</strong>. Under <strong>Status</strong>, check 2 failed and check 4 confirms the reviewer rejected the change.</p>
