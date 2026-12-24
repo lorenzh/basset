@@ -119,6 +119,10 @@ const scopeCards = scopes
   .join("");
 const docs = [
   [
+    "Do the tests catch real bugs?",
+    'Basset can inject a known fault into a copy of the result and check whether the tests catch it. <a href="docs/index.html#behavior">Try the zero-limit example →</a>',
+  ],
+  [
     "Which agents can I use?",
     "Basset uses ACP over standard input and output. Claude and Codex are the two built-in, tested adapters. For another compatible agent, install its adapter and save the first line below as adapters.json. Replace the example command with yours. Only use trusted commands.",
     '{"local":["my-agent","--acp"]}\n\n' +

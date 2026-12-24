@@ -17,3 +17,7 @@ Build from the repository root. The npm binary must resolve to `dist/cli.js`. Ke
 | Benchmark or eval | `src/benchmark.ts`, `src/plan.ts` | `tests/benchmark.test.ts`, `tests/benchmark-transport.test.ts` |
 | Discovery | `src/discovery.ts`, `src/discovery-report.ts` | `tests/discovery.test.ts` |
 | Smoke evidence and rendering | `src/evidence.ts`, `src/report.ts` | `tests/smoke-helpers.test.ts` |
+
+## User-facing changes
+
+Keep the English site, documentation, runnable examples and lorenzh/skills evaluating-skills guidance aligned when the evaluation contract changes. Use examples/behavior as the source for the developer page. Run node site/test-docs.mjs with the path to the Skills checkout to verify the shared example. Mark development-only behavior until release.

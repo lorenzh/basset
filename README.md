@@ -21,6 +21,10 @@ See [release instructions](https://github.com/lorenzh/basset/blob/main/docs/rele
 
 Check what the agent did alongside the final answer. Verify file changes, command order, skill activation and repeat setup. Mark a rule critical to include it in the quality gate. An explicit `judge` rule makes the cross-review binding for that trial. [See the rules and examples](docs/assertions.md).
 
+[Independent behavior checks](docs/behavior.md) run held-out Node assertions against the finished files and inject faults to see whether the workspace tests catch them.
+
+[Try the zero-limit example](examples/behavior/) with a build that supports the 0.5 behavior format.
+
 ## Try it with Collie
 
 From the Basset checkout, with [Collie](https://github.com/lorenzh/collie) checked out next to it, run
@@ -44,7 +48,7 @@ Each agent answers once by default. Set `"repeat": true` on an evaluation to rep
 
 Use `"fixtureDir": "guided"` and `"files": ["fixtures/guided/AGENTS.md"]` to stage a variant as `AGENTS.md`. The directory prefix is required on every listed file. Missing inputs fail planning. A prose description alone cannot initialize a workspace.
 
-Reviewed local trials include observed skill signals. A native invocation and visible skill text are separate signals. Missing signals cannot prove that a companion was skipped.
+Local trials record observed skill signals even without review. A native invocation and visible skill text are separate signals. Missing signals cannot prove that a companion was skipped.
  A fresh session in the other client reviews the answer against the hidden rubric. The answering provider receives the task and skill context. With `--review`, the reviewer also receives the answer, rubric, fixture text, final changes and excerpts from observed commands and their output. To run just Claude, use `--agents claude` and omit `--review`.
 
 **Use trusted inputs only.** By default, the local profile uses a temporary working directory and inherits local permissions, environment and installed plugins. Never give credentials to code or skills from an untrusted pull request. Put only synthetic data in fixtures.
@@ -143,15 +147,16 @@ Basset follows transitive dependencies in `basset.json` and inline code names of
 
 ## Skill observations
 
-The isolated benchmark records one signal per staged skill in `rows[].observations`. Only a native invocation sets the primary skill's `activation` to `native`. The local profile injects text and leaves activation unknown.
+Local and isolated benchmarks record one observation per staged skill in `rows[].observations`. Only a native call sets the primary skill's `activation` to `native`. The local profile injects instructions, so use automatic discovery to test independent selection.
 
 | Signal | Evidence from the adapter |
 | --- | --- |
-| native | Claude completed a skill call with matching skill input and label. |
-| content | A completed Codex read or command returned the full, distinct staged SKILL.md text in its terminal stream. The source path and native invocation remain unconfirmed. |
-| unknown | No qualifying evidence. This includes interrupted sessions, missing or truncated output, and unsupported adapters. |
+| native | Claude completed a Skill call with matching input and label. |
+| content | A Claude Read, Bash result or Codex terminal stream contained the complete, distinct staged skill text. |
+| partial | A recognized prefix was visible. This cannot satisfy an access assertion. |
+| unknown | No qualifying evidence, including interrupted calls and unsupported adapters. |
 
-These observations rely on trusted adapters. ACP command listings show availability. A title, path, mention in an answer or successful shell exit alone is insufficient. Basset matches Codex terminal chunks by tool ID in memory up to 512 KiB per tool call and discards the buffer. A compound command may expose several skills. Neither signal proves that the agent followed the instructions. Checks and review remain independent.
+Use `skill.visible` to require native or full content evidence and `skill.loaded` to require a native call. A path, title, prompt or correct answer alone proves neither. Check behavior separately. [See the live controls and limitations](docs/activation.md).
 
 ## Discovery benchmark
 
@@ -168,6 +173,8 @@ node dist/cli.js discovery --repo ../collie --suite examples/collie.json \
 ```
 
 In `descriptions` mode the client gets only the names, descriptions and request. It chooses one primary skill or none and can suggest a competing alternative. Even repetitions reverse catalog order. Tool use or an invalid answer makes a trial incomplete. An alternative is a reason to inspect wording. Only automatic trials can show a real skill call.
+
+For [Collie routing trials](examples/collie-routing.json), use automatic mode. Each case reuses the original eval prompt and fixtures. Every skill in `expected` needs evidence. Optional helpers belong in `allow`. The report lists unconfirmed skills separately. [See the measured results](docs/routing.md).
 
 Use `evals/discovery.json` in your project or pass a suite path. The file is a JSON array. Use a prompt or a catalog case ID. A source reuses its prompt and, in automatic mode, its fixtures.
 

@@ -1,3 +1,4 @@
+import { describeAccess } from "./activation.ts";
 import { reportGuide } from "./report-guide.ts";
 import type { Report } from "./discovery.ts";
 export function aggregate(data: Report) {
@@ -50,13 +51,24 @@ export function discoveryHtml(data: Report) {
       const details = selection
         ? [r.primary, r.alternative]
         : [
-            r.observed?.map((o) => o.skill + " (" + o.signal + ")").join(", "),
-            r.extra?.join(", "),
+            [
+              ...(r.observed ?? []),
+              ...(r.partial ?? []),
+              ...(r.diagnostics ?? []),
+            ]
+              .sort(
+                (a, b) =>
+                  (a.first?.start ?? Infinity) - (b.first?.start ?? Infinity),
+              )
+              .map(describeAccess)
+              .join(", "),
+            r.missing?.join(", ") || undefined,
+            r.extra?.join(", ") || undefined,
           ];
       return (
         "<tr>" +
         [
-          r.agent,
+          [r.agent, r.capability, r.version].filter(Boolean).join(" · "),
           r.id + " #" + r.n,
           r.expected.join(", ") || "none",
           r.allow?.join(", "),
@@ -75,6 +87,6 @@ export function discoveryHtml(data: Report) {
 <style>body{font:16px/1.5 system-ui;background:#f4f4ef;color:#143e3d;margin:5%}section{overflow:auto}div{display:flex;flex-wrap:wrap;gap:1rem;margin:1.5rem 0}article{flex:1 1 260px;padding:1.2rem;background:white;border-radius:1rem}h2{margin:0}td,th{padding:.75rem;text-align:left;border-bottom:1px solid #ddd}table{background:white;border-collapse:collapse;width:100%}th{color:white;background:#143e3d}</style>
 <small>BASSET / ${data.dryRun ? "PLAN" : "DISCOVERY"}</small><h1>${selection ? "Description choices" : "Automatic discovery"}</h1>${reportGuide}
 <p>${esc(data.inventory.length)} skills · ${esc(data.rows.length)} trials · inventory ${esc(data.revision.slice(0, 12))}</p>
-<p>${selection ? "Models chose from names and descriptions. An alternative is a possible overlap, not an observed skill call." : "Native calls and full text in tool output show access. Unknown means the expected signal was missing. A quiet control cannot prove absence."}</p>
-<div>${cards}</div><section><table><thead><tr><th>Agent</th><th>Case</th><th>Expected</th><th>Allowed</th>${selection ? "<th>Choice</th><th>Alternative</th>" : "<th>Observed</th><th>Extra</th>"}<th>Result</th><th>Tokens</th><th>ms</th></tr></thead><tbody>${rows}</tbody></table></section></html>`;
+<p>${selection ? "Models chose from names and descriptions. An alternative is a possible overlap, not an observed skill call." : "Native calls and full text in tool output show access. First access ranges show tool updates in this session. Overlapping ranges cannot prove order. Partial reads and failed calls do not count as hits. Unconfirmed lists expected skills without full evidence. Unknown means at least one expected signal was missing. A quiet control cannot prove absence."}</p>
+<div>${cards}</div><section><table><thead><tr><th>Agent</th><th>Case</th><th>Expected</th><th>Allowed</th>${selection ? "<th>Choice</th><th>Alternative</th>" : "<th>Observed</th><th>Unconfirmed</th><th>Extra</th>"}<th>Result</th><th>Tokens</th><th>ms</th></tr></thead><tbody>${rows}</tbody></table></section></html>`;
 }

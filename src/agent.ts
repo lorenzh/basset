@@ -1,7 +1,16 @@
+import { checkBehavior, type Behavior } from "./behavior.ts";
+import { recordTool, type Event } from "./tool-events.ts";
+export type { Event } from "./tool-events.ts";
+
 import { prepareAssertions, type Assertion } from "./assertions.ts";
 import { prepare, type Setup } from "./fixture.ts";
 import { capture, snapshot } from "./workspace.ts";
-import { collectOutput, observe } from "./activation.ts";
+import {
+  observe,
+  hasSkills,
+  capabilities,
+  capabilityProfile,
+} from "./activation.ts";
 import { sandbox } from "./isolated.ts";
 import { Answer } from "./answer.ts";
 import { adapters, type Agent, type Command } from "./adapters.ts";
@@ -27,20 +36,6 @@ function messagePhase(meta?: Record<string, unknown> | null) {
   return typeof phase === "string" ? phase : undefined;
 }
 
-export type Event = {
-  mcp?: boolean;
-  id: string;
-  kind?: string;
-  title?: string;
-  status?: string;
-  rawInput?: unknown;
-  content?: unknown;
-  output?: string | null;
-  stdout?: string | null;
-  stderr?: string | null;
-  resultText?: string | null;
-  exitCode?: number;
-};
 export async function run(
   agent: Agent,
   text: string,
@@ -51,6 +46,7 @@ export async function run(
   setup?: Setup,
   repeat = false,
   rules?: Assertion[],
+  behavior?: Behavior,
 ) {
   if (!command) throw Error("Unknown ACP adapter");
   const root = await mkdtemp(resolve(tmpdir(), "skill-case-"));
@@ -75,6 +71,8 @@ export async function run(
     throw e;
   }
   try {
+    const staged = hasSkills(fixtures);
+    const capability = capabilityProfile(agent, staged);
     const inspect = rules ? prepareAssertions(rules, cwd, agent) : undefined;
     const session = async () => {
       const start = Date.now();
@@ -86,6 +84,9 @@ export async function run(
         detached: true,
         stdio: ["pipe", "pipe", "ignore"],
       });
+      let activeSession: string | undefined;
+      const deniedCalls = new Set<string>();
+      let tick = 0;
       const events = new Map<string, Event>();
       const answer = new Answer();
       let model = "",
@@ -102,70 +103,40 @@ export async function run(
       try {
         await once(child, "spawn");
         const app = new ClientApp()
-          .onRequest("session/request_permission", () => {
+          .onRequest("session/request_permission", ({ params }) => {
+            if (params.sessionId === activeSession)
+              deniedCalls.add(params.toolCall.toolCallId);
             denied++;
             return { outcome: { outcome: "cancelled" as const } };
           })
-          .onNotification("session/update", ({ params: { update: u } }) => {
-            if (
-              u.sessionUpdate === "agent_message_chunk" &&
-              u.content.type === "text"
-            )
-              answer.push(
-                u.content.text,
-                messagePhase(u._meta),
-                u.messageId ?? undefined,
-              );
-            if (
-              u.sessionUpdate === "tool_call" ||
-              (u.sessionUpdate === "tool_call_update" &&
-                !events.has(u.toolCallId))
-            )
-              answer.tool();
-            if (
-              u.sessionUpdate === "tool_call" ||
-              u.sessionUpdate === "tool_call_update"
-            ) {
-              const id = u.toolCallId;
-              const e = events.get(id) ?? { id };
-              if (u._meta?.is_mcp_tool_call === true) e.mcp = true;
-              for (const key of [
-                "kind",
-                "status",
-                "title",
-                "rawInput",
-                "content",
-              ] as const)
-                if (u[key] != null) Object.assign(e, { [key]: u[key] });
-              if ((isolated || originals || rules) && agent === "codex")
-                collectOutput(e, u._meta);
-              if ((originals || rules) && e.kind === "execute") {
-                const exit = u._meta?.terminal_exit as
-                  { terminal_id?: string; exit_code?: number } | undefined;
-                const raw = u.rawOutput;
-                const result =
-                  raw && typeof raw === "object"
-                    ? (raw as Record<string, unknown>)
-                    : {};
-                const code =
-                  (exit?.terminal_id === id ? exit.exit_code : undefined) ??
-                  result.exit_code ??
-                  result.exitCode;
-                if (typeof code === "number" && Number.isSafeInteger(code))
-                  e.exitCode = code;
-                // Keep final results distinct from streamed terminal evidence.
-                // Some adapters send a shorter summary after the last delta.
-                for (const key of ["stdout", "stderr"] as const) {
-                  const value = result[key];
-                  if (typeof value === "string")
-                    e[key] = Buffer.byteLength(value) > 524288 ? null : value;
-                }
-                if (typeof raw === "string" && raw)
-                  e.resultText = Buffer.byteLength(raw) > 524288 ? null : raw;
+          .onNotification(
+            "session/update",
+            ({ params: { sessionId, update: u } }) => {
+              if (!activeSession || sessionId !== activeSession) return;
+              if (
+                u.sessionUpdate === "agent_message_chunk" &&
+                u.content.type === "text"
+              )
+                answer.push(
+                  u.content.text,
+                  messagePhase(u._meta),
+                  u.messageId ?? undefined,
+                );
+              if (
+                u.sessionUpdate === "tool_call" ||
+                u.sessionUpdate === "tool_call_update"
+              ) {
+                if (!events.has(u.toolCallId)) answer.tool();
+                recordTool(
+                  events,
+                  u,
+                  agent,
+                  !!(staged || originals || rules),
+                  ++tick,
+                );
               }
-              events.set(id, e);
-            }
-          });
+            },
+          );
         const stream = ndJsonStream(
           Writable.toWeb(child.stdin),
           Readable.toWeb(child.stdout) as ReadableStream<Uint8Array>,
@@ -173,15 +144,7 @@ export async function run(
         return await app.connectWith(stream, async (c) => {
           const init = await c.request("initialize", {
             protocolVersion: PROTOCOL_VERSION,
-            clientCapabilities:
-              agent === "codex"
-                ? {
-                    _meta: {
-                      jetbrains: { air: {} },
-                      terminal_output_delta: true,
-                    },
-                  }
-                : {},
+            clientCapabilities: capabilities(capability),
           });
           version = init.agentInfo?.version ?? "";
           step = "session";
@@ -193,6 +156,7 @@ export async function run(
             session.configOptions?.find((o) => o.category === "model")
               ?.currentValue ?? "",
           );
+          activeSession = session.sessionId;
           step = "prompt";
           const result = await c.request("session/prompt", {
             sessionId: session.sessionId,
@@ -210,16 +174,24 @@ export async function run(
             else if (model === "default") model = "";
           }
           const calls = [...events.values()];
+          for (const call of calls)
+            if (deniedCalls.has(call.id)) call.blocked = true;
           const observations =
-            isolated || originals || rules
-              ? observe(agent, calls, fixtures, result.stopReason)
+            staged || isolated || originals || rules
+              ? observe(
+                  agent,
+                  calls,
+                  fixtures,
+                  result.stopReason,
+                  box ? "/work" : cwd,
+                )
               : undefined;
           const workspace = originals
             ? capture(cwd, originals, calls)
             : undefined;
           if (workspace && observations)
             workspace.evidence.skills =
-              "Observed tool signals only. Unknown does not prove absence. Content means visible text, not native activation. " +
+              "Observed tool signals only. Partial reads do not establish full access. Unknown does not prove absence. Content means visible text, not native activation. " +
               JSON.stringify(
                 observations.filter((o) => o.signal !== "unknown"),
               );
@@ -238,6 +210,7 @@ export async function run(
             workspace,
             observations,
             agent,
+            capability,
             implementation: init.agentInfo?.name,
             model,
             version,
@@ -345,6 +318,11 @@ export async function run(
         }),
       );
     }
+    if (behavior && first.stop === "end_turn" && first.answer.trim())
+      first.assertions = [
+        ...(first.assertions ?? []),
+        ...checkBehavior(cwd, behavior),
+      ];
     return { ...first, repeatUsage, repeatChanges };
   } finally {
     await rm(root, { recursive: true, force: true });

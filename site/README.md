@@ -11,3 +11,5 @@ Pull requests build a downloadable preview. The release workflow publishes the s
 The docs/1 tutorial compares two public Basset HTML reports in `site/examples/`. The first run used an intentionally modified skill. The second used the original skill with identical test inputs and four assertions. The retest snapshot includes the same gate applied offline with the CLI. Keep private evidence, transcripts and raw workspaces out of the site. Update the comparison and its checks together when replacing a snapshot.
 
 The developer reference at `site/dist/docs/index.html` shares its sample files with `site/test-docs.mjs`. After `npm run build`, run `node site/test-docs.mjs` to validate the examples and preview calls without model credentials.
+
+The developer page embeds the files in [examples/behavior](../examples/behavior/). Run `node site/test-docs.mjs <skills-checkout>` to compare the live sample with the documentation and evaluating-skills snippets. The example's original bug and its strong and weak regression tests run under Bubblewrap in `npm test`.
