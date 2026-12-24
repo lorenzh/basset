@@ -1,3 +1,11 @@
+## v0.7.0
+<!-- base: dee8e398024386dfdd47f6fe7d40bd25699adeae -->
+<!-- bump: minor -->
+
+npm package @losoft/basset@0.7.0
+
+- feat: configure ACP session deadlines and improve responsive report navigation (#39)
+
 ## v0.6.2
 <!-- base: acadd4414b6a62d15f94c1c69f7926927e022ddb -->
 <!-- bump: patch -->
