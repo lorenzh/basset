@@ -1,3 +1,11 @@
+## v0.8.0
+<!-- base: 372938ceecc171e35eabb1832de35c0f1cafd3cd -->
+<!-- bump: minor -->
+
+npm package @losoft/basset@0.8.0
+
+- feat: validate stack dependencies and verify which installed skill clients read (#41)
+
 ## v0.7.0
 <!-- base: dee8e398024386dfdd47f6fe7d40bd25699adeae -->
 <!-- bump: minor -->
