@@ -7,6 +7,7 @@ import { prepare, type Setup } from "./fixture.ts";
 import { capture, snapshot } from "./workspace.ts";
 import {
   observe,
+  shadowedSkills,
   hasSkills,
   capabilities,
   capabilityProfile,
@@ -15,6 +16,7 @@ import { sandbox } from "./isolated.ts";
 import { Answer } from "./answer.ts";
 import { adapters, type Agent, type Command } from "./adapters.ts";
 export { agents, type Agent } from "./adapters.ts";
+import { realpathSync } from "node:fs";
 import { once } from "node:events";
 import {
   ClientApp,
@@ -23,9 +25,16 @@ import {
 } from "@agentclientprotocol/sdk";
 import { spawn } from "node:child_process";
 import { Readable, Writable } from "node:stream";
-import { mkdtemp, rm, readdir, mkdir, writeFile } from "node:fs/promises";
+import {
+  lstat,
+  mkdtemp,
+  rm,
+  readdir,
+  mkdir,
+  writeFile,
+} from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { resolve, dirname } from "node:path";
+import { resolve, dirname, relative } from "node:path";
 
 // codex-acp exposes message phases through the JetBrains Air extension.
 function messagePhase(meta?: Record<string, unknown> | null) {
@@ -69,16 +78,29 @@ async function runSession(
   let cwd = root;
   let box: ReturnType<typeof sandbox> | undefined;
   try {
-    if (setup) {
-      if (isolated)
-        throw Error("Cannot prepare a local fixture for isolated discovery");
-      cwd = prepare(root, setup);
-    }
-    box = isolated ? sandbox(agent, cwd) : undefined;
+    if (setup) cwd = prepare(root, setup, isolated);
+    box = isolated
+      ? sandbox(agent, root, "/work" + cwd.slice(root.length))
+      : undefined;
     for (const [file, body] of Object.entries(fixtures)) {
       const path = resolve(cwd, file);
       if (!path.startsWith(cwd + "/")) throw Error("Invalid fixture");
-      await mkdir(dirname(path), { recursive: true });
+      // Never follow a builder-provided symlink during host-side staging.
+      let parent = cwd;
+      for (const part of relative(cwd, dirname(path))
+        .split("/")
+        .filter(Boolean)) {
+        parent = resolve(parent, part);
+        try {
+          await mkdir(parent);
+        } catch (err) {
+          if (
+            (err as NodeJS.ErrnoException).code !== "EEXIST" ||
+            !(await lstat(parent)).isDirectory()
+          )
+            throw err;
+        }
+      }
       await writeFile(path, body, { flag: "wx" });
     }
     if (setup && originals) originals = snapshot(cwd);
@@ -88,6 +110,7 @@ async function runSession(
   }
   try {
     const staged = hasSkills(fixtures);
+    const shadowed = setup ? shadowedSkills(root, cwd, fixtures) : undefined;
     const capability = capabilityProfile(agent, staged);
     const inspect = rules ? prepareAssertions(rules, cwd, agent) : undefined;
     const session = async () => {
@@ -169,7 +192,7 @@ async function runSession(
           version = init.agentInfo?.version ?? "";
           step = "session";
           const session = await c.request("session/new", {
-            cwd: box ? "/work" : cwd,
+            cwd: box?.cwd ?? cwd,
             mcpServers: [],
           });
           model = String(
@@ -193,6 +216,8 @@ async function runSession(
               model = [...new Set(ids.map((i) => i.model))].sort().join("+");
             else if (model === "default") model = "";
           }
+          if (setup && realpathSync(cwd) !== cwd)
+            throw Error("Fixture directory changed during execution");
           const calls = [...events.values()];
           for (const call of calls)
             if (deniedCalls.has(call.id)) call.blocked = true;
@@ -203,7 +228,8 @@ async function runSession(
                   calls,
                   fixtures,
                   result.stopReason,
-                  box ? "/work" : cwd,
+                  box?.cwd ?? cwd,
+                  shadowed,
                 )
               : undefined;
           const workspace = originals

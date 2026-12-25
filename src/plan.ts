@@ -1,3 +1,4 @@
+import { dependencies, type Diagnostic } from "./dependencies.ts";
 import { readBehavior, type Behavior } from "./behavior.ts";
 import { readAssertions, type Assertion, type Finding } from "./assertions.ts";
 import { fixture, type Fixture } from "./fixture.ts";
@@ -120,7 +121,7 @@ export function skillFiles(root: string, dir: string) {
   }
   return files;
 }
-export function catalog(root: string) {
+export function catalog(root: string, report?: (d: Diagnostic) => void) {
   const suites = new Map<
     string,
     { dir: string; evalDir: string; deps: Set<string>; cases: Case[] }
@@ -165,10 +166,6 @@ export function catalog(root: string) {
       throw Error("Invalid or ambiguous skill " + skill);
     const evalDir = dir.replace(/^skills\//, "evals/");
     const deps = new Set<string>(config.dependencies?.[skill] ?? []);
-    for (const m of body.matchAll(
-      /\bload (?:the )?(?:installed )?`([a-z0-9-]+)`/gi,
-    ))
-      deps.add(m[1]);
     const cases: Case[] = [];
     const pathEval = evalDir + "/evals.json";
     if (existsSync(resolve(root, pathEval))) {
@@ -281,15 +278,7 @@ export function catalog(root: string) {
   const resources = new Map(
     [...suites].map(([id, s]) => [id, skillFiles(root, s.dir)]),
   );
-  // Also resolve optional sibling skills named in inline code in instructions.
-  for (const [id, s] of suites) {
-    for (const [file, text] of Object.entries(resources.get(id)!)) {
-      if (!file.endsWith(".md")) continue;
-      for (const match of text.matchAll(/`([a-z0-9_-]+)`/gi)) {
-        if (match[1] !== id && suites.has(match[1])) s.deps.add(match[1]);
-      }
-    }
-  }
+  dependencies(suites, resources, config.validation, report);
   for (const [name, suite] of suites) {
     if (!suite.cases.length) continue;
     const closure = new Set([name]);

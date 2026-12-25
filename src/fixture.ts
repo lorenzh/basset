@@ -1,3 +1,4 @@
+import { fixtureBox } from "./isolated.ts";
 import { execFileSync } from "node:child_process";
 import { realpathSync, statSync } from "node:fs";
 import { resolve, sep } from "node:path";
@@ -23,20 +24,28 @@ export function fixture(mode: unknown, cwd: unknown): Fixture | undefined {
 }
 
 // Only an explicit local CLI path can select executable code. Case data is argv.
-export function prepare(root: string, setup: Setup) {
+export function prepare(root: string, setup: Setup, isolated = false) {
   const project = resolve(root, "project");
-  execFileSync(setup.script, [project, setup.mode], {
-    cwd: root,
-    timeout: 30000,
-    stdio: "ignore",
-    env: {
-      PATH: process.env.PATH,
-      HOME: root,
-      LANG: "C.UTF-8",
-      npm_config_ignore_scripts: "true",
-      npm_config_cache: resolve(root, ".npm"),
+  execFileSync(
+    isolated ? "/usr/bin/bwrap" : setup.script,
+    isolated
+      ? fixtureBox(root, setup.script, setup.mode)
+      : [project, setup.mode],
+    {
+      cwd: root,
+      timeout: 30000,
+      stdio: "ignore",
+      env: {
+        PATH: isolated ? "/runtime:/usr/bin:/bin" : process.env.PATH,
+        HOME: isolated ? "/home/builder" : root,
+        LANG: "C.UTF-8",
+        npm_config_ignore_scripts: "true",
+        npm_config_cache: isolated
+          ? "/home/builder/.npm"
+          : resolve(root, ".npm"),
+      },
     },
-  });
+  );
   const cwd = resolve(project, setup.cwd ?? "");
   if (
     (cwd !== project && !cwd.startsWith(project + sep)) ||

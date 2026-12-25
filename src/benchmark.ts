@@ -153,8 +153,6 @@ export async function benchmark(args: string[]) {
   }
   const script = v["fixture-script"] ? resolve(v["fixture-script"]) : undefined;
   const named = jobs.filter((j) => j.task.fixture);
-  if (script && isolated)
-    throw Error("Fixture scripts require the local profile");
   if (script && named.length) {
     const revision = hash(readFileSync(script, "base64"));
     for (const task of new Set(named.map((j) => j.task)))

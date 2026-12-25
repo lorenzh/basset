@@ -16,7 +16,10 @@ export function frontmatter(name: string, source: string) {
 }
 export function validateRepo(path: string) {
   const root = resolve(path),
-    suites = catalog(root);
+    suites = catalog(root, (d) => {
+      if (d.level !== "error")
+        console.error(d.level + " " + d.path + " " + d.message);
+    });
   let total = 0;
   for (const [name, s] of suites) {
     frontmatter(name, local(root, s.dir + "/SKILL.md"));

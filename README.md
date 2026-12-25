@@ -128,7 +128,7 @@ node dist/cli.js eval --repo ../collie --case collie-worktrees/in-worktree \
   --agents claude,codex --review --mode full --max-runs 4 --local
 ```
 
-Basset passes a new project path and the fixture name as separate arguments. The script runs with your host permissions and a temporary home. Inspect it before use. No script is selected by repository data. Plans read the script for its fingerprint without running it. A selected named case without a builder stops at a plan. The isolated profile does not run host fixture scripts.
+Basset passes a new project path and the fixture name as separate arguments. The local profile runs the script with your host permissions and a temporary home. Inspect it before use. No script is selected by repository data. Plans read the script for its fingerprint without running it. A selected named case without a builder stops at a plan. The isolated profile does not run host fixture scripts.
 
 The script has 30 seconds to build the project. The working directory must exist and stay inside the project. Basset stages additional files there, snapshots that directory and starts the answering agent. Sibling worktrees and changes outside that directory are outside the file comparison. Command records may still provide evidence. Each trial starts from scratch. Setup described only in prose must be represented by fixtures to be reproducible.
 
@@ -313,3 +313,34 @@ basset gate results/benchmark/run.json examples/gate.json
 - Enforcement returns 0 for pass, 1 for a quality failure and 2 for incomplete coverage, interrupted trials, missing comparisons or an empty selection. An enabled gate can tolerate undecided reviews within the coverage limit. A benchmark still fails on any deterministic failure. Report-only leaves the benchmark exit code unchanged and the standalone scoring command returns zero for a valid report. Configuration errors always fail.
 
 The live report includes the policy and each agent's counts, percentages and blocking reasons. Use an always-running artifact step to retain the report on failure. Keep the policy on a trusted branch so a change under evaluation cannot lower its own threshold.
+
+### Stack validation (0.8.0)
+
+Merge [this policy](examples/self-contained.json) into the root `basset.json` and run `basset validate`. No adapter or login is needed. A missing declared dependency, required skill load, ambiguous catalog name or broken relative Markdown link blocks the run. Optional external routes give a warning or an informational fallback. Cycles are informational.
+
+Set `validation.selfContained` to reject unresolved routing hints too. List intentional exceptions in `validation.allowedExternalSkills`. An exception does not install or authenticate a provider. The scanner follows inline code names in Markdown instructions, including packaged references, and skips fenced examples. It cannot resolve arbitrary prose or prove which installation a client used. Test competing installations separately.
+
+The isolated profile now runs a trusted `--fixture-script` in a separate offline Bubblewrap process without a login. Supply a self-contained executable. The project and its sibling Git remotes retain stable paths under /work. The adapter still needs a login and network access. The local profile runs the builder on the host.
+
+For verbose browser checks print short lines such as `PASS navigation 320px` or `FAIL empty name` to stdout. Basset keeps a bounded selection from the middle of long output for private review. These lines are claims from the command, never an automatic pass.
+
+For nested named fixtures Basset checks ancestor Claude skill directories inside the fixture. A native call by name alone is ambiguous when another copy is present. A verified full-text read can still demonstrate content access. This check covers the staged project tree, not arbitrary global plugins or client-specific aliases.
+
+### Verify a real installation (0.8.0)
+
+Compare a single installed skill directory with a trusted checkout of the same version. The [example](examples/installation.sh) works offline. Basset never runs transcript commands or contacts a model.
+
+```sh
+node dist/cli.js installation --repo ../collie --skill collie-ship --installed .agents/skills/collie-ship
+```
+
+Add `--trace session.jsonl --client codex` for one completed Codex exec JSONL turn or use `--client claude` for Claude stream-json. Set `--cwd` to the client's working directory and `--client-path` to the exact skill directory visible inside an isolated client. Only use mappings you control. Keep raw logs private.
+
+| Result | Exit | Evidence |
+|---|---:|---|
+| installed | 0 | Files match. No trace supplied. |
+| verified | 0 | Files match and the expected path and instructions were observed. |
+| modified / conflict | 1 | Installed files differ or the client read another copy, even before a correct read. |
+| unknown | 2 | Evidence missing, incomplete or ambiguous. Invalid inputs also exit 2. |
+
+Supported signals include Claude Skill and Read results and direct Codex cat or head commands with complete output. Compound commands and aliases can obscure reads. This checks observed access against a trusted path. It cannot authenticate logs, exclude unobserved reads or prove the agent followed the instructions.

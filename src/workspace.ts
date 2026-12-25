@@ -112,10 +112,37 @@ export function capture(
       3600,
       Math.floor(remaining / (executions.length - commands)),
     );
-    const clip = (value: string, limit: number) => {
+    const clip = (value: string, limit: number, output = false) => {
       value = redact(value);
       if (value.length <= limit) return value;
       skipped++;
+      // Preserve short named results from the middle of verbose test output.
+      // Keep them verbatim, bounded and explicitly separate from the exit status.
+      if (output && limit >= 360) {
+        const edge = Math.floor(limit / 4);
+        const middle = value.slice(edge, -edge).split("\n").slice(1, -1);
+        const checks = middle.filter(
+          (line) =>
+            /^\s*(?:PASS|FAIL|CHECK|ASSERT|ok|not ok|✓|✗)(?:\s|:)/i.test(
+              line,
+            ) && line.length <= 220,
+        );
+        const selected: string[] = [];
+        let room = limit - 2 * edge - 40;
+        for (const line of checks) {
+          if (line.length + 1 > room) continue;
+          selected.push(line);
+          room -= line.length + 1;
+        }
+        if (selected.length)
+          return [
+            value.slice(0, edge),
+            "[truncated]",
+            ...selected,
+            "[truncated]",
+            value.slice(-edge),
+          ].join("\n");
+      }
       const half = Math.floor((limit - 16) / 2);
       return value.slice(0, half) + "\n[truncated]\n" + value.slice(-half);
     };
@@ -134,7 +161,9 @@ export function capture(
       "command-" + ++commands,
       header +
         parts
-          .map(([label, value]) => "\n" + label + ":\n" + clip(value, limit))
+          .map(
+            ([label, value]) => "\n" + label + ":\n" + clip(value, limit, true),
+          )
           .join(""),
       budget,
     );

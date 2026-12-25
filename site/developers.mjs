@@ -115,7 +115,7 @@ export function developers(code, workflow, version) {
       ],
       [
         "--fixture-script PATH",
-        "Local profile only. The builder receives the new project path and fixture name. Timeout is 30 seconds.",
+        "Local builders run on the host. From 0.8.0, isolated builders run offline without a login. The builder receives the new project path and fixture name. Timeout is 30 seconds.",
       ],
     ])}
     <p>Inspect builders before running them. A dry run reads the script without executing it.</p>`,
@@ -183,6 +183,14 @@ export function developers(code, workflow, version) {
         "Change after model alias, adapter binary or external configuration changes.",
       ],
     ])}
+    <h3>Self-contained stacks · 0.8.0</h3>
+    <p>Run <code>basset validate</code> to check packaged Markdown links and explicit skill loads. Use strict validation for a standalone stack. Optional external routes then fail unless listed as exceptions. Static checks cannot prove provider selection. In nested Claude fixtures, a name-only invocation remains unknown when an ancestor also contains that skill.</p>
+    <h3>Which copy did the client read?</h3>
+    <p>Compare the installed directory with a trusted checkout of the same version. Add one private Codex exec or Claude stream-json session for evidence.</p>
+    ${code("basset installation --repo ../collie --skill collie-ship --installed .agents/skills/collie-ship --client codex --trace session.jsonl")}
+    <p><code>installed</code> confirms files alone. <code>verified</code> also requires the expected path and instructions. A foreign read still counts as a conflict if the client later corrects it. Exit 1 flags differences and conflicts. Exit 2 means insufficient evidence or invalid input. Check behavior separately.</p>
+    ${code('{"validation":{"selfContained":true,"allowedExternalSkills":[]}}', "Copy validation policy")}
+    <p>For browser reviews, print short named results like <code>PASS navigation 320px</code>. Basset preserves selected lines from verbose command output. Reviewers still need evidence for each claim.</p>
     <h3>Example dependency in basset.json</h3>${code('{"dependencies":{"release-note":["prose"]}}', "Copy dependencies")}
     <p>If both skills exist, changing prose also selects release-note under <code>affected</code>.</p>`,
     ],

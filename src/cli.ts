@@ -109,6 +109,7 @@ async function main() {
     return console.log(`Basset · @losoft/basset
   basset --version
   basset validate [--repo PATH]
+  basset installation --skill NAME --installed DIR [--repo PATH] [--trace JSONL --client claude|codex --cwd PATH --client-path DIR]
   basset eval | benchmark [--repo PATH] [--agents NAME,NAME] [--adapters FILE] [--case skill/id]
     [--mode incremental|full|retry] [--fixture-script PATH] [--cache-key STRING]
     [--scope all|changed|affected|failed] [--base REF] [--baseline run.json]
@@ -118,6 +119,8 @@ async function main() {
   basset gate run.json policy.json
   basset report [run.json|plan.json]
   basset smoke --local [claude|codex] [--review]  (installed Collie plugin)`);
+  if (cmd === "installation")
+    return (await import("./installation.ts")).installation(args);
   if (cmd === "discovery")
     return (await import("./discovery.ts")).discovery(args);
   if (cmd === "benchmark" || cmd === "eval")

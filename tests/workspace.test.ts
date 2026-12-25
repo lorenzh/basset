@@ -162,3 +162,24 @@ test("redact before truncation and report oversized streams", (t) => {
   assert.match(evidence["command-1"], /omitted, too large/);
   assert.equal(summary.skipped, 1);
 });
+
+test("retain named browser results between verbose logs after redaction", (t) => {
+  const { dir } = fixture(t);
+  const { evidence } = capture(dir, {}, [
+    {
+      id: "browser",
+      kind: "execute",
+      stdout:
+        "x".repeat(5000) +
+        "\nPASS navigation 320px\nFAIL form token=private\n" +
+        "y".repeat(5000),
+      exitCode: 1,
+    },
+  ]);
+  assert.match(
+    evidence["command-1"],
+    /Exit code: 1.*PASS navigation 320px.*FAIL form/s,
+  );
+  assert.doesNotMatch(evidence["command-1"], /private/);
+  assert.ok(evidence["command-1"].length <= 3600);
+});
