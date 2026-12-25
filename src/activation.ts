@@ -1,13 +1,14 @@
 import type { ClientCapabilities } from "@agentclientprotocol/sdk";
 import type { Event } from "./tool-events.ts";
-import { resolve } from "node:path";
+import { lstatSync } from "node:fs";
+import { dirname, resolve } from "node:path";
 
 export type Signal = "native" | "content" | "partial" | "unknown";
 export type Observation = {
   skill: string;
   signal: Signal;
   first?: Event["span"];
-  diagnostic?: "failed-output";
+  diagnostic?: "failed-output" | "ambiguous-provider";
   route?: "skill" | "read" | "shell" | "terminal";
 };
 
@@ -40,12 +41,44 @@ function decodeRead(text: string) {
   return lines.map((line) => line.slice(line.indexOf("\t") + 1)).join("\n");
 }
 
+// A name-only invocation cannot identify a provider when a fixture also
+// supplies the same registration in an ancestor directory.
+export function shadowedSkills(
+  root: string,
+  cwd: string,
+  files: Record<string, string>,
+) {
+  const result = new Set<string>();
+  for (let dir = cwd; dir !== root;) {
+    const next = dirname(dir);
+    if (next === dir) throw Error("Invalid fixture root");
+    dir = next;
+    for (const file of Object.keys(files)) {
+      const match = entry.exec(file);
+      if (!match || match[1] !== ".claude") continue;
+      let path = dir;
+      for (const part of file.split("/")) {
+        path = resolve(path, part);
+        const stat = lstatSync(path, { throwIfNoEntry: false });
+        if (!stat) break;
+        if (stat.isSymbolicLink() || part === "SKILL.md") {
+          result.add(match[2]);
+          break;
+        }
+        if (!stat.isDirectory()) break;
+      }
+    }
+  }
+  return result;
+}
+
 export function observe(
   agent: string,
   events: Event[],
   files: Record<string, string>,
   stop: string,
   cwd?: string,
+  shadowed = new Set<string>(),
 ): Observation[] {
   const prefix = agent === "claude" ? ".claude" : ".agents";
   const staged = Object.entries(files).flatMap(([path, text]) => {
@@ -81,13 +114,19 @@ export function observe(
         e.kind === "other" &&
         e.title === "Load skill: " + skill &&
         input?.skill === skill
-      )
+      ) {
+        if (shadowed.has(skill)) {
+          if (best.signal === "unknown")
+            best = { ...unknown, diagnostic: "ambiguous-provider" };
+          continue;
+        }
         return {
           skill,
           signal: "native",
           route: "skill",
           first: best.signal === "content" ? best.first : e.span,
         };
+      }
       if (
         !unique ||
         best.signal === "content" ||
@@ -161,6 +200,8 @@ export function observe(
 }
 
 export function describeAccess(o: Observation) {
+  if (o.diagnostic === "ambiguous-provider")
+    return o.skill + " · unknown (same name in multiple installations)";
   if (o.diagnostic === "failed-output")
     return o.skill + " · unknown (full text in failed call)";
   const span = o.first

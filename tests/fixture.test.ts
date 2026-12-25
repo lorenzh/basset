@@ -80,6 +80,12 @@ test("an explicit local fixture script prepares a fresh nested cwd and baseline"
   const plan = () => JSON.parse(readFileSync(file("out/plan.json"), "utf8"));
   assert.equal(plan().blocked, undefined);
   const id = plan().rows[0].fingerprint;
+  assert.equal(
+    cli("--dry-run", "--profile", "isolated", "--fixture-script", script)
+      .status,
+    0,
+  );
+  assert.equal(plan().blocked, undefined);
   const body = readFileSync(script, "utf8");
   writeFileSync(script, body + "# changed\n");
   assert.equal(cli("--dry-run", "--fixture-script", script).status, 0);
@@ -96,5 +102,33 @@ test("an explicit local fixture script prepares a fresh nested cwd and baseline"
   assert.throws(
     () => prepare(file("escape"), { script, mode: "existing", cwd: "outside" }),
     /Unsafe/,
+  );
+});
+
+test("isolated builder uses a stable nested cwd without adapter credentials", (t) => {
+  if (
+    process.platform !== "linux" ||
+    !existsSync("/usr/bin/bwrap") ||
+    spawnSync("/usr/bin/bwrap", [
+      "--unshare-net",
+      "--ro-bind",
+      "/",
+      "/",
+      "true",
+    ]).status !== 0
+  )
+    return t.skip("Bubblewrap unavailable");
+  const root = mkdtempSync(join(tmpdir(), "basset-box-"));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const script = join(root, "build");
+  writeFileSync(
+    script,
+    '#!/bin/sh\nset -eu\ntest ! -e /home/agent\ntest ! -e /runtime/node_modules\nmkdir -p "$1/nested"\necho "$1:$2" > "$1/nested/check"\n',
+    { mode: 0o700 },
+  );
+  const dir = prepare(root, { script, mode: "example", cwd: "nested" }, true);
+  assert.equal(
+    readFileSync(join(dir, "check"), "utf8"),
+    "/work/project:example\n",
   );
 });

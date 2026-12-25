@@ -218,3 +218,23 @@ test("failed compound output stays diagnostic even with a complete skill", () =>
     "content",
   );
 });
+
+test("a same-name parent makes native calls ambiguous without losing verified reads", () => {
+  const shadowed = new Set(["prose"]);
+  const signals = (events: Event[]) =>
+    observe("claude", events, claude, "end_turn", "/work/project", shadowed)[0];
+  assert.equal(signals([native]).signal, "unknown");
+  assert.equal(signals([native]).diagnostic, "ambiguous-provider");
+  const read: Event = {
+    id: "read",
+    name: "Read",
+    kind: "read",
+    status: "completed",
+    rawInput: { file_path: "/work/project/.claude/skills/prose/SKILL.md" },
+    resultText: body
+      .split("\n")
+      .map((s, i) => i + 1 + "\t" + s)
+      .join("\n"),
+  };
+  assert.equal(signals([native, read]).signal, "content");
+});
