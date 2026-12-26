@@ -1,42 +1,24 @@
 name: Basset
 on:
-  push:
-    branches: [main]
-  pull_request:
   workflow_dispatch:
     inputs:
-      mode:
-        type: choice
-        options: [incremental, full, retry]
-        default: incremental
-      scope:
-        type: choice
-        options: [all, changed, affected, failed]
-        default: all
-      base:
-        description: Collie Git ref for changed or affected
-        default: HEAD~1
       live:
-        description: Run the legacy trusted Claude case on main after approval
+        description: Must remain false for this offline verification
         type: boolean
         default: false
-      baseline:
-        description: Optional run.json path in checkout
-        default: ""
 
 permissions:
   contents: read
 
-# PRs supply data only. Install and execute the trusted base revision.
-# The release bot dispatches the prepared SHA for full, credential-free structure checks.
+# Run only the structural jobs against the reviewed K10 parent commit.
 env:
-  BASSET_SOURCE: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
-  BASSET_REVISION: ${{ github.event.pull_request.head.sha || github.sha }}
-  BASSET_TRUST: ${{ (github.event_name == 'pull_request' || github.ref == 'refs/heads/release/next') && 'pr' || 'main' }}
+  BASSET_SOURCE: lorenzh/basset
+  BASSET_REVISION: 'b68f08bead5497e6f2f5ec64270fdbc52974cd87'
+  BASSET_TRUST: pr
 
 jobs:
   checks:
-    if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main' || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/release/next' && inputs.live == false)
+    if: github.event_name == 'workflow_dispatch' && github.repository == 'lorenzh/basset' && github.ref == 'refs/heads/ci/k10-b3f82c0e' && inputs.live == false
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -50,7 +32,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
-          ref: ${{ github.event.pull_request.base.sha || github.sha }}
+          ref: 'b68f08bead5497e6f2f5ec64270fdbc52974cd87'
           path: verifier
           persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
@@ -99,12 +81,12 @@ jobs:
 
   collect:
     needs: checks
-    if: always() && (github.event_name == 'pull_request' || github.ref == 'refs/heads/main' || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/release/next' && inputs.live == false))
+    if: always() && (github.event_name == 'workflow_dispatch' && github.repository == 'lorenzh/basset' && github.ref == 'refs/heads/ci/k10-b3f82c0e' && inputs.live == false)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
-          ref: ${{ github.event.pull_request.base.sha || github.sha }}
+          ref: 'b68f08bead5497e6f2f5ec64270fdbc52974cd87'
           persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
@@ -119,31 +101,3 @@ jobs:
         env:
           BASSET_CHECKS_RESULT: ${{ needs.checks.result }}
         run: node scripts/ci-matrix.mjs collect
-
-  trusted-legacy-case:
-    needs: collect
-    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.live
-    environment: basset-live
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          ref: ${{ github.sha }}
-          persist-credentials: false
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          repository: lorenzh/collie
-          ref: 4c41558fd5dd7e0fd765581e001d12278dbdc69a
-          path: collie
-          fetch-depth: 0
-          persist-credentials: false
-      - uses: ./
-        with:
-          repo: collie
-          mode: ${{ inputs.mode }}
-          scope: ${{ inputs.scope }}
-          base: ${{ inputs.base }}
-          baseline: ${{ inputs.baseline }}
-          case: prose/1
-          dry-run: 'false'
-          anthropic-api-key: ${{ secrets.ANTHROPIC_API_KEY }}
