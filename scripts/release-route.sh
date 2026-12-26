@@ -1,11 +1,24 @@
 #!/usr/bin/env bash
 set -euo pipefail
-# Only a merged release PR from this repository can enter a publishing job.
+# Stable publication requires a release PR. RC1 uses a separate, explicit main dispatch.
 route=${MODE:-prepare}
-case "$route" in prepare|preview|finish) ;; *) exit 1 ;; esac
 bump=${BUMP:-auto}
 version=$(node -p "require('./package.json').version")
 [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+case "$route" in
+  preview-rc|publish-rc)
+    [[ "$version" == 0.8.0 && "$bump" == auto ]]
+    [[ "$GITHUB_EVENT_NAME" == workflow_dispatch && "$GITHUB_REPOSITORY" == lorenzh/basset ]]
+    [[ "$GITHUB_REF" == refs/heads/main && "$GITHUB_REF_PROTECTED" == true ]]
+    if [[ "$route" == publish-rc ]]; then
+      [[ "$EXPECTED_SHA" =~ ^[0-9a-f]{40}$ && "$EXPECTED_SHA" == "$GITHUB_SHA" ]]
+      [[ "$EXPECTED_SHA512" =~ ^[0-9a-f]{128}$ ]]
+    fi
+    printf 'mode=%s\nbump=current\n' "$route" >> "$GITHUB_OUTPUT"
+    exit 0 ;;
+  prepare|preview|finish) ;;
+  *) exit 1 ;;
+esac
 if [[ "$GITHUB_EVENT_NAME" == push || "$route" == finish ]]; then
   prs=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/pulls")
   if jq -e --arg sha "$GITHUB_SHA" --arg repo "$GITHUB_REPOSITORY" '
@@ -25,6 +38,14 @@ if [[ "$GITHUB_EVENT_NAME" == push || "$route" == finish ]]; then
   elif [[ "$route" == finish ]]; then
     echo "Finish requires the merged release commit" >&2
     exit 1
+  elif [[ "$version" == 0.8.0 ]] && ! jq -e --arg sha "$GITHUB_SHA" --arg repo "$GITHUB_REPOSITORY" '
+    map(select(.merged_at and .merge_commit_sha == $sha and .base.ref == "main")) |
+    length == 1 and (.[0].head | .repo.full_name and .ref and
+      (.repo.full_name != $repo or
+       (.ref != "integration/v1-bootstrap" and .ref != "integration/v1-bootstrap-cleanup")))' <<<"$prs" >/dev/null; then
+    # Neither integration merge nor a missing PR association should propose 0.8.1.
+    echo "Waiting for an ordinary, unambiguous main merge before preparing a release." >> "$GITHUB_STEP_SUMMARY"
+    route=wait
   elif [[ -f CHANGELOG.md ]] && ! git rev-parse --verify --quiet "refs/tags/v$version" >/dev/null; then
     echo "Waiting for v$version to finish" >> "$GITHUB_STEP_SUMMARY"
     route=wait

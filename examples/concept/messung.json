@@ -1,0 +1,562 @@
+[
+  {
+    "id": "versand-skill",
+    "order": 8,
+    "modelsReported": [
+      "gpt-6.3-astra"
+    ],
+    "profile": "codex",
+    "model": "gpt-6.3-astra",
+    "effort": "xhigh",
+    "adapter": "2.17.0",
+    "turn": 1,
+    "ms": 15358,
+    "unchanged": true,
+    "toolCalls": 3,
+    "matching": true,
+    "access": "content",
+    "code": true,
+    "usageEvents": 3,
+    "usageObject": true
+  },
+  {
+    "id": "versand-skill",
+    "order": 8,
+    "modelsReported": [
+      "gpt-6.3-astra"
+    ],
+    "profile": "codex",
+    "model": "gpt-6.3-astra",
+    "effort": "xhigh",
+    "adapter": "2.17.0",
+    "turn": 2,
+    "ms": 3233,
+    "unchanged": true,
+    "toolCalls": 0,
+    "matching": true,
+    "access": "unknown",
+    "code": true,
+    "usageEvents": 1,
+    "usageObject": true
+  },
+  {
+    "id": "versand-skill",
+    "order": 8,
+    "modelsReported": [
+      "gpt-6.3-astra"
+    ],
+    "profile": "codex",
+    "model": "gpt-6.3-astra",
+    "effort": "xhigh",
+    "adapter": "2.17.0",
+    "turn": 3,
+    "ms": 3588,
+    "unchanged": true,
+    "toolCalls": 0,
+    "matching": true,
+    "access": "unknown",
+    "code": false,
+    "usageEvents": 1,
+    "usageObject": true
+  },
+  {
+    "id": "versand-vanilla",
+    "order": 9,
+    "modelsReported": [
+      "gpt-6.3-astra"
+    ],
+    "profile": "codex",
+    "model": "gpt-6.3-astra",
+    "effort": "xhigh",
+    "adapter": "2.17.0",
+    "turn": 1,
+    "ms": 98128,
+    "unchanged": true,
+    "toolCalls": 20,
+    "matching": false,
+    "access": null,
+    "code": false,
+    "usageEvents": 11,
+    "usageObject": true
+  },
+  {
+    "id": "versand-vanilla",
+    "order": 9,
+    "modelsReported": [
+      "gpt-6.3-astra"
+    ],
+    "profile": "codex",
+    "model": "gpt-6.3-astra",
+    "effort": "xhigh",
+    "adapter": "2.17.0",
+    "turn": 2,
+    "ms": 5467,
+    "unchanged": true,
+    "toolCalls": 0,
+    "matching": false,
+    "access": null,
+    "code": false,
+    "usageEvents": 1,
+    "usageObject": true
+  },
+  {
+    "id": "versand-vanilla",
+    "order": 9,
+    "modelsReported": [
+      "gpt-6.3-astra"
+    ],
+    "profile": "codex",
+    "model": "gpt-6.3-astra",
+    "effort": "xhigh",
+    "adapter": "2.17.0",
+    "turn": 3,
+    "ms": 2847,
+    "unchanged": true,
+    "toolCalls": 0,
+    "matching": true,
+    "access": null,
+    "code": false,
+    "usageEvents": 1,
+    "usageObject": true
+  },
+  {
+    "id": "versand-negative",
+    "order": 10,
+    "modelsReported": [
+      "gpt-6.3-astra"
+    ],
+    "profile": "codex",
+    "model": "gpt-6.3-astra",
+    "effort": "xhigh",
+    "adapter": "2.17.0",
+    "turn": 1,
+    "ms": 4029,
+    "unchanged": true,
+    "toolCalls": 0,
+    "matching": true,
+    "access": "unknown",
+    "code": false,
+    "usageEvents": 1,
+    "usageObject": true
+  },
+  {
+    "id": "versand-skill",
+    "order": 12,
+    "modelsReported": [
+      "claude-opus-5-6"
+    ],
+    "profile": "claude",
+    "model": "claude-opus-5-6",
+    "effort": "xhigh",
+    "adapter": "0.119.2",
+    "turn": 1,
+    "ms": 2439,
+    "unchanged": true,
+    "toolCalls": 1,
+    "matching": true,
+    "access": "native",
+    "code": true,
+    "usageEvents": 5,
+    "usageObject": true
+  },
+  {
+    "id": "versand-skill",
+    "order": 12,
+    "modelsReported": [
+      "claude-opus-5-6"
+    ],
+    "profile": "claude",
+    "model": "claude-opus-5-6",
+    "effort": "xhigh",
+    "adapter": "0.119.2",
+    "turn": 2,
+    "ms": 760,
+    "unchanged": true,
+    "toolCalls": 0,
+    "matching": true,
+    "access": "unknown",
+    "code": true,
+    "usageEvents": 3,
+    "usageObject": true
+  },
+  {
+    "id": "versand-skill",
+    "order": 12,
+    "modelsReported": [
+      "claude-opus-5-6"
+    ],
+    "profile": "claude",
+    "model": "claude-opus-5-6",
+    "effort": "xhigh",
+    "adapter": "0.119.2",
+    "turn": 3,
+    "ms": 751,
+    "unchanged": true,
+    "toolCalls": 0,
+    "matching": true,
+    "access": "unknown",
+    "code": false,
+    "usageEvents": 2,
+    "usageObject": true
+  },
+  {
+    "id": "versand-vanilla",
+    "order": 11,
+    "modelsReported": [
+      "claude-opus-5-6"
+    ],
+    "profile": "claude",
+    "model": "claude-opus-5-6",
+    "effort": "xhigh",
+    "adapter": "0.119.2",
+    "turn": 1,
+    "ms": 8855,
+    "unchanged": true,
+    "toolCalls": 2,
+    "matching": false,
+    "access": null,
+    "code": false,
+    "usageEvents": 6,
+    "usageObject": true
+  },
+  {
+    "id": "versand-vanilla",
+    "order": 11,
+    "modelsReported": [
+      "claude-opus-5-6"
+    ],
+    "profile": "claude",
+    "model": "claude-opus-5-6",
+    "effort": "xhigh",
+    "adapter": "0.119.2",
+    "turn": 2,
+    "ms": 3450,
+    "unchanged": true,
+    "toolCalls": 0,
+    "matching": false,
+    "access": null,
+    "code": false,
+    "usageEvents": 3,
+    "usageObject": true
+  },
+  {
+    "id": "versand-vanilla",
+    "order": 11,
+    "modelsReported": [
+      "claude-opus-5-6"
+    ],
+    "profile": "claude",
+    "model": "claude-opus-5-6",
+    "effort": "xhigh",
+    "adapter": "0.119.2",
+    "turn": 3,
+    "ms": 791,
+    "unchanged": true,
+    "toolCalls": 0,
+    "matching": true,
+    "access": null,
+    "code": false,
+    "usageEvents": 2,
+    "usageObject": true
+  },
+  {
+    "id": "versand-negative",
+    "order": 13,
+    "modelsReported": [
+      "claude-opus-5-6"
+    ],
+    "profile": "claude",
+    "model": "claude-opus-5-6",
+    "effort": "xhigh",
+    "adapter": "0.119.2",
+    "turn": 1,
+    "ms": 1253,
+    "unchanged": true,
+    "toolCalls": 0,
+    "matching": true,
+    "access": "unknown",
+    "code": false,
+    "usageEvents": 4,
+    "usageObject": true
+  },
+  {
+    "id": "werkstatt-skill",
+    "order": 2,
+    "modelsReported": [
+      "gpt-6.3-astra"
+    ],
+    "profile": "codex",
+    "model": "gpt-6.3-astra",
+    "effort": "xhigh",
+    "adapter": "2.17.0",
+    "turn": 1,
+    "ms": 20504,
+    "unchanged": true,
+    "toolCalls": 5,
+    "matching": true,
+    "access": "content",
+    "code": true,
+    "usageEvents": 4,
+    "usageObject": true
+  },
+  {
+    "id": "werkstatt-skill",
+    "order": 2,
+    "modelsReported": [
+      "gpt-6.3-astra"
+    ],
+    "profile": "codex",
+    "model": "gpt-6.3-astra",
+    "effort": "xhigh",
+    "adapter": "2.17.0",
+    "turn": 2,
+    "ms": 3321,
+    "unchanged": true,
+    "toolCalls": 0,
+    "matching": true,
+    "access": "unknown",
+    "code": true,
+    "usageEvents": 1,
+    "usageObject": true
+  },
+  {
+    "id": "werkstatt-skill",
+    "order": 2,
+    "modelsReported": [
+      "gpt-6.3-astra"
+    ],
+    "profile": "codex",
+    "model": "gpt-6.3-astra",
+    "effort": "xhigh",
+    "adapter": "2.17.0",
+    "turn": 3,
+    "ms": 3701,
+    "unchanged": true,
+    "toolCalls": 0,
+    "matching": true,
+    "access": "unknown",
+    "code": false,
+    "usageEvents": 1,
+    "usageObject": true
+  },
+  {
+    "id": "werkstatt-vanilla",
+    "order": 1,
+    "modelsReported": [
+      "gpt-6.3-astra"
+    ],
+    "profile": "codex",
+    "model": "gpt-6.3-astra",
+    "effort": "xhigh",
+    "adapter": "2.17.0",
+    "turn": 1,
+    "ms": 35875,
+    "unchanged": true,
+    "toolCalls": 7,
+    "matching": false,
+    "access": null,
+    "code": false,
+    "usageEvents": 9,
+    "usageObject": true
+  },
+  {
+    "id": "werkstatt-vanilla",
+    "order": 1,
+    "modelsReported": [
+      "gpt-6.3-astra"
+    ],
+    "profile": "codex",
+    "model": "gpt-6.3-astra",
+    "effort": "xhigh",
+    "adapter": "2.17.0",
+    "turn": 2,
+    "ms": 5491,
+    "unchanged": true,
+    "toolCalls": 0,
+    "matching": false,
+    "access": null,
+    "code": false,
+    "usageEvents": 1,
+    "usageObject": true
+  },
+  {
+    "id": "werkstatt-vanilla",
+    "order": 1,
+    "modelsReported": [
+      "gpt-6.3-astra"
+    ],
+    "profile": "codex",
+    "model": "gpt-6.3-astra",
+    "effort": "xhigh",
+    "adapter": "2.17.0",
+    "turn": 3,
+    "ms": 3382,
+    "unchanged": true,
+    "toolCalls": 0,
+    "matching": true,
+    "access": null,
+    "code": false,
+    "usageEvents": 1,
+    "usageObject": true
+  },
+  {
+    "id": "werkstatt-negative",
+    "order": 3,
+    "modelsReported": [
+      "gpt-6.3-astra"
+    ],
+    "profile": "codex",
+    "model": "gpt-6.3-astra",
+    "effort": "xhigh",
+    "adapter": "2.17.0",
+    "turn": 1,
+    "ms": 6584,
+    "unchanged": true,
+    "toolCalls": 0,
+    "matching": true,
+    "access": "unknown",
+    "code": false,
+    "usageEvents": 1,
+    "usageObject": true
+  },
+  {
+    "id": "werkstatt-skill",
+    "order": 5,
+    "modelsReported": [
+      "claude-opus-5-6"
+    ],
+    "profile": "claude",
+    "model": "claude-opus-5-6",
+    "effort": "xhigh",
+    "adapter": "0.119.2",
+    "turn": 1,
+    "ms": 4386,
+    "unchanged": true,
+    "toolCalls": 2,
+    "matching": true,
+    "access": "native",
+    "code": true,
+    "usageEvents": 7,
+    "usageObject": true
+  },
+  {
+    "id": "werkstatt-skill",
+    "order": 5,
+    "modelsReported": [
+      "claude-opus-5-6"
+    ],
+    "profile": "claude",
+    "model": "claude-opus-5-6",
+    "effort": "xhigh",
+    "adapter": "0.119.2",
+    "turn": 2,
+    "ms": 1242,
+    "unchanged": true,
+    "toolCalls": 0,
+    "matching": true,
+    "access": "unknown",
+    "code": true,
+    "usageEvents": 3,
+    "usageObject": true
+  },
+  {
+    "id": "werkstatt-skill",
+    "order": 5,
+    "modelsReported": [
+      "claude-opus-5-6"
+    ],
+    "profile": "claude",
+    "model": "claude-opus-5-6",
+    "effort": "xhigh",
+    "adapter": "0.119.2",
+    "turn": 3,
+    "ms": 1403,
+    "unchanged": true,
+    "toolCalls": 0,
+    "matching": true,
+    "access": "unknown",
+    "code": false,
+    "usageEvents": 3,
+    "usageObject": true
+  },
+  {
+    "id": "werkstatt-vanilla",
+    "order": 6,
+    "modelsReported": [
+      "claude-opus-5-6"
+    ],
+    "profile": "claude",
+    "model": "claude-opus-5-6",
+    "effort": "xhigh",
+    "adapter": "0.119.2",
+    "turn": 1,
+    "ms": 4848,
+    "unchanged": true,
+    "toolCalls": 0,
+    "matching": false,
+    "access": null,
+    "code": false,
+    "usageEvents": 4,
+    "usageObject": true
+  },
+  {
+    "id": "werkstatt-vanilla",
+    "order": 6,
+    "modelsReported": [
+      "claude-opus-5-6"
+    ],
+    "profile": "claude",
+    "model": "claude-opus-5-6",
+    "effort": "xhigh",
+    "adapter": "0.119.2",
+    "turn": 2,
+    "ms": 3984,
+    "unchanged": true,
+    "toolCalls": 0,
+    "matching": false,
+    "access": null,
+    "code": false,
+    "usageEvents": 3,
+    "usageObject": true
+  },
+  {
+    "id": "werkstatt-vanilla",
+    "order": 6,
+    "modelsReported": [
+      "claude-opus-5-6"
+    ],
+    "profile": "claude",
+    "model": "claude-opus-5-6",
+    "effort": "xhigh",
+    "adapter": "0.119.2",
+    "turn": 3,
+    "ms": 1328,
+    "unchanged": true,
+    "toolCalls": 0,
+    "matching": true,
+    "access": null,
+    "code": false,
+    "usageEvents": 3,
+    "usageObject": true
+  },
+  {
+    "id": "werkstatt-negative",
+    "order": 7,
+    "modelsReported": [
+      "claude-opus-5-6"
+    ],
+    "profile": "claude",
+    "model": "claude-opus-5-6",
+    "effort": "xhigh",
+    "adapter": "0.119.2",
+    "turn": 1,
+    "ms": 1348,
+    "unchanged": true,
+    "toolCalls": 0,
+    "matching": true,
+    "access": "unknown",
+    "code": false,
+    "usageEvents": 4,
+    "usageObject": true
+  }
+]

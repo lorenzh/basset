@@ -1,0 +1,242 @@
+{
+  "claude-0": {
+    "agent": "codex",
+    "mode": "review",
+    "model": "gpt-6.3-astra",
+    "effort": "xhigh",
+    "version": "2.17.0",
+    "turns": [
+      {
+        "i": 1,
+        "ms": 3877,
+        "stop": "end_turn",
+        "final": true,
+        "permissions": {
+          "allowed": 0,
+          "denied": 0
+        },
+        "usageCount": 1,
+        "usagePresent": true,
+        "models": [
+          "gpt-6.3-astra"
+        ],
+        "chars": 4,
+        "access": [],
+        "value": "G:WT"
+      }
+    ],
+    "order": [
+      "vanilla",
+      "skill"
+    ],
+    "key": "G:WT"
+  },
+  "codex-skill": {
+    "agent": "codex",
+    "mode": "skill",
+    "model": "gpt-6.3-astra",
+    "effort": "xhigh",
+    "version": "2.17.0",
+    "turns": [
+      {
+        "i": 1,
+        "ms": 41157,
+        "stop": "end_turn",
+        "final": true,
+        "permissions": {
+          "allowed": 0,
+          "denied": 0
+        },
+        "usageCount": 3,
+        "usagePresent": true,
+        "models": [
+          "gpt-6.3-astra"
+        ],
+        "chars": 3,
+        "access": [
+          "content"
+        ],
+        "value": "WTK"
+      }
+    ]
+  },
+  "codex-1": {
+    "agent": "claude",
+    "mode": "review",
+    "model": "claude-opus-5-6",
+    "effort": "xhigh",
+    "version": "0.119.2",
+    "turns": [
+      {
+        "i": 1,
+        "ms": 2213,
+        "stop": "end_turn",
+        "final": true,
+        "permissions": {
+          "allowed": 0,
+          "denied": 0
+        },
+        "usageCount": 4,
+        "usagePresent": true,
+        "models": [
+          "claude-opus-5-6"
+        ],
+        "chars": 4,
+        "access": [],
+        "value": "G:WT"
+      }
+    ],
+    "order": [
+      "skill",
+      "vanilla"
+    ],
+    "key": "G:WT"
+  },
+  "codex-vanilla": {
+    "agent": "codex",
+    "mode": "vanilla",
+    "model": "gpt-6.3-astra",
+    "effort": "xhigh",
+    "version": "2.17.0",
+    "turns": [
+      {
+        "i": 1,
+        "ms": 5413,
+        "stop": "end_turn",
+        "final": true,
+        "permissions": {
+          "allowed": 0,
+          "denied": 0
+        },
+        "usageCount": 1,
+        "usagePresent": true,
+        "models": [
+          "gpt-6.3-astra"
+        ],
+        "chars": 3,
+        "access": [],
+        "value": "TWK"
+      }
+    ]
+  },
+  "claude-1": {
+    "agent": "codex",
+    "mode": "review",
+    "model": "gpt-6.3-astra",
+    "effort": "xhigh",
+    "version": "2.17.0",
+    "turns": [
+      {
+        "i": 1,
+        "ms": 3684,
+        "stop": "end_turn",
+        "final": true,
+        "permissions": {
+          "allowed": 0,
+          "denied": 0
+        },
+        "usageCount": 1,
+        "usagePresent": true,
+        "models": [
+          "gpt-6.3-astra"
+        ],
+        "chars": 4,
+        "access": [],
+        "value": "G:WT"
+      }
+    ],
+    "order": [
+      "skill",
+      "vanilla"
+    ],
+    "key": "G:WT"
+  },
+  "claude-vanilla": {
+    "agent": "claude",
+    "mode": "vanilla",
+    "model": "claude-opus-5-6",
+    "effort": "xhigh",
+    "version": "0.119.2",
+    "turns": [
+      {
+        "i": 1,
+        "ms": 2590,
+        "stop": "end_turn",
+        "final": true,
+        "permissions": {
+          "allowed": 0,
+          "denied": 0
+        },
+        "usageCount": 4,
+        "usagePresent": true,
+        "models": [
+          "claude-opus-5-6"
+        ],
+        "chars": 3,
+        "access": [],
+        "value": "TWK"
+      }
+    ]
+  },
+  "codex-0": {
+    "agent": "claude",
+    "mode": "review",
+    "model": "claude-opus-5-6",
+    "effort": "xhigh",
+    "version": "0.119.2",
+    "turns": [
+      {
+        "i": 1,
+        "ms": 3037,
+        "stop": "end_turn",
+        "final": true,
+        "permissions": {
+          "allowed": 0,
+          "denied": 0
+        },
+        "usageCount": 4,
+        "usagePresent": true,
+        "models": [
+          "claude-opus-5-6"
+        ],
+        "chars": 4,
+        "access": [],
+        "value": "G:WT"
+      }
+    ],
+    "order": [
+      "vanilla",
+      "skill"
+    ],
+    "key": "G:WT"
+  },
+  "claude-skill": {
+    "agent": "claude",
+    "mode": "skill",
+    "model": "claude-opus-5-6",
+    "effort": "xhigh",
+    "version": "0.119.2",
+    "turns": [
+      {
+        "i": 1,
+        "ms": 3917,
+        "stop": "end_turn",
+        "final": true,
+        "permissions": {
+          "allowed": 0,
+          "denied": 0
+        },
+        "usageCount": 5,
+        "usagePresent": true,
+        "models": [
+          "claude-opus-5-6"
+        ],
+        "chars": 3,
+        "access": [
+          "native"
+        ],
+        "value": "WTK"
+      }
+    ]
+  }
+}

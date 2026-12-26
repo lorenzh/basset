@@ -1,116 +1,172 @@
-import { test, type TestContext } from "node:test";
+import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, writeFileSync, readFileSync, rmSync, mkdirSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import {
+  existsSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
-import { resolve } from "node:path";
-import { spawnSync, execFileSync } from "node:child_process";
-import { createHash } from "node:crypto";
+import { join, resolve } from "node:path";
+import { parse } from "yaml";
 
-// Run the production shell scripts against a disposable Git remote.
-// npm and gh are offline doubles. The virtual clock advances without sleeping.
-function fixture(t: TestContext) {
-  const cwd = mkdtempSync(resolve(tmpdir(), "basset-release-"));
-  t.after(() => rmSync(cwd, { recursive: true, force: true }));
-  const path = (file: string) => resolve(cwd, file);
-  const write = (file: string, text: string) =>
-    writeFileSync(path(file), text, { mode: 0o755 });
-  const git = (...args: string[]) =>
-    execFileSync("git", args, { cwd, encoding: "utf8" }).trim();
-  write("package.json", '{"name":"@losoft/basset","version":"1.0.0"}');
-  git("init", "-q", "-b", "main");
-  git("add", "package.json");
-  git("-c", "user.name=Test", "-c", "user.email=test@example.org",
-    "commit", "-qm", "release");
-  git("clone", "-q", "--bare", ".", "remote.git");
-  git("remote", "add", "origin", path("remote.git"));
-  mkdirSync(path("bin"));
-  mkdirSync(path("candidate"));
-  write("candidate/losoft-basset-1.0.0.tgz", "package");
-  write("clock", "0");
-  write("calls", "");
-  write("bin/sleep", '#!/bin/bash\necho $(( $(cat clock) + $1 )) > clock\n');
-  write("bin/npm", `#!/bin/bash
-set -eu
-echo "npm $*" >> calls
-case "$1" in
-  ci|test|run|pack) ;;
-  publish) [[ "$*" == *--dry-run* && "$MODE" == preview ]] ;;
-  view)
-    now=$(cat clock)
-    if [[ "$3" == dist.integrity ]]; then
-      if (( now < VISIBLE )); then exit 1; fi
-      echo "$INTEGRITY"
-    elif [[ "$3" == dist-tags.latest ]]; then
-      if (( now < LATEST )); then echo 0.9.0; else echo "$VERSION"; fi
-    else exit 2; fi ;;
-  install)
-    mkdir -p "$3/node_modules/.bin" "$3/plan"
-    echo '{"dryRun":true,"rows":[{},{}],"budget":{"calls":2}}' > "$3/plan/plan.json"
-    echo ok > "$3/plan/plan.html"
-    printf '#!/bin/bash\\necho 1.0.0\\n' > "$3/node_modules/.bin/basset"
-    chmod +x "$3/node_modules/.bin/basset" ;;
-  *) exit 2 ;;
-esac`);
-  write("bin/gh", `#!/bin/bash
-set -eu
-echo "gh $*" >> calls
-case "$2" in
-  view) test -f released ;;
-  create) test ! -f released && cp "$4" released || exit 1 ;;
-  download) cat released ;;
-  *) exit 2 ;;
-esac`);
-  const hash = () => createHash("sha512").update("package");
-  function run(script: string, extra: Record<string, string> = {}) {
-    const result = spawnSync("bash", [resolve("scripts/release-" + script + ".sh")], {
-      cwd, encoding: "utf8", timeout: 10000,
+test("release workflow separates packaging, npm publication and release permissions", () => {
+  const workflow = parse(readFileSync(".github/workflows/release.yml", "utf8"));
+  const { pack, publish, release } = workflow.jobs;
+  assert.equal(workflow.permissions.contents, "read");
+  assert.equal(pack.needs, "classify");
+  assert.deepEqual(publish.needs, ["classify", "pack"]);
+  assert.equal(publish.permissions["id-token"], "write");
+  assert.equal(publish.permissions.contents, "read");
+  assert.deepEqual(release.needs, ["classify", "pack", "publish"]);
+  assert.equal(release.permissions.contents, "write");
+  assert.match(release.if, /needs\.classify\.outputs\.mode == 'finish'/);
+  assert.match(release.if, /needs\.publish\.result == 'success'/);
+});
+
+test("the release candidate runs only the installed project tests", () => {
+  const { jobs } = parse(readFileSync(".github/workflows/release.yml", "utf8"));
+  assert.ok(jobs.pack.steps.every((step: { with?: { repository?: string } }) =>
+    step.with?.repository === undefined));
+  const script = readFileSync("scripts/release-pack.sh", "utf8");
+  assert.match(script, /BASSET_PACKAGE_DIR="\$install\/node_modules\/@losoft\/basset" node --test tests\/node-start\.test\.mjs tests\/project\.test\.mjs/);
+  assert.doesNotMatch(script, /\b(?:benchmark|validate|collie)\b/);
+});
+
+test("package versions match and only release candidates set an npm tag", () => {
+  const pkg = JSON.parse(readFileSync("package.json", "utf8"));
+  const lock = JSON.parse(readFileSync("package-lock.json", "utf8"));
+  assert.match(pkg.version, /^\d+\.\d+\.\d+(-rc\.\d+)?$/);
+  assert.equal(pkg.license, "MIT");
+  assert.equal(lock.packages[""].license, pkg.license);
+  assert.match(readFileSync("LICENSE", "utf8"), /^MIT License\n/);
+  assert.ok(pkg.files.includes("docs/release-candidate.md"));
+  assert.equal(lock.version, pkg.version);
+  assert.equal(lock.packages[""].version, pkg.version);
+  assert.equal(
+    pkg.publishConfig.tag,
+    pkg.version.includes("-rc.") ? "rc" : undefined,
+  );
+});
+
+test("stable release routing rejects candidates in every mode", (t) => {
+  if (process.platform !== "linux" || !existsSync("/bin/bash"))
+    return t.skip("The GitHub release workflow uses Bash on Linux");
+  const dir = mkdtempSync(join(tmpdir(), "basset-route-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const script = resolve("scripts/release-route.sh");
+  const output = join(dir, "output");
+  const changelog = join(dir, "CHANGELOG.md");
+  writeFileSync(changelog, "## v0.8.0\n");
+
+  // Restrict PATH to Node. No gh, git or npm command can run in these cases.
+  symlinkSync(process.execPath, join(dir, "node"));
+  const sha = "a".repeat(40);
+  const digest = "b".repeat(128);
+  function route(version: string, mode: string, bump = "", env: Record<string, string> = {}) {
+    writeFileSync(join(dir, "package.json"), JSON.stringify({ version }));
+    writeFileSync(output, "");
+    const result = spawnSync("/bin/bash", [script], {
+      cwd: dir,
+      encoding: "utf8",
       env: {
-        PATH: path("bin") + ":" + process.env.PATH, HOME: cwd, RUNNER_TEMP: cwd,
-        TMPDIR: cwd, GITHUB_SHA: git("rev-parse", "HEAD"), VERSION: "1.0.0",
-        GITHUB_OUTPUT: path("output"), GITHUB_STEP_SUMMARY: path("summary"),
-        DIGEST: hash().digest("hex"), INTEGRITY: "sha512-" + hash().digest("base64"),
-        MODE: "finish", BUMP: "current", VISIBLE: "0", LATEST: "0", ...extra,
+        PATH: dir,
+        GITHUB_EVENT_NAME: mode ? "workflow_dispatch" : "push",
+        GITHUB_OUTPUT: output,
+        MODE: mode,
+        BUMP: bump,
+        GITHUB_REPOSITORY: "lorenzh/basset",
+        GITHUB_REF: "refs/heads/main",
+        GITHUB_REF_PROTECTED: "true",
+        GITHUB_SHA: sha,
+        EXPECTED_SHA: sha,
+        EXPECTED_SHA512: digest,
+        ...env,
       },
+      timeout: 10000,
     });
     assert.ifError(result.error);
-    return result;
+    assert.equal(result.stderr, "", mode || "push");
+    return { status: result.status, output: readFileSync(output, "utf8") };
   }
-  return { run, git, write, calls: () => readFileSync(path("calls"), "utf8") };
-}
 
-test("a delayed version and a later latest tag can converge in one run", t => {
-  const f = fixture(t);
-  const result = f.run("finish", { VISIBLE: "95", LATEST: "160" });
-  assert.equal(result.status, 0, result.stderr);
-  assert.match(f.calls(), /gh release create v1.0.0/);
-});
+  for (const mode of ["", "preview", "prepare", "finish", "preview-rc", "publish-rc"])
+    assert.deepEqual(route("1.0.0-rc.1", mode), { status: 1, output: "" }, mode || "push");
 
-test("after a timeout, finish validates the package without a second publish", t => {
-  const f = fixture(t);
-  assert.equal(f.run("finish", { VISIBLE: "9999" }).status, 1);
-  assert.equal(f.git("ls-remote", "origin", "refs/tags/*"), "");
-  assert.doesNotMatch(f.calls(), /gh release create/);
-  for (const script of ["pack", "finish", "finish"]) {
-    const result = f.run(script);
-    assert.equal(result.status, 0, result.stderr);
+  assert.deepEqual(route("0.8.0", "preview", "minor"), {
+    status: 0,
+    output: "mode=preview\nbump=minor\n",
+  });
+  for (const mode of ["preview-rc", "publish-rc"]) {
+    assert.deepEqual(route("0.8.0", mode, "auto"), {
+      status: 0,
+      output: "mode=" + mode + "\nbump=current\n",
+    });
+    for (const [version, bump] of [["0.8.1", "auto"], ["0.8.0", "patch"]])
+      assert.deepEqual(route(version, mode, bump), { status: 1, output: "" });
   }
-  assert.doesNotMatch(f.calls(), /npm publish/);
-  assert.equal(f.calls().match(/gh release create/g)?.length, 1);
-  assert.match(f.git("ls-remote", "origin", "refs/tags/*"), /refs\/tags\/v1.0.0/);
-  f.write("released", "different");
-  assert.notEqual(f.run("finish").status, 0);
+  for (const [field, value] of [
+    ["GITHUB_EVENT_NAME", "push"],
+    ["GITHUB_REF", "refs/heads/release/next"],
+    ["GITHUB_REF_PROTECTED", "false"],
+    ["GITHUB_REPOSITORY", "other/basset"],
+    ["EXPECTED_SHA", ""],
+    ["EXPECTED_SHA", "c".repeat(40)],
+    ["EXPECTED_SHA512", ""],
+    ["EXPECTED_SHA512", digest + "\nextra"],
+  ])
+    assert.deepEqual(route("0.8.0", "publish-rc", "auto", { [field]: value }),
+      { status: 1, output: "" }, field);
+  assert.equal(readFileSync(changelog, "utf8"), "## v0.8.0\n");
 });
 
-test("preview still checks publish eligibility", t => {
-  const f = fixture(t);
-  assert.equal(f.run("pack", { MODE: "preview" }).status, 0);
-  assert.match(f.calls(), /npm publish .*--dry-run/);
+test("RC1 publication uses only a reviewed archive and the rc tag", () => {
+  const { jobs } = parse(readFileSync(".github/workflows/release.yml", "utf8"));
+  const publish = jobs["publish-rc"];
+  assert.equal(jobs.publish.if, "needs.classify.outputs.mode == 'publish'");
+  assert.deepEqual(publish.needs, ["classify", "pack"]);
+  assert.deepEqual(publish.permissions, {
+    actions: "read", contents: "read", "id-token": "write",
+  });
+  assert.match(publish.if, /github\.ref_protected && needs\.classify\.outputs\.mode == 'publish-rc'/);
+  assert.doesNotMatch(JSON.stringify(publish), /checkout@|--tag latest|NODE_AUTH_TOKEN/);
+  const [candidate, checks, send] = publish.steps.slice(-3);
+  assert.equal(candidate.id, "candidate");
+  assert.match(candidate.run, /sha512sum -c -/);
+  assert.equal(checks.if, "steps.candidate.outputs.publish == 'true'");
+  assert.match(checks.run, /evaluate\.yml\/runs\?event=push&branch=main&head_sha=/);
+  assert.match(checks.run, /\.protected == true and \.commit.sha == \$sha/);
+  assert.equal(send.if, checks.if);
+  assert.equal(send.run, "npm publish ./losoft-basset-1.0.0-rc.1.tgz --access public --tag rc --provenance --ignore-scripts --registry=https://registry.npmjs.org");
+  assert.deepEqual(jobs["verify-rc"].permissions, { contents: "read" });
+  assert.deepEqual(jobs["verify-rc"].needs, ["pack", "publish-rc"]);
+  assert.equal(jobs.pages.needs, "release");
 });
 
-test("wrong package or stale latest blocks tagging", t => {
-  const f = fixture(t);
-  assert.equal(f.run("finish", { INTEGRITY: "different" }).status, 1);
-  assert.equal(f.run("finish", { LATEST: "9999" }).status, 1);
-  assert.doesNotMatch(f.calls(), /gh release create|npm install/);
-  assert.equal(f.git("ls-remote", "origin", "refs/tags/*"), "");
+test("registry checks reject conflicting tags or bytes and recognize accepted uploads", (t) => {
+  if (process.platform !== "linux" || !existsSync("/usr/bin/jq"))
+    return t.skip("The GitHub runner uses jq on Linux");
+  const { jobs } = parse(readFileSync(".github/workflows/release.yml", "utf8"));
+  const script = jobs["publish-rc"].steps.at(-3).run;
+  const filter = script.split('jq -er --arg expected "$expected" ')[1].split("'")[1];
+  function decide(latest: string, rc?: string, integrity?: string) {
+    const versions: Record<string, unknown> = { "0.8.0": {} };
+    if (integrity) versions["1.0.0-rc.1"] = { dist: { integrity } };
+    const result = spawnSync("/usr/bin/jq", ["-er", "--arg", "expected", "sha512-match", filter], {
+      encoding: "utf8",
+      input: JSON.stringify({ name: "@losoft/basset", versions, "dist-tags": { latest, rc } }),
+    });
+    assert.ifError(result.error);
+    assert.equal(result.stderr, "");
+    return result.status === 0 ? result.stdout.trim() : "blocked";
+  }
+  assert.equal(decide("0.8.0"), "publish=true");
+  assert.equal(decide("0.8.0", "1.0.0-rc.1", "sha512-match"), "publish=false");
+  assert.equal(decide("0.8.1"), "blocked");
+  assert.equal(decide("0.8.0", "1.0.0-rc.1"), "blocked");
+  assert.equal(decide("0.8.0", undefined, "sha512-match"), "blocked");
+  assert.equal(decide("0.8.0", "1.0.0-rc.1", "sha512-other"), "blocked");
 });

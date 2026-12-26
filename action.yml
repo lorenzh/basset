@@ -1,105 +1,99 @@
 name: Basset
-description: Plan or run skill evaluations and attach a portable report
+description: Plan a Basset project, run offline structure checks and upload the reports
 inputs:
   repo:
-    description: Skill repository relative to the workspace
+    description: Project path relative to the workspace
     default: "."
+  profile:
+    description: Optional profile ID
+    default: ""
   mode:
-    description: incremental, full (manual only) or retry
+    description: incremental or full
     default: incremental
-  cache-key:
-    description: Model and harness configuration identifier
-    default: ""
   scope:
-    description: all, changed, affected or failed
+    description: affected or all
     default: affected
-  base:
-    description: Git reference for changed or affected
-    default: ""
-  baseline:
-    description: Downloaded run.json for comparisons or retries
-    default: ""
-  history:
-    description: Optional historical run.json for estimates
-    default: ""
-  fixture-script:
-    description: Optional trusted fixture builder path for manual main runs or dry runs
-    default: ""
-  gate:
-    description: Optional quality gate policy JSON path
-    default: ""
-  prices:
-    description: Optional JSON with USD rates per million tokens
-    default: ""
-  adapters:
-    description: Optional trusted ACP adapter JSON file
-    default: ""
-  agents:
-    description: Comma-separated ACP agents
-    default: claude
   case:
-    description: Optional skill/id
+    description: Optional case ID for incremental plans on main
     default: ""
   dry-run:
-    description: Set false only for trusted live runs
+    description: Must be true. Model sessions are unavailable in this Action.
     default: "true"
-  review:
-    description: Cross-review using the other agent
-    default: "false"
-  max-runs:
-    description: Maximum agent and reviewer sessions
-    default: "20"
-  repetitions:
-    description: Repeated trials per case
+  base:
+    description: Git revision, or the exact approved prior commit for a restore
+    default: ""
+  baseline:
+    description: Trusted artifact path relative to runner.temp
+    default: ""
+  baseline-sha256:
+    description: Independent SHA-256 of the approved baseline artifact
+    default: ""
+  image-id:
+    description: Pinned runner image used for that baseline
+    default: ""
+  adapter-runtime:
+    description: Pinned adapter runtime for that baseline
+    default: ""
+  evaluator:
+    description: Pinned evaluator for that baseline
     default: ""
   artifact:
-    description: Name of the uploaded artifact
-    default: skill-report
-  anthropic-api-key:
-    description: Optional credential for trusted live Claude sessions
-    default: ""
+    description: A unique artifact name for this job
+    default: basset-project
 outputs:
   report:
-    description: Path to the offline HTML
-    value: ${{ steps.run.outputs.report }}
+    description: HTML report
+    value: ${{ steps.project.outputs.report }}
   json:
-    description: Path to plan.json or run.json
-    value: ${{ steps.run.outputs.json }}
+    description: Project result
+    value: ${{ steps.project.outputs.json }}
+  plan:
+    description: Execution plan
+    value: ${{ steps.project.outputs.plan }}
+  junit:
+    description: JUnit report
+    value: ${{ steps.project.outputs.junit }}
+  events:
+    description: Event stream
+    value: ${{ steps.project.outputs.events }}
 runs:
   using: composite
   steps:
-    - uses: actions/setup-node@v7
+    - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
       with:
-        node-version: "24"
+        node-version: "24.24.0"
+        package-manager-cache: false
     - shell: bash
-      run: npm ci --ignore-scripts --prefix "$GITHUB_ACTION_PATH"
-    - id: run
+      working-directory: ${{ github.action_path }}
+      run: |
+        npm ci --ignore-scripts --no-audit --no-fund
+        npm run build
+    - id: project
       shell: bash
+      working-directory: ${{ github.action_path }}
       env:
         REPO: ${{ inputs.repo }}
-        MODE: ${{ inputs.mode }}
-        CACHE_KEY: ${{ inputs.cache-key }}
-        SCOPE: ${{ inputs.scope }}
-        BASE: ${{ inputs.base || github.event.pull_request.base.sha || github.event.before }}
-        BASELINE: ${{ inputs.baseline }}
-        HISTORY: ${{ inputs.history }}
-        FIXTURE_SCRIPT: ${{ inputs.fixture-script }}
-        GATE: ${{ inputs.gate }}
-        PRICES: ${{ inputs.prices }}
-        ADAPTERS: ${{ inputs.adapters }}
-        AGENTS: ${{ inputs.agents }}
-        CASE_ID: ${{ inputs.case }}
         PLAN_ONLY: ${{ inputs.dry-run }}
-        REVIEW: ${{ inputs.review }}
-        MAX_RUNS: ${{ inputs.max-runs }}
-        REPEATS: ${{ inputs.repetitions }}
-        ANTHROPIC_API_KEY: ${{ inputs.anthropic-api-key }}
-      run: bash "$GITHUB_ACTION_PATH/scripts/action.sh"
-    - uses: actions/upload-artifact@v7
-      if: always() && steps.run.outputs.report != ''
+        MODE: ${{ inputs.mode }}
+        SCOPE: ${{ inputs.scope }}
+        CANDIDATE_COMMIT: ${{ github.event.pull_request.head.sha }}
+        BASE: ${{ inputs.base || github.event.pull_request.base.sha || github.event.before }}
+        PROFILE: ${{ inputs.profile }}
+        CASE_ID: ${{ inputs.case }}
+        BASELINE: ${{ inputs.baseline }}
+        BASELINE_SHA256: ${{ inputs.baseline-sha256 }}
+        IMAGE_ID: ${{ inputs.image-id }}
+        ADAPTER_RUNTIME: ${{ inputs.adapter-runtime }}
+        EVALUATOR: ${{ inputs.evaluator }}
+      run: node scripts/project-action.mjs
+    - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+      if: always() && steps.project.outputs.report != ''
       with:
         name: ${{ inputs.artifact }}
-        if-no-files-found: warn
+        if-no-files-found: error
         path: |
-          ${{ steps.run.outputs.report }}
-          ${{ steps.run.outputs.json }}
+          ${{ steps.project.outputs.report }}
+          ${{ steps.project.outputs.json }}
+          ${{ steps.project.outputs.plan }}
+          ${{ steps.project.outputs.junit }}
+          ${{ steps.project.outputs.events }}
