@@ -1,141 +1,69 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { forecasts, projectCommands, projectScript, release, setup } from "./project.mjs";
+
 const root = new URL("dist/", import.meta.url);
-const page = "index.html";
-const s = readFileSync(new URL(page, root), "utf8");
-assert(s.includes('<html lang="en">'));
-assert.doesNotMatch(s, /hreflang|href="de.html"|class="lang"/);
-assert.match(
-  readFileSync(new URL("de.html", root), "utf8"),
-  /location.replace/,
-);
-for (const [, anchor] of s.matchAll(/href="#([^"]+)"/g))
-  assert(s.includes('id="' + anchor + '"'));
-for (const mode of ["all", "affected", "changed", "failed"]) {
-  assert(s.includes('data-scope="' + mode + '"'));
-  assert(s.includes('data-id="' + mode + '"'));
-  assert(s.includes("--scope " + mode));
+assert.deepEqual(release, {
+  name: "@losoft/basset", version: "1.0.0-rc.1", distTag: "rc", stable: "0.8.0", license: "MIT",
+});
+const licenses = new Map([
+  ["LICENSE.txt", "../LICENSE"],
+  ["dm-sans-LICENSE.txt", "fonts/dm-sans-LICENSE.txt"],
+  ["fraunces-LICENSE.txt", "fonts/fraunces-LICENSE.txt"],
+]);
+for (const [file, source] of [...licenses, ["release.json", "release.json"]]) {
+  assert.deepEqual(readFileSync(new URL(file, root)), readFileSync(new URL(source, import.meta.url)), file);
 }
-assert.doesNotMatch(
-  s,
-  /src="https?:|\/home\/|\/Users\/|FONT_DATA|undefined|<script src=/,
+const pages = new Map(
+  ["index.html", "docs/index.html", "reports/index.html"].map((file) => [
+    file,
+    readFileSync(new URL(file, root), "utf8"),
+  ]),
 );
-assert.equal(s.match(/<details[ >]/g).length, 10);
-assert(s.includes('href="reports/index.html"'));
-const report = readFileSync(new URL("reports/index.html", root), "utf8");
-assert.equal(report.match(/class="trial"/g).length, 4);
-assert(report.includes('href="../docs/index.html"'));
-for (const [, id] of report.matchAll(/(?:aria-controls="|href="#)([^"]+)"/g))
-  assert(report.includes('id="' + id + '"'));
-assert.doesNotMatch(report, /src="https?:|<script src=|\/home\/|\/Users\//);
-const guide = report.split('id="reports"')[1].split("</section>")[0];
-for (const term of [
-  "90%",
-  "80%",
-  "file.sha256",
-  "incomplete",
-  "--review-needed",
-  "private/reviews.html",
-  "quality gate",
-])
-  assert(guide.includes(term), term);
-assert.doesNotMatch(guide, /`|\*\*|\]\(/);
-assert(
-  s.includes(
-    'href="https://github.com/marketplace/actions/basset-skill-evaluation"',
-  ),
-);
-assert.match(s, /uses: lorenzh\/basset-action@v\d+\.\d+\.\d+/);
-assert.doesNotMatch(s, /lorenzh\/basset@main|Source preview/);
-for (const mode of ["full", "incremental", "retry"])
-  assert(s.includes('data-plan="' + mode + '"'));
-assert(s.includes("--mode full --local --max-runs 4"));
-assert(s.includes("--baseline results/benchmark/run.json --out results/next"));
-assert(
-  s.includes(
-    "--fixture-script ./collie/evals/development/collie-worktrees/make-fixture.sh",
-  ),
-);
-console.log(page, "OK");
-assert.equal(report.match(/name="checks"/g).length, 4);
-assert(report.includes("+ # export example documented"));
-for (const name of ["before", "after"]) {
-  const path = name + ".html";
-  assert(report.includes('href="' + path + '"'));
-  const snapshot = readFileSync(new URL("reports/" + path, root), "utf8");
-  assert(
-    snapshot.includes(
-      "Quality gate · " + (name === "before" ? "failed" : "passed"),
-    ),
-  );
-  assert.doesNotMatch(
-    snapshot,
-    /<script|<iframe|\bsrc=|\/home\/|\/Users\/|file:\/\//i,
-  );
-  assert.equal(snapshot.match(/<b>docs\/1<\/b>/g).length, 2);
-  assert.equal(
-    snapshot.match(/<b>fail<\/b>/g)?.length ?? 0,
-    name === "before" ? 2 : 0,
-  );
-  assert.equal(
-    snapshot.match(/<b>pass<\/b>/g)?.length,
-    name === "before" ? 6 : 8,
-  );
+const legal = new Map([
+  ["https://losoft.dev/imprint/", "Imprint"],
+  ["https://losoft.dev/privacy/", "Privacy"],
+]);
+for (const [file, html] of pages) {
+  assert.match(html, /<html lang="en">/);
+  assert.match(html, /<h1>/);
+  assert.doesNotMatch(html, /Development (checkout|only)/i);
+  assert(html.includes(`<meta name="basset-version" content="${release.version}">`));
+  assert(html.includes(`<meta name="basset-dist-tag" content="${release.distTag}">`));
+  assert(html.includes(`Release candidate ${release.version}`));
+  assert(html.includes(`LICENSE.txt">${release.license}</a>`));
+  for (const name of licenses.keys()) assert(html.includes(name));
+  assert.doesNotMatch(html, /src="https?:|<script src=|\/home\/|\/Users\/|undefined/);
+  assert.doesNotMatch(html, /basset (eval|benchmark|validate|gate|smoke)\b|npm install -g|basset-action@/);
+  const ids = [...html.matchAll(/ id="([^"]+)"/g)].map((match) => match[1]);
+  assert.equal(new Set(ids).size, ids.length, file);
+  for (const [target, label] of legal) {
+    assert.equal(html.split(`href="${target}"`).length, 2, file);
+    assert(html.includes(`<a href="${target}">${label}</a>`));
+  }
+  for (const [, target] of html.matchAll(/<a [^>]*href="([^"]+)"/g)) {
+    if (legal.has(target)) continue;
+    const url = new URL(target, new URL(file, root));
+    assert(url.href.startsWith(root.href), target);
+    const path = url.pathname.slice(root.pathname.length);
+    if (licenses.has(path) && !url.hash && !url.search) continue;
+    const page = pages.get(path);
+    assert(page, target);
+    if (url.hash) assert(page.includes(`id="${url.hash.slice(1)}"`), target);
+  }
+  for (const [, id] of html.matchAll(/aria-controls="([^"]+)"/g)) assert(ids.includes(id), id);
+  assert(html.includes('property="og:image" content="https://basset.losoft.dev/social-preview.png"'));
 }
-
-const manual = readFileSync(new URL("docs/index.html", root), "utf8");
-const { version } = JSON.parse(readFileSync(new URL("../package.json", import.meta.url)));
-assert(s.includes(`npm <i>/</i> v${version}</a>`));
-assert(manual.includes(`CLI v${version}</small>`));
-assert(manual.includes(`npm install -g @losoft/basset@${version}`));
-assert(manual.includes(`/blob/v${version}/docs/assertions.md`));
-assert(report.includes(`/tree/v${version}"`));
-assert.doesNotMatch(s + manual + report, /\d+\.\d+\.\d+ preview/i);
-assert(s.includes('href="docs/index.html"'));
-for (const [, anchor] of manual.matchAll(/href="#([^"]+)"/g))
-  assert(manual.includes('id="' + anchor + '"'));
-const sections = Array.from(manual.matchAll(/<section id="([^"]+)"/g), m => m[1]);
-assert.equal(new Set(sections).size, sections.length);
-for (const id of sections) assert(manual.includes('href="#' + id + '"'), id);
-assert.doesNotMatch(manual, /undefined|<script src=|src="https?:/);
-for (const term of [
-  "checks.firstLine",
-  "examples/security",
-  'id="untrusted"',
-  "behavior.mutation",
-  "limits/zero",
-  "--cache-key",
-  "--profile isolated",
-  "--review-needed",
-  "--fixture-script",
-  "release-note/csv",
-  "--max-cost",
-])
-  assert(manual.includes(term), term);
-
-// Social previews need a crawlable, absolute image URL from every public page.
-const previewUrl = "https://basset.losoft.dev/social-preview.png";
-const preview = readFileSync(new URL("social-preview.png", root));
-assert.deepEqual(
-  preview,
-  readFileSync(new URL("social-preview.png", import.meta.url)),
-);
-assert.equal(preview.readUInt32BE(16), 1280);
-assert.equal(preview.readUInt32BE(20), 640);
-assert(preview.length < 1_000_000);
-for (const [html, location] of [
-  [s, ""],
-  [manual, "docs/"],
-  [report, "reports/"],
-]) {
-  assert(
-    html.includes(
-      `<meta property="og:url" content="https://basset.losoft.dev/${location}">`,
-    ),
-  );
-  assert(html.includes(`<meta property="og:image" content="${previewUrl}">`));
-  assert(html.includes(`<meta name="twitter:image" content="${previewUrl}">`));
-  assert(
-    html.includes('<meta name="twitter:card" content="summary_large_image">'),
-  );
-}
+const escape = (text) => text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
+for (const { command } of forecasts) assert(pages.get("index.html").includes(escape(command)));
+assert(setup.includes(`--save-exact ${release.name}@${release.version}`));
+assert(pages.get("docs/index.html").includes(`${release.name}@${release.distTag}`));
+for (const example of [setup, ...Object.values(projectCommands), projectScript])
+  assert(pages.get("docs/index.html").includes(escape(example)));
+for (const text of ["result.json", "report.html", "--gate", "skipped", "NDJSON"])
+  assert(pages.get("reports/index.html").includes(text));
+const image = readFileSync(new URL("social-preview.png", root));
+assert.deepEqual(image, readFileSync(new URL("social-preview.png", import.meta.url)));
+assert.equal(image.readUInt32BE(16), 1280);
+assert.equal(image.readUInt32BE(20), 640);
+console.log("Site links, controls, examples and preview OK");

@@ -5,10 +5,16 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: Preview, refresh the release PR or verify and finish an existing npm publication
+        description: Preview, prepare or finish a stable release, or preview or publish RC1
         type: choice
-        options: [preview, prepare, finish]
+        options: [preview, prepare, finish, preview-rc, publish-rc]
         default: preview
+      expected_sha:
+        description: Protected main commit for publish-rc
+        type: string
+      expected_sha512:
+        description: Reviewed RC1 package SHA-512 in lowercase hex for publish-rc
+        type: string
       bump:
         description: Version increment after 0.1.0. Auto preserves an open PR's selection.
         type: choice
@@ -32,7 +38,7 @@ jobs:
       mode: ${{ steps.route.outputs.mode }}
       bump: ${{ steps.route.outputs.bump }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           fetch-depth: 0
           persist-credentials: false
@@ -41,6 +47,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           MODE: ${{ inputs.mode }}
           BUMP: ${{ inputs.bump }}
+          EXPECTED_SHA: ${{ inputs.expected_sha }}
+          EXPECTED_SHA512: ${{ inputs.expected_sha512 }}
         run: bash scripts/release-route.sh
 
   pack:
@@ -51,30 +59,28 @@ jobs:
       version: ${{ steps.pack.outputs.version }}
       digest: ${{ steps.pack.outputs.digest }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
           fetch-depth: 0
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
-          node-version: "24"
-      - uses: actions/checkout@v7
-        with:
-          repository: lorenzh/collie
-          ref: 4c41558fd5dd7e0fd765581e001d12278dbdc69a
-          path: collie
-          persist-credentials: false
+          node-version: "24.24.0"
+          package-manager-cache: false
+      - if: needs.classify.outputs.mode == 'preview-rc' || needs.classify.outputs.mode == 'publish-rc'
+        run: npm install --global npm@11.21.3 --ignore-scripts --no-audit --no-fund
       - id: pack
         env:
+          EXPECTED_SHA512: ${{ inputs.expected_sha512 }}
           BUMP: ${{ needs.classify.outputs.bump }}
           MODE: ${{ needs.classify.outputs.mode }}
         run: bash scripts/release-pack.sh
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: basset-package
           path: ${{ runner.temp }}/candidate/*.tgz
           if-no-files-found: error
-          retention-days: 30
+          retention-days: 35
 
   prepare:
     needs: [classify, pack]
@@ -85,12 +91,13 @@ jobs:
       pull-requests: write
       actions: write
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           fetch-depth: 0
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
-          node-version: "24"
+          node-version: "24.24.0"
+          package-manager-cache: false
       - name: Refresh the release pull request
         env:
           GH_TOKEN: ${{ github.token }}
@@ -109,11 +116,12 @@ jobs:
       contents: read
       id-token: write
     steps:
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
-          node-version: "24"
+          node-version: "24.24.0"
+          package-manager-cache: false
       - run: npm install --global npm@11.21.3 --ignore-scripts --no-audit --no-fund
-      - uses: actions/download-artifact@v7
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
         with:
           name: basset-package
       - name: Publish with npm trusted publishing
@@ -125,6 +133,101 @@ jobs:
           echo "$DIGEST  $file" | sha512sum -c -
           npm publish "./$file" --access public --tag latest --ignore-scripts --registry=https://registry.npmjs.org
 
+  publish-rc:
+    needs: [classify, pack]
+    if: >-
+      github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' &&
+      github.ref_protected && needs.classify.outputs.mode == 'publish-rc'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+      id-token: write
+    steps:
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: "24.24.0"
+          package-manager-cache: false
+      - run: npm install --global npm@11.21.3 --ignore-scripts --no-audit --no-fund
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        with:
+          name: basset-package
+      - name: Check the approved archive and registry before publishing
+        id: candidate
+        shell: bash
+        env:
+          EXPECTED_SHA512: ${{ inputs.expected_sha512 }}
+        run: |
+          set -euo pipefail
+          file=losoft-basset-1.0.0-rc.1.tgz
+          [[ "$EXPECTED_SHA512" =~ ^[0-9a-f]{128}$ ]]
+          echo "$EXPECTED_SHA512  $file" | sha512sum -c -
+          tar -xOf "$file" package/package.json | jq -e '
+            .name == "@losoft/basset" and .version == "1.0.0-rc.1" and .license == "MIT" and
+            .publishConfig == {"access":"public","tag":"rc"}'
+          expected="sha512-$(openssl dgst -sha512 -binary "$file" | openssl base64 -A)"
+          curl --fail --silent --show-error https://registry.npmjs.org/@losoft%2Fbasset |
+            jq -er --arg expected "$expected" '
+              select(.name == "@losoft/basset" and .["dist-tags"].latest == "0.8.0" and
+                     (.versions | type == "object" and has("0.8.0"))) |
+              if (.versions | has("1.0.0-rc.1")) then
+                select(.versions["1.0.0-rc.1"].dist.integrity == $expected and
+                       .["dist-tags"].rc == "1.0.0-rc.1") | "publish=false"
+              else
+                select(.["dist-tags"].rc == null) | "publish=true"
+              end' >> "$GITHUB_OUTPUT"
+      - name: Require successful push checks at the current protected main revision
+        if: steps.candidate.outputs.publish == 'true'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EXPECTED_SHA: ${{ inputs.expected_sha }}
+        run: |
+          set -euo pipefail
+          [[ "$GITHUB_SHA" == "$EXPECTED_SHA" ]]
+          repo="repos/lorenzh/basset"
+          run=$(gh api "$repo/actions/workflows/evaluate.yml/runs?event=push&branch=main&head_sha=$GITHUB_SHA&per_page=1" |
+            jq -er --arg sha "$GITHUB_SHA" '.workflow_runs[0] |
+              select(.event == "push" and .head_branch == "main" and .head_sha == $sha and
+                     .path == ".github/workflows/evaluate.yml" and .conclusion == "success") | .id')
+          gh api "$repo/actions/runs/$run/jobs?filter=latest&per_page=100" |
+            jq -e --arg sha "$GITHUB_SHA" '
+              .total_count == 6 and
+              ([.jobs[] | select(.head_sha == $sha and .conclusion == "success") | .name] | sort) ==
+              (["checks","Node minimum (22.11.0)","Node node22 (22.x)","Node node24 (24.x)",
+                "Node node26 (26.x)","Node stable (latest)"] | sort)'
+          gh api "$repo/branches/main" |
+            jq -e --arg sha "$GITHUB_SHA" '.protected == true and .commit.sha == $sha'
+      - name: Publish RC1 with npm trusted publishing
+        if: steps.candidate.outputs.publish == 'true'
+        run: npm publish ./losoft-basset-1.0.0-rc.1.tgz --access public --tag rc --provenance --ignore-scripts --registry=https://registry.npmjs.org
+
+  verify-rc:
+    needs: [pack, publish-rc]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Verify the RC package integrity, provenance and both tags
+        shell: bash
+        env:
+          DIGEST: ${{ needs.pack.outputs.digest }}
+        run: |
+          set -euo pipefail
+          expected="sha512-$(node -p 'Buffer.from(process.env.DIGEST,"hex").toString("base64")')"
+          for delay in 0 5 10 15 30 30 30 30 30 30 30 30 30; do
+            sleep "$delay"
+            if curl --fail --silent --show-error --max-time 10 https://registry.npmjs.org/@losoft%2Fbasset |
+              jq -e --arg expected "$expected" '
+                .["dist-tags"].latest == "0.8.0" and .["dist-tags"].rc == "1.0.0-rc.1" and
+                .versions["1.0.0-rc.1"].dist.integrity == $expected and
+                .versions["1.0.0-rc.1"].dist.attestations.provenance.predicateType != null'; then
+              exit 0
+            fi
+          done
+          echo "RC verification pending. Check registry state before retrying. Do not republish." >&2
+          exit 1
+
   release:
     timeout-minutes: 15
     needs: [classify, pack, publish]
@@ -135,13 +238,14 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           fetch-depth: 0
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
-          node-version: "24"
-      - uses: actions/download-artifact@v7
+          node-version: "24.24.0"
+          package-manager-cache: false
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
         with:
           name: basset-package
           path: ${{ runner.temp }}/candidate

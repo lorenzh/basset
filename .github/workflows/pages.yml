@@ -1,11 +1,5 @@
 name: Pages
 on:
-  pull_request:
-    paths:
-      - 'site/**'
-      - 'docs/guide.md'
-      - '.github/workflows/pages.yml'
-      - 'package.json'
   workflow_call:
     inputs:
       publish:
@@ -17,6 +11,12 @@ on:
         type: boolean
         description: Publish the approved preview to GitHub Pages
         default: false
+      expected_sha:
+        type: string
+        description: Required for the rc channel. Approved main commit.
+      expected_sha512:
+        type: string
+        description: Required for the rc channel. Lowercase SHA-512 hex digest of the published npm archive.
 
 permissions:
   contents: read
@@ -25,26 +25,29 @@ jobs:
   preview:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - name: Publish only from main
+        if: inputs.publish && github.ref != 'refs/heads/main'
+        run: exit 1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
-          node-version: 24
+          node-version: "24.24.0"
+          package-manager-cache: false
       - run: npm run site
-      - name: Check that the CLI version has been released
+      - name: Verify the site against the published package
         if: github.ref == 'refs/heads/main' && inputs.publish
         env:
           GH_TOKEN: ${{ github.token }}
-        run: |
-          version=$(node -p "require('./package.json').version")
-          test "$(gh release view "v$version" --json isDraft --jq .isDraft)" = false
-          test "$(npm view @losoft/basset dist-tags.latest --prefer-online)" = "$version"
-      - uses: actions/upload-artifact@v7
+          EXPECTED_SHA: ${{ inputs.expected_sha }}
+          EXPECTED_SHA512: ${{ inputs.expected_sha512 }}
+        run: node scripts/pages-guard.mjs
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: basset-preview
           path: site/dist/
-      - uses: actions/upload-pages-artifact@v5
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5
         if: github.ref == 'refs/heads/main' && inputs.publish
         with:
           path: site/dist
@@ -60,5 +63,10 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     concurrency: github-pages
     steps:
-      - uses: actions/deploy-pages@v5
+      - name: Reject stale previews after environment approval
+        shell: bash
+        run: |
+          branch=$(git ls-remote --exit-code https://github.com/lorenzh/basset.git refs/heads/main | cut -f1)
+          test "$branch" = "$GITHUB_SHA"
+      - uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5
         id: deployment

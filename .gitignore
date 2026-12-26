@@ -5,3 +5,4 @@ report/
 dist/
 *.tgz
 .basset/
+build-structure-*/
