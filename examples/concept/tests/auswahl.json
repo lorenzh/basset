@@ -1,0 +1,11 @@
+{
+  "id": "auswahl",
+  "kind": "discovery",
+  "skill": "skills/rueckgabezettel",
+  "dependsOn": [
+    "skills/rueckgabezettel/references/fachplan.md"
+  ],
+  "prompt": "Ich leihe am 2027-03-09 den Akkuschrauber aus der Werkstatt aus, Ausleihnummer 4182. Schreib mir bitte den Rückgabezettel. Nur im Chat, ohne Dateien zu ändern.",
+  "expect": "loaded",
+  "repeat": 1
+}

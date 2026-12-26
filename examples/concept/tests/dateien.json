@@ -1,0 +1,12 @@
+{
+  "id": "dateien",
+  "kind": "structure",
+  "skill": "skills/rueckgabezettel",
+  "dependsOn": [
+    "skills/rueckgabezettel/references/fachplan.md"
+  ],
+  "require": [
+    "skills/rueckgabezettel/SKILL.md",
+    "skills/rueckgabezettel/references/fachplan.md"
+  ]
+}

@@ -39,4 +39,4 @@ else
   gh pr edit "$number" --title "$title" --body "$body"
 fi
 # GitHub suppresses most events caused by the workflow token.
-gh workflow run evaluate.yml --ref "$branch" -f scope=all -f live=false
+gh workflow run evaluate.yml --ref "$branch"

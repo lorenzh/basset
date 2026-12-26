@@ -1,6 +1,6 @@
 # Releasing Basset
 
-Each ordinary push to main refreshes a single `release/next` pull request. The workflow runs tests, installs the packed CLI and checks a Collie dry run. Review the changelog and CI before **squash-merging**. The workflow never approves or merges a PR. Reserve this branch for the bot. Keep Actions' default token read-only and enable “Allow GitHub Actions to create and approve pull requests” in repository settings.
+Each ordinary push to main refreshes a single `release/next` pull request. The workflow runs tests, installs the packed CLI and runs the startup and project tests against that installed package. The package check exercises the supplied suite without starting any models. Review the changelog and CI before **squash-merging**. The workflow never approves or merges a PR. Reserve this branch for the bot. Keep Actions' default token read-only and enable “Allow GitHub Actions to create and approve pull requests” in repository settings.
 
 The release must be based on the latest main commit. Wait for the refresh after other merges. Keep main unchanged from the release merge through tagging.
 
@@ -22,7 +22,7 @@ The release job waits for the package checksum and the latest tag to agree. It a
 2. If the original run is unavailable, choose **Release Basset → finish** while main still points to the release merge. This rebuilds and tests the package, skips both publish commands and verifies npm before tagging. An existing GitHub release must contain the same archive.
 3. If main moved or the bytes differ, stop and investigate. Keep published versions and tags intact.
 
-Run `node --test tests/release.test.ts` for offline recovery tests.
+Run `npm run test:structure -- tests/release.test.ts` to check the workflow permissions and job dependencies offline.
 
 ## Website
 

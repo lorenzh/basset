@@ -28,10 +28,7 @@ npm install --prefix "$install" --ignore-scripts --no-audit --no-fund "$file"
 cli="$install/node_modules/.bin/basset"
 test "$("$cli" --version)" = "$version"
 "$cli" --help
-"$cli" validate --repo collie
-"$cli" benchmark --repo collie --agents claude,codex --case prose/1 --dry-run --out "$install/plan"
-test -s "$install/plan/plan.html"
-node -e 'const p=require(process.argv[1]);require("node:assert/strict")(p.dryRun && p.rows.length===2 && p.budget.calls===2)' "$install/plan/plan.json"
+BASSET_PACKAGE_DIR="$install/node_modules/@losoft/basset" node --test tests/node-start.test.mjs tests/project.test.mjs
 # npm rejects even a dry run once this version exists.
 if [[ "$MODE" != finish ]]; then
   npm publish "$file" --ignore-scripts --access public --dry-run
