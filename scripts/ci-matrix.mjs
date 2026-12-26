@@ -35,6 +35,7 @@ if (
   !workspace ||
   !/^[1-9]\d*$/.test(runId ?? "") ||
   !Number.isSafeInteger(attempt) ||
+  String(attempt) !== attemptText ||
   attempt < 1
 )
   throw Error("Missing trusted workflow identity");
@@ -50,38 +51,69 @@ const cells = (lane) =>
 const json = (path, data) =>
   writeFileSync(path, JSON.stringify(data), { flag: "wx", mode: 0o600 });
 
-function preceding(lane, id) {
-  const dir = checkDirectory(join(temp, "basset-prior"));
-  if (!lstatSync(dir, { throwIfNoEntry: false })) return 0;
-  let previous = 0;
-  for (const entry of readdirSync(dir, { withFileTypes: true })) {
-    const prefix = "basset-" + runId + "-" + lane + "-";
-    const job = Number(entry.name.slice(prefix.length));
+const artifactName = (lane, job) => ["basset", runId, lane, job].join("-");
+
+// The pinned download action extracts a single match straight into its target
+// and adds one folder per artifact from two matches on. Each upload carries its
+// own name as a folder, so the number of matches determines the exact layout.
+function downloaded(folder, allowedLanes, newestJob) {
+  const root = checkDirectory(join(temp, folder));
+  if (!lstatSync(root, { throwIfNoEntry: false })) return [];
+  const artifacts = readdirSync(root, { withFileTypes: true });
+  const found = [];
+  for (const artifact of artifacts) {
+    const [, , lane, jobText] = artifact.name.split("-");
+    const job = Number(jobText);
     if (
-      !entry.isDirectory() ||
-      !entry.name.startsWith(prefix) ||
+      !artifact.isDirectory() ||
+      !allowedLanes.includes(lane) ||
       !Number.isSafeInteger(job) ||
-      job >= attempt ||
-      job < 1
+      job < 1 ||
+      job > newestJob ||
+      artifact.name !== artifactName(lane, job)
     )
-      throw Error("Unexpected predecessor job");
-    for (const file of readdirSync(join(dir, entry.name), {
-      withFileTypes: true,
-    })) {
-      if (!file.name.startsWith(id + ".")) continue;
-      const evidence = Number(file.name.slice(id.length + 1, -5));
+      throw Error("Unexpected job artifact");
+    let parent = join(root, artifact.name);
+    if (artifacts.length > 1) {
+      const inner = readdirSync(parent, { withFileTypes: true });
       if (
-        !file.isFile() ||
-        file.name !== id + "." + evidence + ".json" ||
+        inner.length !== 1 ||
+        !inner[0].isDirectory() ||
+        inner[0].name !== artifact.name
+      )
+        throw Error("Unexpected job artifact");
+      parent = join(parent, artifact.name);
+    }
+    const names = readdirSync(parent);
+    if (!names.length) throw Error("Unexpected job artifact");
+    const allowed = new Set(cells(lane).map((cell) => cell.id));
+    for (const name of names) {
+      const [id, evidenceText] = name.split(".");
+      const evidence = Number(evidenceText);
+      const path = join(parent, name);
+      const info = lstatSync(path);
+      if (
+        !info.isFile() ||
+        info.nlink !== 1 ||
+        !allowed.delete(id) ||
         !Number.isSafeInteger(evidence) ||
         evidence < 1 ||
-        evidence > job
+        evidence > job ||
+        name !== id + "." + evidence + ".json"
       )
-        throw Error("Unexpected predecessor evidence");
-      previous = Math.max(previous, evidence);
+        throw Error("Wrong job-to-cell assignment");
+      if (info.size > 4 * 1024 * 1024) throw Error("Oversized cell");
+      found.push({ id, evidence, name, path });
     }
   }
-  return previous;
+  return found;
+}
+
+function preceding(lane) {
+  const prior = new Map();
+  for (const { id, evidence } of downloaded("basset-prior", [lane], attempt - 1))
+    prior.set(id, Math.max(prior.get(id) ?? 0, evidence));
+  return prior;
 }
 
 async function produce(lane) {
@@ -126,7 +158,10 @@ async function produce(lane) {
     )
       throw Error("Missing or weakened required structure case: " + test.id);
   }
-  const target = join(temp, "basset-cells");
+  const previous = preceding(lane);
+  const upload = join(temp, "basset-cells");
+  const target = join(upload, artifactName(lane, attempt));
+  mkdirSync(upload);
   mkdirSync(target);
   const run = workdir();
   for (const cell of cells(lane)) {
@@ -166,7 +201,7 @@ async function produce(lane) {
         )
       )
         throw Error("Required structure result missing: " + test.id);
-    const prior = preceding(lane, cell.id);
+    const prior = previous.get(cell.id) ?? 0;
     json(join(target, cell.id + "." + (prior + 1) + ".json"), {
       version: 1,
       source,
@@ -190,46 +225,13 @@ async function aggregate() {
     commit,
     cells: lanes.flatMap(cells).map((cell) => ({ ...cell, required: true })),
   });
-  const incoming = checkDirectory(join(temp, "basset-incoming"));
-  if (lstatSync(incoming, { throwIfNoEntry: false })) {
-    for (const artifact of readdirSync(incoming, { withFileTypes: true })) {
-      const prefix = "basset-" + runId + "-";
-      const [lane, num, ...rest] = artifact.name
-        .slice(prefix.length)
-        .split("-");
-      if (
-        !artifact.isDirectory() ||
-        !artifact.name.startsWith(prefix) ||
-        !lanes.includes(lane) ||
-        rest.length ||
-        !/^[1-9]\d*$/.test(num) ||
-        Number(num) > attempt
-      )
-        throw Error("Unexpected job artifact");
-      const parent = join(incoming, artifact.name);
-      const allowed = new Set(cells(lane).map((c) => c.id));
-      for (const entry of readdirSync(parent, { withFileTypes: true })) {
-        const [id, n, suffix, ...extra] = entry.name.split(".");
-        if (
-          !entry.isFile() ||
-          !allowed.delete(id) ||
-          !/^[1-9]\d*$/.test(n) ||
-          Number(n) > Number(num) ||
-          suffix !== "json" ||
-          extra.length
-        )
-          throw Error("Wrong job-to-cell assignment");
-        const file = join(parent, entry.name);
-        if (lstatSync(file).size > 4 * 1024 * 1024)
-          throw Error("Oversized cell");
-        // Preserve the original envelope. collect verifies its declared provenance.
-        copyFileSync(
-          file,
-          join(directory, entry.name),
-          constants.COPYFILE_EXCL,
-        );
-      }
-    }
+  for (const cell of downloaded("basset-incoming", lanes, attempt)) {
+    // Preserve the original envelope. collect verifies its declared provenance.
+    copyFileSync(
+      cell.path,
+      join(directory, cell.name),
+      constants.COPYFILE_EXCL,
+    );
   }
   const decision = await collect(expected, directory);
   // An old green upload cannot compensate for a failed or cancelled new job.
