@@ -42,7 +42,8 @@ if [[ "$GITHUB_EVENT_NAME" == push || "$route" == finish ]]; then
     map(select(.merged_at and .merge_commit_sha == $sha and .base.ref == "main")) |
     length == 1 and (.[0].head | .repo.full_name and .ref and
       (.repo.full_name != $repo or
-       (.ref != "integration/v1-bootstrap" and .ref != "integration/v1-bootstrap-cleanup")))' <<<"$prs" >/dev/null; then
+       (.ref != "integration/v1-bootstrap" and .ref != "integration/v1-bootstrap-cleanup" and
+        .ref != "integration/v1-english-verifier" and .ref != "integration/v1-english")))' <<<"$prs" >/dev/null; then
     # Neither integration merge nor a missing PR association should propose 0.8.1.
     echo "Waiting for an ordinary, unambiguous main merge before preparing a release." >> "$GITHUB_STEP_SUMMARY"
     route=wait

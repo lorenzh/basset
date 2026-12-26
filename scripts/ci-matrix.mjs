@@ -1,5 +1,6 @@
 // Trusted coordinator for the repository's offline example suite.
 // Keep workflow artifacts as data. Never load code or infer extra cells from them.
+import { createHash } from "node:crypto";
 import { execFileSync, spawnSync } from "node:child_process";
 import {
   constants,
@@ -8,6 +9,8 @@ import {
   mkdirSync,
   mkdtempSync,
   readdirSync,
+  readFileSync,
+  realpathSync,
   writeFileSync,
 } from "node:fs";
 import { join, resolve } from "node:path";
@@ -116,6 +119,79 @@ function preceding(lane) {
   return prior;
 }
 
+// TEMPORARY: remove in integration/v1-english. Accepts one approved tree only.
+const ENGLISH_CONCEPT_SHA256 = "4d8216108d7ce71d7e9a4f8d947793599d4c62032d447151a39e17327d98fdca";
+const sha256 = (data) => createHash("sha256").update(data).digest("hex");
+
+function conceptDigest(root) {
+  const lines = new Map();
+  const visit = (directory, prefix) => {
+    const names = readdirSync(directory);
+    if (!names.length)
+      throw Error("Empty directory in English concept tree: " + prefix);
+    for (const name of names) {
+      const path = join(directory, name);
+      const file = prefix + name;
+      const info = lstatSync(path);
+      if (!/^[A-Za-z0-9._-]+$/.test(name))
+        throw Error("Unsafe name in English concept tree");
+      if (info.isDirectory()) visit(path, file + "/");
+      else if (info.isFile() && info.nlink === 1 && !(info.mode & 0o111) && info.size < 1024 * 1024)
+        lines.set(file, sha256(readFileSync(path)));
+      else throw Error("Unsupported entry in English concept tree: " + file);
+    }
+  };
+  visit(root, "examples/concept/");
+  if (lines.size !== 15) throw Error("Unexpected English example count");
+  const manifest = [...lines.keys()].sort().map((name) => `${lines.get(name)}  ${name}\n`);
+  return sha256(manifest.join(""));
+}
+
+function englishMandatory(root, mandatory) {
+  const { env } = process;
+  if (
+    trust !== "pr" ||
+    source !== "lorenzh/basset" ||
+    env.GITHUB_REPOSITORY !== "lorenzh/basset" ||
+    env.GITHUB_EVENT_NAME !== "pull_request" ||
+    env.GITHUB_BASE_REF !== "main" ||
+    env.GITHUB_HEAD_REF !== "integration/v1-english"
+  )
+    return mandatory;
+
+  const [test] = mandatory;
+  const german = "skills/rueckgabezettel";
+  if (
+    mandatory.length !== 1 ||
+    test.id !== "dateien" ||
+    test.skill !== german ||
+    JSON.stringify(test.dependsOn) !== JSON.stringify([german + "/references/fachplan.md"]) ||
+    JSON.stringify(test.require) !==
+      JSON.stringify([
+        german + "/SKILL.md",
+        german + "/references/fachplan.md",
+      ])
+  )
+    throw Error("Unexpected trusted baseline for English migration");
+
+  if (
+    realpathSync(root) !==
+    join(realpathSync(workspace), "candidate", "examples", "concept")
+  )
+    throw Error("Unexpected English concept location");
+  if (conceptDigest(root) !== ENGLISH_CONCEPT_SHA256)
+    throw Error("English concept tree does not match the approved digest");
+
+  const english = "skills/return-slip";
+  return [
+    {
+      id: "files",
+      skill: english,
+      require: [english + "/SKILL.md", english + "/references/bin-codes.md"],
+    },
+  ];
+}
+
 async function produce(lane) {
   if (
     !lanes.includes(lane) ||
@@ -141,11 +217,12 @@ async function produce(lane) {
   if (head !== commit)
     throw Error("Candidate checkout does not match the authorized SHA");
   const baseline = await loadSuite(resolve("examples/concept"));
-  const mandatory = baseline.cases.filter(
+  const required = baseline.cases.filter(
     (c) => c.kind === "structure" && c.required !== false,
   );
-  if (!mandatory.length)
+  if (!required.length)
     throw Error("No required structure case in trusted baseline");
+  const mandatory = englishMandatory(root, required);
   const candidate = await loadSuite(root);
   for (const test of mandatory) {
     const found = candidate.cases.find((c) => c.id === test.id);

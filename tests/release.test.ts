@@ -123,6 +123,42 @@ test("stable release routing rejects candidates in every mode", (t) => {
   assert.equal(readFileSync(changelog, "utf8"), "## v0.8.0\n");
 });
 
+test("the release route defers both English integration PRs without changing ordinary merges", (t) => {
+  if (process.platform !== "linux" || !existsSync("/usr/bin/jq"))
+    return t.skip("The GitHub runner uses jq on Linux");
+  const script = readFileSync("scripts/release-route.sh", "utf8");
+  const query = script.match(/version" == 0\.8\.0 \]\] && ! jq -e [^']+'([^']+)' <<<"\$prs"/)?.[1];
+  assert.ok(query);
+  const repo = "lorenzh/basset";
+  const revision = "a".repeat(40);
+  function proposed(ref: string, origin = repo) {
+    return {
+      merged_at: "2025-01-01T00:00:00Z",
+      merge_commit_sha: revision,
+      base: { ref: "main" },
+      head: { repo: { full_name: origin }, ref },
+    };
+  }
+  function ordinary(...pulls: ReturnType<typeof proposed>[]) {
+    const run = spawnSync("/usr/bin/jq", ["-e", "--arg", "sha", revision, "--arg", "repo", repo, query!], {
+      encoding: "utf8",
+      input: JSON.stringify(pulls),
+    });
+    assert.ifError(run.error);
+    assert.equal(run.stderr, "");
+    assert.ok(run.status === 0 || run.status === 1);
+    return run.status === 0;
+  }
+  for (const ref of ["integration/v1-english-verifier", "integration/v1-english"]) {
+    assert.equal(ordinary(proposed(ref)), false);
+    assert.equal(ordinary(proposed(ref + "-other")), true);
+    assert.equal(ordinary(proposed(ref, "external/basset")), true);
+  }
+  assert.equal(ordinary(), false);
+  assert.equal(ordinary(proposed("feature/a"), proposed("feature/b")), false);
+  assert.equal(ordinary(proposed("feature/a")), true);
+});
+
 test("RC1 publication uses only a reviewed archive and the rc tag", () => {
   const { jobs } = parse(readFileSync(".github/workflows/release.yml", "utf8"));
   const publish = jobs["publish-rc"];
