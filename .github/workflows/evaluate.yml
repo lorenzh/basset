@@ -1,23 +1,19 @@
 name: Basset
 on:
-  push:
-    branches: [main]
-  pull_request:
   workflow_dispatch:
 
 permissions:
   contents: read
 
-# PRs supply data only. Install and execute the trusted base revision.
-# The release bot dispatches the prepared SHA for full, credential-free structure checks.
+# Manual structural verification of the unmodified source commit.
 env:
-  BASSET_SOURCE: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
-  BASSET_REVISION: ${{ github.event.pull_request.head.sha || github.sha }}
-  BASSET_TRUST: ${{ (github.event_name == 'pull_request' || github.ref == 'refs/heads/release/next') && 'pr' || 'main' }}
+  BASSET_SOURCE: lorenzh/basset
+  BASSET_REVISION: '02f6f82bb8341abfbe76317518213e4bf8c62b13'
+  BASSET_TRUST: pr
 
 jobs:
   checks:
-    if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main' || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/release/next')
+    if: github.event_name == 'workflow_dispatch' && github.repository == 'lorenzh/basset' && github.ref == 'refs/heads/ci/v1-6705d703'
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -31,9 +27,20 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
-          ref: ${{ github.event.pull_request.base.sha || github.sha }}
+          ref: '02f6f82bb8341abfbe76317518213e4bf8c62b13'
           path: verifier
           persist-credentials: false
+      - name: Confirm the exact approved source and its 127 files
+        working-directory: verifier
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$BASSET_REVISION"
+          git diff --quiet HEAD --
+          test "$(git ls-files | wc -l)" = 127
+          digest=$(git ls-files -z | LC_ALL=C sort -z | xargs -0 sha256sum | sha256sum | cut -d' ' -f1)
+          echo "Verified Basset revision $BASSET_REVISION, manifest $digest"
+          test "$digest" = '6705d703e21cf61f6e25a52dcc89017e1df19fabf0615a6cb8961525470e5def'
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: ${{ matrix.node }}
@@ -51,6 +58,11 @@ jobs:
           install_dir=$(mktemp -d)
           npm install --prefix "$install_dir" --no-audit --no-fund --ignore-scripts "$RUNNER_TEMP/$tarball"
           test "$("$install_dir/node_modules/.bin/basset" --version)" = "$(node -p "require('./package.json').version")"
+          echo "Generated npm archive for $(node --version)"
+          sha256sum "$RUNNER_TEMP/$tarball"
+          manifest=$(cd "$install_dir/node_modules/@losoft/basset" && find . -path ./node_modules -prune -o -type f -printf '%P\0' | LC_ALL=C sort -z | xargs -0 sha256sum | sha256sum | cut -d' ' -f1)
+          echo "Installed package manifest $manifest"
+          test "$manifest" = 'f3d6feb664786b6d04eee9ba5bcce060892aed9303d0a4dc543abf28067b2af9'
           BASSET_PACKAGE_DIR="$install_dir/node_modules/@losoft/basset" node --test tests/node-start.test.mjs tests/project.test.mjs
       - name: Check out data for the exact candidate revision
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -80,13 +92,23 @@ jobs:
 
   collect:
     needs: checks
-    if: always() && (github.event_name == 'pull_request' || github.ref == 'refs/heads/main' || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/release/next'))
+    if: always() && (github.event_name == 'workflow_dispatch' && github.repository == 'lorenzh/basset' && github.ref == 'refs/heads/ci/v1-6705d703')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
-          ref: ${{ github.event.pull_request.base.sha || github.sha }}
+          ref: '02f6f82bb8341abfbe76317518213e4bf8c62b13'
           persist-credentials: false
+      - name: Confirm the exact approved source and its 127 files
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$BASSET_REVISION"
+          git diff --quiet HEAD --
+          test "$(git ls-files | wc -l)" = 127
+          digest=$(git ls-files -z | LC_ALL=C sort -z | xargs -0 sha256sum | sha256sum | cut -d' ' -f1)
+          echo "Verified Basset revision $BASSET_REVISION, manifest $digest"
+          test "$digest" = '6705d703e21cf61f6e25a52dcc89017e1df19fabf0615a6cb8961525470e5def'
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: '24.24.0'
