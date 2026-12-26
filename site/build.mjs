@@ -233,7 +233,7 @@ function page(
 <a class="github" aria-label="GitHub" href="${project}">${gh}<span>GitHub</span>${icon('<path d="M5 19 19 5M6 5h13v13"/>')}</a>
 <button id="menu" aria-label="Menu" aria-expanded="false" aria-controls="links">${icon('<path d="M2 5h20M2 12h20M2 19h20"/>')}</button></div></header>
 <main id="main">${content}</main>
-<footer class="wrap">${brand}<a href="${project}/issues">Issues</a><a href="#top">Back to top ↑</a></footer>
+<footer class="wrap">${brand}<a href="${project}/issues">Issues</a><a href="https://losoft.dev/imprint/">Imprint</a><a href="https://losoft.dev/privacy/">Privacy</a><a href="#top">Back to top ↑</a></footer>
 <div role="status" id="notice"></div><script>${text("app.js")}</script><!-- Font licenses
 ${text("fonts/dm-sans-LICENSE.txt").replaceAll("--", "- -")}
 ${text("fonts/fraunces-LICENSE.txt").replaceAll("--", "- -")}
