@@ -24,7 +24,7 @@ function check(text: string, policy = {}) {
 }
 test("routing links, optional fallbacks and cycles are distinct", () => {
   const d = check(
-    "Use `extra-tool` if installed. Otherwise do it manually.\nUse `other-tool` when available.\nRun `git`.\n```\nLoad `fake`\n```",
+    "Use `extra-tool` if installed. Otherwise do it manually.\nUse `other-tool` when available.\nRun `git`.\n```\nLoad `not-a-dependency`\n```",
   );
   assert.deepEqual(
     d.map((x) => x.level),

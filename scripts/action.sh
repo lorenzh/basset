@@ -31,7 +31,7 @@ fi
 [[ -z "$REPEATS" ]] || args+=(--repetitions "$REPEATS")
 [[ -n "${ANTHROPIC_API_KEY:-}" ]] || unset ANTHROPIC_API_KEY
 status=0
-node "$GITHUB_ACTION_PATH/src/cli.ts" "${args[@]}" || status=$?
+node "$GITHUB_ACTION_PATH/dist/cli.js" "${args[@]}" || status=$?
 if [[ -s "$out/plan.json" ]]; then page=plan.html; json=plan.json; fi
 if [[ -s "$out/$page" && -s "$out/$json" ]]; then
   printf 'report=%s/%s\njson=%s/%s\n' "$out" "$page" "$out" "$json" >> "$GITHUB_OUTPUT"

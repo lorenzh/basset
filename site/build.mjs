@@ -249,11 +249,11 @@ const html = page(
 <p>${intro}</p><div class="actions"><a class="primary" href="#start">${link} ${icon('<path d="M12 3v18m-7-7 7 7 7-7"/>')}</a><a class="textlink" href="docs/index.html">${icon('<path d="M12 6Q8 3 2 5v15q6-2 10 1 4-3 10-1V5q-6-2-10 1v15"/>')} Read the docs</a></div>
 </div><img class="art" src="${trail}" alt="" width="780" height="580"></section>
 <section id="planner"><div class="wrap installer"><div><h2>Plan before you run.</h2><p>Choose a scope, then compare a full run with one that reuses a saved baseline. Each new trial uses one answer and one review. Incremental examples assume a previous full run in <code>results/benchmark</code>.</p>
-<p class="note">Simulation · Two agents · <a href="https://github.com/lorenzh/collie/tree/bc6308d">Collie snapshot</a> · No live calls</p></div>
+<p class="note">Call estimate · Two clients · <a href="https://github.com/lorenzh/collie/tree/bc6308d">Collie snapshot</a> · No live calls</p></div>
 <div class="panel"><div class="scope options" role="group" aria-label="Scope">${scopes.map(([id]) => '<button aria-pressed="' + (id === "all") + '" data-scope="' + id + '">' + id + "</button>").join("")}</div>
 <div class="modes" role="group" aria-label="Run mode"><button data-mode="incremental" aria-pressed="true">Incremental</button><button data-mode="full" aria-pressed="false">Full</button></div>
 <div aria-live="polite">${scopeCards}</div></div></div></section>
-<section id="start"><div class="wrap grid section"><div><small>Quickstart</small><h2>Your first dry run.</h2><p>Install the CLI on Linux with Node.js 24.12+ and npm, then try it on Collie with Git. No login or API key needed.</p></div>
+<section id="start"><div class="wrap grid section"><div><small>Quickstart</small><h2>Your first dry run.</h2><p>Try the released CLI on Collie using Linux, npm and Git. No login or API key needed for planning.</p><p>Building from source? The development checkout supports Node.js 22.11.0 and newer.</p><a class="textlink" href="docs/index.html#projects">Create a six-case project ${arrow}</a></div>
 <div class="steps"><h3>1. Install Basset and clone Collie</h3>${code(setup)}<h3>2. Validate Collie and generate a plan</h3>${code(base + "validate --repo ./collie\n" + benchmark + fixture + " --mode full --agents claude,codex --review --dry-run")}<p>Open <code>results/benchmark/plan.html</code> in your browser. The plan reads the fixture script without executing it. For your first live run, <a href="#live">start with one case</a>.</p></div></div></section>
 <section id="actions" class="wrap grid section">
 <div><small>GitHub Actions</small><h2>Plan each pull request.</h2>

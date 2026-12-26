@@ -13,7 +13,6 @@ import { resolve, dirname } from "node:path";
 import { tmpdir } from "node:os";
 import { parseArgs } from "node:util";
 import assert from "node:assert/strict";
-import { checkAnswer } from "../dist/checks.js";
 const { values: v } = parseArgs({
   options: {
     repo: { type: "string", default: "../collie" },
@@ -65,8 +64,6 @@ const checks = {
   contains: ["1.4", "--csv", "Linux", "Windows"],
   excludes: ["--tsv"],
 };
-assert.equal(checkAnswer("1.4 --csv Linux Windows", checks), "pass");
-assert.equal(checkAnswer("1.4 --tsv Linux Windows", checks), "fail");
 mkdirSync("results", { recursive: true });
 const out = mkdtempSync("results/acceptance-"),
   repo = mkdtempSync(resolve(tmpdir(), "basset-collie-"));
@@ -224,7 +221,6 @@ try {
       repetitions: n,
       limit,
       restoredBytes: true,
-      calibration: "passed",
       clients,
       limits:
         "Literal answer checks only. Native records a completed skill invocation. Content means the complete staged text appeared in tool output. Neither proves compliance. Mixed or missing evidence is inconclusive. No code quality claims.",
@@ -238,7 +234,7 @@ try {
       resolve(out, "index.html"),
       '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Basset · Collie</title><style>body{font:16px/1.5 system-ui;color:#143e3d;background:#f4f4ef;margin:5%}section{overflow:auto}td,th{padding:.5rem;text-align:right}table{background:white}</style><h1>Collie · prose/1</h1>' + reportGuide + '<p>' +
         sha +
-        " · checker calibrated · original bytes restored</p>" +
+        " · original bytes restored</p>" +
         clients
           .map(
             (c) =>

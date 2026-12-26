@@ -1,0 +1,11 @@
+{
+  "id": "pfad",
+  "kind": "structure",
+  "skill": "skills/rueckgabezettel",
+  "dependsOn": [
+    "skills/rueckgabezettel/references/fachplan.md"
+  ],
+  "require": [
+    "../privat.txt"
+  ]
+}

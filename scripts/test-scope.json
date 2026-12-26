@@ -1,0 +1,33 @@
+{
+  "structure": [
+    "tests/action-v1.test.mjs",
+    "tests/adapters.test.ts",
+    "tests/assertions.test.ts",
+    "tests/behavior.test.ts",
+    "tests/benchmark.test.ts",
+    "tests/checks.test.ts",
+    "tests/ci.test.mjs",
+    "tests/core/budget.test.ts",
+    "tests/core/evaluation.test.ts",
+    "tests/core/load.test.ts",
+    "tests/core/planner.test.ts",
+    "tests/core/reporters.test.ts",
+    "tests/core/run.test.ts",
+    "tests/core/shared-budget.test.ts",
+    "tests/dependencies.test.ts",
+    "tests/discovery.test.ts",
+    "tests/example-pair.test.ts",
+    "tests/file-state.test.ts",
+    "tests/fixture.test.ts",
+    "tests/gate.test.ts",
+    "tests/live/structure.test.mjs",
+    "tests/node-start.test.mjs",
+    "tests/project.test.mjs",
+    "tests/release.test.ts",
+    "tests/session-deadline.test.ts",
+    "tests/skill-files.test.ts",
+    "tests/test-scope.test.mjs",
+    "tests/workspace.test.ts"
+  ],
+  "live": []
+}

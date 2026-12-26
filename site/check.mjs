@@ -45,7 +45,7 @@ assert(
     'href="https://github.com/marketplace/actions/basset-skill-evaluation"',
   ),
 );
-assert.match(s, /uses: lorenzh\/basset-action@v\d+\.\d+\.\d+/);
+assert.match(s, /uses: lorenzh\/basset-action@[a-f0-9]{40}/);
 assert.doesNotMatch(s, /lorenzh\/basset@main|Source preview/);
 for (const mode of ["full", "incremental", "retry"])
   assert(s.includes('data-plan="' + mode + '"'));
@@ -99,6 +99,7 @@ assert.equal(new Set(sections).size, sections.length);
 for (const id of sections) assert(manual.includes('href="#' + id + '"'), id);
 assert.doesNotMatch(manual, /undefined|<script src=|src="https?:/);
 for (const term of [
+  "22.11.0", "basset init","result.json","@losoft/basset",
   "checks.firstLine",
   "examples/security",
   'id="untrusted"',

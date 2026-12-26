@@ -1,0 +1,12 @@
+{
+  "id": "tuer",
+  "kind": "discovery",
+  "skill": "skills/rueckgabezettel",
+  "dependsOn": [
+    "skills/rueckgabezettel/references/fachplan.md"
+  ],
+  "prompt": "Formuliere einen freundlichen Einzeiler für die Werkstatttür: Der Akkuschrauber mit der Nummer 4182 ist in Reparatur.",
+  "required": false,
+  "expect": "none",
+  "repeat": 1
+}

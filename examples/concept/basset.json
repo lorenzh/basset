@@ -1,0 +1,40 @@
+{
+  "version": 1,
+  "tests": [
+    "tests/dateien.json",
+    "tests/auswahl.json",
+    "tests/tuer.json",
+    "tests/frist.json",
+    "tests/korrektur.json",
+    "tests/mehrwert.json"
+  ],
+  "profiles": [
+    {
+      "id": "astra",
+      "adapter": "codex-acp@2.17.0",
+      "model": "gpt-6.3-astra",
+      "effort": "xhigh",
+      "isolation": "local-box"
+    },
+    {
+      "id": "opus",
+      "adapter": "claude-agent-acp@0.119.2",
+      "model": "claude-opus-5-6",
+      "effort": "xhigh",
+      "isolation": "local-box"
+    }
+  ],
+  "reporters": [
+    "console",
+    "html",
+    "json"
+  ],
+  "baseline": "main",
+  "maxAgeDays": 7,
+  "budget": {
+    "sessions": 40,
+    "secondsPerSession": 180,
+    "tokens": 500000,
+    "unknown": "warn"
+  }
+}

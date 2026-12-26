@@ -22,7 +22,7 @@ The release job waits for the package checksum and the latest tag to agree. It a
 2. If the original run is unavailable, choose **Release Basset → finish** while main still points to the release merge. This rebuilds and tests the package, skips both publish commands and verifies npm before tagging. An existing GitHub release must contain the same archive.
 3. If main moved or the bytes differ, stop and investigate. Keep published versions and tags intact.
 
-Run `node --test tests/release.test.ts` for offline recovery tests.
+Run `npm run test:structure -- tests/release.test.ts` to check the workflow permissions and job dependencies offline.
 
 ## Website
 

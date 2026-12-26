@@ -1,10 +1,32 @@
 # Basset
 
+**Local development build.** This checkout contains unpublished version 1 project commands based on 0.8.0. The package version still identifies the base release. To use these additions, build this source tree or install the corresponding local development archive. Use the accompanying SHA-256 manifest to identify the exact build.
+
 Evaluate skills with agents that use the Agent Client Protocol (ACP). Preview the work before spending model quota and open the HTML report offline.
 
 [What can Basset test? Learn to read a report with a real Collie example.](docs/guide.md)
 
-Use Linux with Node.js 24.12 or newer. For a source checkout, follow the build instructions below. For the npm package, use these commands in a skill repository.
+## Versioned projects in the development checkout
+
+Use Node.js **22.11.0 or newer**. The build, CLI and TypeScript API run on supported stable Node versions without TypeScript runtime flags. To try the six bundled cases from a local checkout, start in this directory.
+
+```sh
+npm ci --ignore-scripts
+npm run build
+node dist/cli.js init --root ../basset-demo
+node dist/cli.js run --root ../basset-demo --dry-run --full
+node dist/cli.js run --root ../basset-demo
+```
+
+The plan lists 40 potential sessions and 44 turns across two profiles. The last command checks the project structure and exports the results without calling an agent. The report directory is printed on the error channel. Try `watch --once` to print the current plan. A new local session needs explicit trust and permission to use a login. It can incur provider charges.
+
+Read the [project guide](docs/projects.md), [core API](docs/core/README.md), [shared budgets](docs/core/shared-budget.md), [comparison and review APIs](docs/core/evaluation.md), [reporter guide](docs/core/reporters.md), [live isolation requirements](docs/live/README.md) and [CI matrix](docs/ci.md). The project format, comparison and review APIs are development features. Comparison and model review remain experimental.
+
+`npm test` runs only the reviewed structural suite. For a focused check use `npm run test:structure -- tests/project.test.mjs`. Build output and TypeScript declarations belong under `dist/`. Use the separate live examples only after reading their authorization requirements.
+
+## Released skill suite commands
+
+For the published npm package, check its own Node.js requirement and use these commands in a skill repository.
 
 ```sh
 npx --yes @losoft/basset --version
@@ -33,7 +55,7 @@ From the Basset checkout, with [Collie](https://github.com/lorenzh/collie) check
 
 ```sh
 npm ci
-npm test
+npm test # Explicit structural tests only. No agent sessions.
 npm run build
 node dist/cli.js validate --repo ../collie
 node dist/cli.js benchmark --repo ../collie --agents claude,codex --dry-run
@@ -62,6 +84,12 @@ For full builds, add `--timeout-seconds 600` to an eval, benchmark or discovery 
 A timed-out benchmark records the phase and limit. Use `--mode retry` with a longer limit to revisit incomplete results.
 
 ## Bring your own ACP agent
+
+Version 1 projects use the trusted API in `@losoft/basset/live`. Call `treeDigest` to inspect a reviewed installation and `registerAdapter(declaration, install)` with pinned runtime and package digests. Pass the original handle in the `adapters` list of `createLiveExecutor`. This path is for self-contained, offline ACP models. It grants no provider login or network access. See the [isolation guide](docs/live/README.md) and [registration example](examples/live/registration.mjs) before proceeding.
+
+### Legacy benchmark only
+
+The following JSON option starts host commands in a live legacy benchmark. It is unavailable to version 1 projects.
 
 Basset includes tested Claude and Codex adapters. To use another local ACP stdio server, explicitly pass a trusted JSON file with a name and an argument array per adapter. For example, save this as `adapters.json` after replacing the command with your installed agent.
 
@@ -224,7 +252,7 @@ node scripts/acceptance.mjs --repetitions 2 --max-runs 12 --live
 node scripts/probe.mjs --live
 ```
 
-The acceptance script reads three pinned Git blobs into a temporary directory, calibrates the checker, then plans the original, a changed flag instruction and the byte-identical restoration. It checks literal preservation of the flag, version and platform names. A surviving mutation means the answer still satisfied those checks. Mixed or missing effects remain inconclusive. The answer checks cannot establish code quality or prove activation. The report counts native calls and visible skill content separately.
+The acceptance script reads three pinned Git blobs into a temporary directory and plans the original, a changed flag instruction and the byte-identical restoration. It checks literal preservation of the flag, version and platform names. A surviving mutation means the answer still satisfied those checks. Mixed or missing effects remain inconclusive. The answer checks cannot establish code quality or prove activation. The report counts native calls and visible skill content separately.
 
 Share only the top-level `acceptance.json` and `index.html` in the printed results directory. Nested private files contain answers. The separate probe puts a random decoy in temporary host config directories and checks empty, unrelated, automatic and explicit requests separately for each client. Each positive control uses a fresh random value known only through the staged file. The probe reports the returned marker separately from the protocol signal. An empty reply alone cannot prove absence. Synthetic ACP tests exercise transport only.
 
@@ -273,7 +301,9 @@ The example prices are **fictional** USD rates per million tokens by model alias
 
 ## GitHub Actions
 
-Check out the consuming repository with full history. The composite action sets up Node, installs the locked dependencies and uploads HTML and JSON even if a review fails. This example only plans work. Pin the action to a reviewed commit in production.
+For the [version 1 Action and protected CI API](docs/ci.md#use-the-version-1-action), select `format: v1`. That path only checks structure and exports a plan. The section below describes the older benchmark format.
+
+Check out the consuming repository with full history. The composite action sets up Node, installs the locked dependencies and uploads HTML and JSON even if a review fails. This example only plans work. The example pins the released Marketplace action. See [CI for versioned projects](docs/ci.md) for the development matrix and local collector.
 
 ```yaml
 on: pull_request
@@ -283,11 +313,11 @@ jobs:
   plan:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           fetch-depth: 0
           persist-credentials: false
-      - uses: lorenzh/basset@main
+      - uses: lorenzh/basset-action@f2d9b319f4fc654d857b7d785d115df2a68de2e5 # v0.2.1
         with:
           scope: affected
           agents: claude,codex

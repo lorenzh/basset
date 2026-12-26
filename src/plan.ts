@@ -300,7 +300,9 @@ export function catalog(root: string, report?: (d: Diagnostic) => void) {
 }
 export function changes(root: string, base: string) {
   const git = (...args: string[]) =>
-    execFileSync("git", ["-C", root, ...args], { encoding: "utf8" }).trimEnd();
+    execFileSync("git", ["-C", root, "-c", "core.fsmonitor=false", ...args], {
+      encoding: "utf8",
+    }).trimEnd();
   if (!base || base.startsWith("-"))
     throw Error("Specify --base REF for changed/affected");
   const sha = git(
@@ -311,39 +313,31 @@ export function changes(root: string, base: string) {
   );
   const from = git("merge-base", sha, "HEAD");
   const paths = [
-    ...git("diff", "--no-renames", "--name-only", "-z", from, "--").split("\0"),
-    ...git("ls-files", "--others", "--exclude-standard", "-z").split("\0"),
+    ...git(
+      "diff",
+      "--relative",
+      "--no-ext-diff",
+      "--no-textconv",
+      "--no-renames",
+      "--name-only",
+      "-z",
+      from,
+      "--",
+      ".",
+    ).split("\0"),
+    ...git("ls-files", "--others", "--exclude-standard", "-z", "--", ".").split(
+      "\0",
+    ),
   ].filter(Boolean);
   return { from, paths };
 }
-export function plan(
-  root: string,
-  scope: string,
-  base: string,
-  agents: Agent[],
-  repeats: number,
-  previous: Row[] | undefined,
-  filter?: string,
+export function selectChanges(
+  suites: ReturnType<typeof catalog>,
+  scope: "changed" | "affected",
+  paths: readonly string[],
 ) {
-  const suites = catalog(root);
-  if (!["all", "changed", "affected", "failed"].includes(scope))
-    throw Error("Invalid scope");
-  if (scope === "failed" && !previous)
-    throw Error("failed requires --baseline");
-  const { paths, from } =
-    scope === "changed" || scope === "affected"
-      ? changes(root, base)
-      : { paths: [], from: "" };
   const reasons = new Map<string, string>();
   const deleted = new Set<string>();
-  if (scope === "all") for (const s of suites.keys()) reasons.set(s, "all");
-  if (scope === "failed")
-    for (const r of previous!)
-      if (
-        !["executed", "passed"].includes(r.status) &&
-        agents.includes(r.agent)
-      )
-        reasons.set(r.key.split("/")[0], "retry");
   for (const file of paths) {
     if (
       [
@@ -375,6 +369,38 @@ export function plan(
           if (!reasons.has(name) && (reasons.has(d) || deleted.has(d)))
             reasons.set(name, "depends on " + d);
     }
+  return { reasons, deleted };
+}
+export function plan(
+  root: string,
+  scope: string,
+  base: string,
+  agents: Agent[],
+  repeats: number,
+  previous: Row[] | undefined,
+  filter?: string,
+) {
+  const suites = catalog(root);
+  if (!["all", "changed", "affected", "failed"].includes(scope))
+    throw Error("Invalid scope");
+  if (scope === "failed" && !previous)
+    throw Error("failed requires --baseline");
+  const { paths, from } =
+    scope === "changed" || scope === "affected"
+      ? changes(root, base)
+      : { paths: [], from: "" };
+  const { reasons, deleted } =
+    scope === "changed" || scope === "affected"
+      ? selectChanges(suites, scope, paths)
+      : { reasons: new Map<string, string>(), deleted: new Set<string>() };
+  if (scope === "all") for (const s of suites.keys()) reasons.set(s, "all");
+  if (scope === "failed")
+    for (const r of previous!)
+      if (
+        !["executed", "passed"].includes(r.status) &&
+        agents.includes(r.agent)
+      )
+        reasons.set(r.key.split("/")[0], "retry");
   const jobs: Job[] = [];
   if (
     filter &&

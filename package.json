@@ -4,16 +4,19 @@
   "description": "Evaluate and benchmark skills with ACP-compatible agents.",
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
-    "test": "tsc && node --test \"tests/**/*.test.ts\"",
+    "test": "npm run test:structure",
+    "test:node-start": "node scripts/test-structure.mjs tests/node-start.test.mjs",
     "prepack": "npm run build",
-    "site": "node site/build.mjs && node site/check.mjs"
+    "site": "node site/build.mjs && node site/check.mjs",
+    "test:structure": "node scripts/test-structure.mjs"
   },
   "keywords": [],
   "type": "module",
   "dependencies": {
-    "@agentclientprotocol/claude-agent-acp": "^0.119.2",
-    "@agentclientprotocol/codex-acp": "^2.17.0",
-    "@agentclientprotocol/sdk": "^2.16.0",
+    "@agentclientprotocol/claude-agent-acp": "0.119.2",
+    "@agentclientprotocol/codex-acp": "2.17.0",
+    "@agentclientprotocol/sdk": "2.16.0",
+    "ajv": "8.20.0",
     "yaml": "^2.9.1"
   },
   "devDependencies": {
@@ -29,12 +32,55 @@
     "basset": "dist/cli.js"
   },
   "engines": {
-    "node": ">=24.12"
+    "node": ">=22.11.0"
   },
   "files": [
-    "dist"
+    "dist",
+    "schema/*.json",
+    "examples/concept/basset.json",
+    "examples/concept/tests/*.json",
+    "examples/concept/skills",
+    "docs/activation.md",
+    "docs/assertions.md",
+    "docs/behavior.md",
+    "docs/ci.md",
+    "docs/core",
+    "docs/guide.md",
+    "docs/live",
+    "docs/projects.md",
+    "docs/routing.md",
+    "examples/live/*.mjs",
+    "examples/live/anchor.json",
+    "examples/behavior",
+    "examples/security",
+    "examples/installation.sh",
+    "examples/behavioral-assertions.json",
+    "examples/collie-results.md",
+    "examples/collie*.json",
+    "examples/self-contained.json"
   ],
   "publishConfig": {
     "access": "public"
+  },
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./live": {
+      "types": "./dist/live/index.d.ts",
+      "import": "./dist/live/index.js"
+    },
+    "./schema/*": "./schema/*",
+    "./package.json": "./package.json",
+    "./review": {
+      "types": "./dist/live/review.d.ts",
+      "import": "./dist/live/review.js"
+    },
+    "./ci": {
+      "types": "./dist/ci/collect.d.ts",
+      "import": "./dist/ci/collect.js"
+    }
   }
 }

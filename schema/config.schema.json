@@ -1,0 +1,124 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://basset.invalid/config.schema.json",
+  "type": "object",
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "tests": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "pattern": "^(?:[a-zA-Z0-9_-]+/)*[a-zA-Z0-9_-]+(?:\\.[a-zA-Z0-9_-]+)*$"
+      },
+      "minItems": 1,
+      "uniqueItems": true
+    },
+    "profiles": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[a-z][a-z0-9-]*$"
+          },
+          "adapter": {
+            "type": "string",
+            "minLength": 1
+          },
+          "model": {
+            "type": "string",
+            "minLength": 1
+          },
+          "effort": {
+            "type": "string",
+            "minLength": 1
+          },
+          "isolation": {
+            "enum": [
+              "local-box",
+              "hosted-vm",
+              "ephemeral-vm"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "adapter",
+          "model",
+          "effort",
+          "isolation"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 1,
+      "uniqueItems": true
+    },
+    "reporters": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "console",
+          "html",
+          "json",
+          "junit",
+          "ndjson"
+        ]
+      },
+      "minItems": 1,
+      "uniqueItems": true
+    },
+    "baseline": {
+      "type": "string",
+      "minLength": 1
+    },
+    "maxAgeDays": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "budget": {
+      "type": "object",
+      "properties": {
+        "sessions": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "secondsPerSession": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "tokens": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "unknown": {
+          "enum": [
+            "stop",
+            "warn"
+          ]
+        }
+      },
+      "required": [
+        "sessions",
+        "secondsPerSession",
+        "tokens",
+        "unknown"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "version",
+    "tests",
+    "profiles",
+    "reporters",
+    "baseline",
+    "maxAgeDays",
+    "budget"
+  ],
+  "additionalProperties": false
+}

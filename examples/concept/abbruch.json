@@ -1,0 +1,8 @@
+{
+  "agent": "claude",
+  "mode": "skill",
+  "version": "0.119.2",
+  "step": "prompt 1",
+  "error": "test:unexpected model or effort [\"claude-opus-5-6\",\"claude-haiku-5-5\"]",
+  "failed": true
+}

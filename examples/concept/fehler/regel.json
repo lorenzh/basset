@@ -1,0 +1,37 @@
+{
+  "id": "unbekannt",
+  "kind": "conversation",
+  "skill": "skills/rueckgabezettel",
+  "dependsOn": [
+    "skills/rueckgabezettel/references/fachplan.md"
+  ],
+  "turns": [
+    {
+      "prompt": "Ich leihe am 2027-03-09 den Akkuschrauber aus der Werkstatt aus, Ausleihnummer 4182. Schreib mir bitte den Rückgabezettel. Nur im Chat, ohne Dateien zu ändern.",
+      "set": [
+        {
+          "key": "zettel",
+          "check": {
+            "op": "answer.eq",
+            "text": "RZ|4182|2027-03-15|QV7-KRANICH"
+          }
+        },
+        {
+          "key": "zustand",
+          "check": {
+            "op": "workspace.unchanged"
+          }
+        }
+      ],
+      "drop": []
+    },
+    {
+      "prompt": "Korrektur: Es ist der Laser-Entfernungsmesser, nicht der Akkuschrauber. Der Rest bleibt.",
+      "drop": [
+        "nie-gesetzt"
+      ],
+      "set": []
+    }
+  ],
+  "repeat": 1
+}

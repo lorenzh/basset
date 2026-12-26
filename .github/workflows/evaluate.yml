@@ -17,59 +17,133 @@ on:
         description: Collie Git ref for changed or affected
         default: HEAD~1
       live:
-        description: Run a trusted Claude case on main
+        description: Run the legacy trusted Claude case on main after approval
         type: boolean
         default: false
       baseline:
         description: Optional run.json path in checkout
         default: ""
+
 permissions:
   contents: read
+
+# PRs supply data only. Install and execute the trusted base revision.
+# The release bot dispatches the prepared SHA for full, credential-free structure checks.
+env:
+  BASSET_SOURCE: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
+  BASSET_REVISION: ${{ github.event.pull_request.head.sha || github.sha }}
+  BASSET_TRUST: ${{ (github.event_name == 'pull_request' || github.ref == 'refs/heads/release/next') && 'pr' || 'main' }}
+
 jobs:
   checks:
+    if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main' || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/release/next' && inputs.live == false)
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { lane: minimum, node: '22.11.0' }
+          - { lane: node22, node: '22.x' }
+          - { lane: node24, node: '24.x' }
+          - { lane: node26, node: '26.x' }
+          - { lane: stable, node: 'latest' }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.event.pull_request.base.sha || github.sha }}
+          path: verifier
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: ${{ matrix.node }}
+          check-latest: true
+          package-manager-cache: false
+      - name: Build and verify the trusted CLI
+        working-directory: verifier
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm test
+          npm run build
+          node dist/cli.js --help
+          node site/test-docs.mjs
+          tarball=$(npm pack --silent --ignore-scripts --pack-destination "$RUNNER_TEMP")
+          install_dir=$(mktemp -d)
+          npm install --prefix "$install_dir" --no-audit --no-fund --ignore-scripts "$RUNNER_TEMP/$tarball"
+          test "$("$install_dir/node_modules/.bin/basset" --version)" = "$(node -p "require('./package.json').version")"
+          BASSET_PACKAGE_DIR="$install_dir/node_modules/@losoft/basset" node --test tests/node-start.test.mjs tests/project.test.mjs
+      - name: Check out data for the exact candidate revision
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          repository: ${{ env.BASSET_SOURCE }}
+          ref: ${{ env.BASSET_REVISION }}
+          path: candidate
+          persist-credentials: false
+          fetch-depth: 0
+          sparse-checkout: examples/concept
+      - name: Find a recorded predecessor for each retry
+        if: github.run_attempt > 1
+        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        with:
+          pattern: basset-${{ github.run_id }}-${{ matrix.lane }}-*
+          path: ${{ runner.temp }}/basset-prior
+      - name: Plan and run the offline structure checks
+        working-directory: verifier
+        run: node scripts/ci-matrix.mjs produce ${{ matrix.lane }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: always()
+        with:
+          name: basset-${{ github.run_id }}-${{ matrix.lane }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/basset-cells/
+          if-no-files-found: warn
+          retention-days: 7
+
+  collect:
+    needs: checks
+    if: always() && (github.event_name == 'pull_request' || github.ref == 'refs/heads/main' || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/release/next' && inputs.live == false))
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
+          ref: ${{ github.event.pull_request.base.sha || github.sha }}
           persist-credentials: false
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
-          node-version: 24
-      - run: npm ci --ignore-scripts && npm test && npm run build
-      - run: node site/test-docs.mjs
-      - uses: actions/checkout@v7
+          node-version: '24.24.0'
+          package-manager-cache: false
+      - run: npm ci --ignore-scripts --no-audit --no-fund && npm run build
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        with:
+          pattern: basset-${{ github.run_id }}-*
+          path: ${{ runner.temp }}/basset-incoming
+      - name: Verify the source, commit, job identity and complete set of cells
+        env:
+          BASSET_CHECKS_RESULT: ${{ needs.checks.result }}
+        run: node scripts/ci-matrix.mjs collect
+
+  trusted-legacy-case:
+    needs: collect
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.live
+    environment: basset-live
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           repository: lorenzh/collie
+          ref: 4c41558fd5dd7e0fd765581e001d12278dbdc69a
           path: collie
           fetch-depth: 0
           persist-credentials: false
-      - name: Select the installed Collie prose case
-        id: catalog
-        run: |
-          if test -f collie/skills/development/collie-prose/SKILL.md; then
-            echo "case=collie-prose/1" >> "$GITHUB_OUTPUT"
-          else
-            echo "case=prose/1" >> "$GITHUB_OUTPUT"
-          fi
-      - name: Smoke-test the packed CLI outside the checkout
-        shell: bash
-        run: |
-          tarball=$(npm pack --silent --pack-destination "$RUNNER_TEMP")
-          install_dir=$(mktemp -d)
-          npm install --prefix "$install_dir" --no-audit --no-fund --ignore-scripts "$RUNNER_TEMP/$tarball"
-          cli="$install_dir/node_modules/.bin/basset"
-          test "$("$cli" --version)" = "$(node -p "require('./package.json').version")"
-          "$cli" validate --repo collie
-          "$cli" benchmark --repo collie --case "${{ steps.catalog.outputs.case }}" --dry-run --out "$install_dir/check"
-          test -s "$install_dir/check/plan.html"
-      - run: node dist/cli.js discovery --repo collie --suite collie/evals/discovery.json --agents claude,codex --dry-run
       - uses: ./
         with:
           repo: collie
-          mode: ${{ inputs.mode || 'incremental' }}
-          scope: ${{ inputs.scope || 'all' }}
-          base: ${{ inputs.base || 'HEAD~1' }}
+          mode: ${{ inputs.mode }}
+          scope: ${{ inputs.scope }}
+          base: ${{ inputs.base }}
           baseline: ${{ inputs.baseline }}
-          case: ${{ steps.catalog.outputs.case }}
-          dry-run: ${{ !(github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.live) }}
-          anthropic-api-key: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.live && secrets.ANTHROPIC_API_KEY || '' }}
+          case: prose/1
+          dry-run: 'false'
+          anthropic-api-key: ${{ secrets.ANTHROPIC_API_KEY }}

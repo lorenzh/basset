@@ -1,0 +1,14 @@
+{
+  "id": "mehrwert",
+  "kind": "effectiveness",
+  "skill": "skills/rueckgabezettel",
+  "dependsOn": [
+    "skills/rueckgabezettel/references/fachplan.md"
+  ],
+  "required": false,
+  "subject": "frist",
+  "metric": "zettel",
+  "pairs": 8,
+  "margin": 0.1,
+  "order": "balanced"
+}

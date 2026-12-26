@@ -31,6 +31,7 @@ Write one sentence for users. Preserve every CLI flag verbatim.`,
 ]`,
   "adapters.json": '{"local": ["my-agent", "--acp"]}',
 };
+import { projectGuide } from "./project.mjs";
 export function developers(code, workflow, version) {
   const file = (path) =>
     "<h3><code>" + path + "</code></h3>" + code(sample[path], "Copy " + path);
@@ -44,10 +45,11 @@ export function developers(code, workflow, version) {
       .join("") +
     "</dl>";
   const topics = [
+    ["projects", "Projects and reports", projectGuide(code)],
     [
       "suite",
       "Skill and eval files",
-      `<p>Use Linux and Node.js 24.12+. Run commands from your skill repository.</p>
+      `<p>For the legacy suite format, run these commands from your skill repository on Linux. Check the Node.js requirement of the published version before installing it.</p>
     ${code("npm install -g @losoft/basset@" + version + "\nmkdir -p skills/writing/release-note evals/writing/release-note")}
     <p>Mirror the skill path under <code>evals/</code> and keep each skill name unique.</p>
     ${file("skills/writing/release-note/SKILL.md")}${file("evals/writing/release-note/evals.json")}

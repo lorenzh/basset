@@ -1,4 +1,4 @@
-// Explicit, paid adapter calibration. No transcript or verification code leaves this process as a report.
+// Explicit, paid adapter verification. No transcript or verification code leaves this process as a report.
 import { randomBytes } from "node:crypto";
 import { run } from "../dist/agent.js";
 

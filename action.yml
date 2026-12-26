@@ -1,6 +1,24 @@
 name: Basset
 description: Plan or run skill evaluations and attach a portable report
 inputs:
+  format:
+    description: benchmark (legacy) or v1 (offline project plan and structure)
+    default: benchmark
+  profile:
+    description: Optional v1 profile ID
+    default: ""
+  baseline-sha256:
+    description: Independent SHA-256 of an approved v1 baseline artifact
+    default: ""
+  image-id:
+    description: Pinned runner image used for the trusted v1 baseline
+    default: ""
+  adapter-runtime:
+    description: Pinned adapter runtime for the trusted v1 baseline
+    default: ""
+  evaluator:
+    description: Pinned evaluator for the trusted v1 baseline
+    default: ""
   repo:
     description: Skill repository relative to the workspace
     default: "."
@@ -17,7 +35,7 @@ inputs:
     description: Git reference for changed or affected
     default: ""
   baseline:
-    description: Downloaded run.json for comparisons or retries
+    description: Legacy run.json, or v1 baseline path relative to runner.temp
     default: ""
   history:
     description: Optional historical run.json for estimates
@@ -61,19 +79,55 @@ inputs:
 outputs:
   report:
     description: Path to the offline HTML
-    value: ${{ steps.run.outputs.report }}
+    value: ${{ steps.project.outputs.report || steps.run.outputs.report }}
   json:
-    description: Path to plan.json or run.json
-    value: ${{ steps.run.outputs.json }}
+    description: Path to a legacy plan or run, or a v1 result
+    value: ${{ steps.project.outputs.json || steps.run.outputs.json }}
+  plan:
+    description: Path to the v1 project plan
+    value: ${{ steps.project.outputs.plan }}
+  junit:
+    description: Path to the v1 JUnit report
+    value: ${{ steps.project.outputs.junit }}
+  events:
+    description: Path to the v1 evidence stream
+    value: ${{ steps.project.outputs.events }}
 runs:
   using: composite
   steps:
-    - uses: actions/setup-node@v7
+    - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
       with:
-        node-version: "24"
+        node-version: "24.24.0"
+        package-manager-cache: false
     - shell: bash
-      run: npm ci --ignore-scripts --prefix "$GITHUB_ACTION_PATH"
+      working-directory: ${{ github.action_path }}
+      env:
+        BASSET_FORMAT: ${{ inputs.format }}
+      run: |
+        case "$BASSET_FORMAT" in benchmark|v1) ;; *) exit 2 ;; esac
+        npm ci --ignore-scripts --no-audit --no-fund
+        npm run build
+    - id: project
+      if: inputs.format == 'v1'
+      shell: bash
+      working-directory: ${{ github.action_path }}
+      env:
+        REPO: ${{ inputs.repo }}
+        PLAN_ONLY: ${{ inputs.dry-run }}
+        MODE: ${{ inputs.mode }}
+        SCOPE: ${{ inputs.scope }}
+        CANDIDATE_COMMIT: ${{ github.event.pull_request.head.sha }}
+        BASE: ${{ inputs.base || github.event.pull_request.base.sha || github.event.before }}
+        PROFILE: ${{ inputs.profile }}
+        CASE_ID: ${{ inputs.case }}
+        BASELINE: ${{ inputs.baseline }}
+        BASELINE_SHA256: ${{ inputs.baseline-sha256 }}
+        IMAGE_ID: ${{ inputs.image-id }}
+        ADAPTER_RUNTIME: ${{ inputs.adapter-runtime }}
+        EVALUATOR: ${{ inputs.evaluator }}
+      run: node scripts/project-action.mjs
     - id: run
+      if: inputs.format == 'benchmark'
       shell: bash
       env:
         REPO: ${{ inputs.repo }}
@@ -95,11 +149,16 @@ runs:
         REPEATS: ${{ inputs.repetitions }}
         ANTHROPIC_API_KEY: ${{ inputs.anthropic-api-key }}
       run: bash "$GITHUB_ACTION_PATH/scripts/action.sh"
-    - uses: actions/upload-artifact@v7
-      if: always() && steps.run.outputs.report != ''
+    - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+      if: always() && (steps.run.outputs.report != '' || steps.project.outputs.report != '')
       with:
         name: ${{ inputs.artifact }}
         if-no-files-found: warn
         path: |
           ${{ steps.run.outputs.report }}
           ${{ steps.run.outputs.json }}
+          ${{ steps.project.outputs.report }}
+          ${{ steps.project.outputs.json }}
+          ${{ steps.project.outputs.plan }}
+          ${{ steps.project.outputs.junit }}
+          ${{ steps.project.outputs.events }}

@@ -32,7 +32,7 @@ jobs:
       mode: ${{ steps.route.outputs.mode }}
       bump: ${{ steps.route.outputs.bump }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           fetch-depth: 0
           persist-credentials: false
@@ -51,14 +51,15 @@ jobs:
       version: ${{ steps.pack.outputs.version }}
       digest: ${{ steps.pack.outputs.digest }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
           fetch-depth: 0
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
-          node-version: "24"
-      - uses: actions/checkout@v7
+          node-version: "24.24.0"
+          package-manager-cache: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           repository: lorenzh/collie
           ref: 4c41558fd5dd7e0fd765581e001d12278dbdc69a
@@ -69,7 +70,7 @@ jobs:
           BUMP: ${{ needs.classify.outputs.bump }}
           MODE: ${{ needs.classify.outputs.mode }}
         run: bash scripts/release-pack.sh
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: basset-package
           path: ${{ runner.temp }}/candidate/*.tgz
@@ -85,12 +86,13 @@ jobs:
       pull-requests: write
       actions: write
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           fetch-depth: 0
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
-          node-version: "24"
+          node-version: "24.24.0"
+          package-manager-cache: false
       - name: Refresh the release pull request
         env:
           GH_TOKEN: ${{ github.token }}
@@ -109,11 +111,12 @@ jobs:
       contents: read
       id-token: write
     steps:
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
-          node-version: "24"
+          node-version: "24.24.0"
+          package-manager-cache: false
       - run: npm install --global npm@11.21.3 --ignore-scripts --no-audit --no-fund
-      - uses: actions/download-artifact@v7
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
         with:
           name: basset-package
       - name: Publish with npm trusted publishing
@@ -135,13 +138,14 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           fetch-depth: 0
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
-          node-version: "24"
-      - uses: actions/download-artifact@v7
+          node-version: "24.24.0"
+          package-manager-cache: false
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
         with:
           name: basset-package
           path: ${{ runner.temp }}/candidate
