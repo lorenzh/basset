@@ -45,7 +45,7 @@ basset run --full --out reports/first
 printf '%s\n' "$PWD/reports/first/report.html"
 ```
 
-Open the printed path in a browser. The German starter skill writes return slips for borrowed tools. Its plan estimates **40 sessions and 44 turns** across two profiles. The second run performs only structural checks and marks agent work as skipped. Neither run needs a login.
+Open the printed path in a browser. The starter skill writes return slips for borrowed tools. Its plan estimates **40 sessions and 44 turns** across two profiles. The second run performs only structural checks and marks agent work as skipped. Neither run needs a login.
 
 Scripts saved in the demo directory can import `@losoft/basset`. Your system may delete temporary files, so copy any project or `result.json` you want to keep.
 
@@ -53,7 +53,7 @@ Use a fresh output directory for each report. To re-export your saved result or 
 
 ```sh
 basset report reports/first/result.json --reporter junit --out reports/export
-basset watch --id korrektur --profile astra --once
+basset watch --id correction --profile astra --once
 ```
 
 Remove `--once` to refresh the plan as files change. Run `unset -f basset` to restore your usual command or close the shell.
@@ -69,7 +69,7 @@ entry="$PWD/dist/cli.js"
 basset() { node "$entry" "$@"; }
 ```
 
-During the candidate phase, a checkout reports version `0.8.0` but contains the new commands.
+During the candidate phase, a checkout reports version `0.8.0` but contains the new commands. To try the CLI demo, keep the function above, run `tools=$(mktemp -d)` and start at `mkdir "$tools/demo"` in [Run the starter project](#run-the-starter-project).
 
 ## Where to go next
 
@@ -80,7 +80,7 @@ During the candidate phase, a checkout reports version `0.8.0` but contains the 
 - [Prepare live sessions](docs/live/README.md). Live sessions require explicit permission and a supported Linux x64 host. They can transmit project material and consume a paid model allowance. [Shared budgets](docs/core/shared-budget.md) coordinate local processes. A running turn can exceed a token target.
 - [Compare paired sessions and review evidence](docs/core/evaluation.md). Both analyses are experimental.
 
-For a local structural check of this checkout, return to its root and run `npm test`. Build the English website with `npm run site` and open `site/dist/index.html`. Run `node site/test-docs.mjs` after building the CLI to verify the documented examples.
+For a local structural check of this checkout, return to its root and run `npm test`. Build the English website with `npm run site` and open `site/dist/index.html`. Run `node site/test-docs.mjs` after building the CLI to verify the website examples.
 
 ## License
 

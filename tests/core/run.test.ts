@@ -20,7 +20,7 @@ import {
 } from "../../src/index.ts";
 
 const root = resolve("examples/concept");
-const pilot = await loadResult(join(root, "result.json"));
+const sample = await loadResult(join(root, "result.json"));
 
 async function localFolder(t: TestContext) {
   const local = await mkdtemp(join(tmpdir(), "basset-run-"));
@@ -93,7 +93,7 @@ test("a structure-only run produces stable events and a round-trippable report w
   for (const file of output.files) {
     const text = await readFile(file, "utf8");
     assert.ok(!text.includes(root));
-    assert.doesNotMatch(text, /QV7|KRANICH|Akkuschrauber|Laser-Entfernungsmesser/);
+    assert.doesNotMatch(text, /QV7|CRANE|cordless screwdriver|laser distance meter/);
   }
   assert.equal(process.exitCode, exit);
 });
@@ -132,9 +132,9 @@ test("a missing required file is a concrete structural violation even outside th
   await cp(root, local, { recursive: true });
   const path = join(local, "basset.json");
   const config: Config = JSON.parse(await readFile(path, "utf8"));
-  config.tests.push("fehler/referenz.json");
+  config.tests.push("errors/reference.json");
   await writeFile(path, JSON.stringify(config));
-  const p = await plan({ root: local, ids: ["frist"], live: true });
+  const p = await plan({ root: local, ids: ["deadline"], live: true });
   assert.deepEqual(
     summarizePlan(p).structureFailures.map((f) => f.id),
     ["plan"],
@@ -157,24 +157,24 @@ test("a policy refusal, underfunding and a missing executor are distinct and nev
   assert.equal((await (await run(live, { policy: { maxSessions: mandatory - 1 } })).result).exit, 4);
   assert.equal((await (await run(live)).result).exit, 2);
   assert.equal((await (await run(live, { signal: AbortSignal.abort() })).result).exit, 2);
-  const optional = await plan({ root, live: true, ids: ["tuer"] });
+  const optional = await plan({ root, live: true, ids: ["door"] });
   assert.equal((await (await run(optional, { policy: { allowLive: false } })).result).exit, 0);
 });
 
-test("the historical pilot keeps its origin and recorded verdict without becoming reusable evidence", async () => {
-  assert.equal(gate(pilot.rows), 3);
-  assert.equal(pilot.exit, 3);
-  const p = await plan({ root, previous: pilot, scope: "full" });
+test("a prior structural result keeps its origin without becoming reusable live evidence", async () => {
+  assert.equal(gate(sample.rows), 0);
+  assert.equal(sample.exit, 0);
+  const p = await plan({ root, previous: sample, scope: "full" });
   const result = await (await run(p)).result;
-  assert.equal(result.previousRun, pilot.runId);
-  assert.notEqual(result.runId, pilot.runId);
+  assert.equal(result.previousRun, sample.runId);
+  assert.notEqual(result.runId, sample.runId);
   assert.ok(result.rows.every((row) => row.source !== "reused"));
-  assert.deepEqual(pilot, await loadResult(join(root, "result.json")));
+  assert.deepEqual(sample, await loadResult(join(root, "result.json")));
   await assert.rejects(
     plan({
       root,
       rework: [
-        { id: "file", reason: "format", minutes: 1, files: [], actions: ["format"], sourceRun: pilot.runId },
+        { id: "file", reason: "format", minutes: 1, files: [], actions: ["format"], sourceRun: sample.runId },
       ],
     }),
     /source run/,
@@ -183,13 +183,13 @@ test("the historical pilot keeps its origin and recorded verdict without becomin
 
 test("malformed structural exports fail validation without echoing private input", async (t) => {
   const out = await localFolder(t);
-  const p = await plan({ root, ids: ["dateien"] });
+  const p = await plan({ root, ids: ["files"] });
   const result = await (await run(p)).result;
   const path = join(out, "result.json");
   await writeFile(path, JSON.stringify({ ...result, private_field: "hidden" }));
   await assert.rejects(
     loadResult(path),
-    (e: Error) => /unbekanntes Feld/.test(e.message) && !/private_field|hidden/.test(e.message),
+    (e: Error) => /Unknown field/.test(e.message) && !/private_field|hidden/.test(e.message),
   );
   const copy = structuredClone(result);
   copy.rows[0].origin.recordedAt = "2026-02-30T00:00:00Z";
@@ -199,7 +199,7 @@ test("malformed structural exports fail validation without echoing private input
 
 test("a shared price stop or damaged budget reaches the runner before any session", async (t) => {
   const local = await localFolder(t);
-  const job = await plan({ root, ids: ["frist"], profiles: ["opus"], live: true });
+  const job = await plan({ root, ids: ["deadline"], profiles: ["opus"], live: true });
   assert.equal(job.budget.unknown, "warn");
   const directory = join(local, "budget");
   SharedSessionBudget.create(directory, { ...job.budget, unknown: "stop" }, ["one"]);

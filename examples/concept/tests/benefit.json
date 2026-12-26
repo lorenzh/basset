@@ -1,0 +1,14 @@
+{
+  "id": "benefit",
+  "kind": "effectiveness",
+  "skill": "skills/return-slip",
+  "dependsOn": [
+    "skills/return-slip/references/bin-codes.md"
+  ],
+  "required": false,
+  "subject": "deadline",
+  "metric": "slip",
+  "pairs": 8,
+  "margin": 0.1,
+  "order": "balanced"
+}

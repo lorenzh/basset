@@ -18,7 +18,7 @@ const base = fileURLToPath(new URL("../", import.meta.url));
 const sha = (data) => createHash("sha256").update(data).digest("hex");
 const commit = "08980fccaed245b5838698bb3b360d6255313aa9";
 const skill = "skills/development/collie-prose";
-const fixture = "fixtures/Entwurf.md";
+const fixture = "fixtures/draft.md";
 const profiles = [
   {
     id: "astra",
@@ -36,7 +36,7 @@ const profiles = [
   },
 ];
 
-function material(repo, path, digest) {
+function material(repo, object, digest) {
   // Read only two verified blobs. Never evaluate project code or a user-supplied ref.
   const data = execFileSync(
     "git",
@@ -46,7 +46,7 @@ function material(repo, path, digest) {
       repo,
       "cat-file",
       "blob",
-      commit + ":" + path,
+      object,
     ],
     {
       env: {
@@ -73,7 +73,7 @@ function prepare(root, repeat, live) {
   put("basset.json", {
     version: 1,
     profiles,
-    tests: ["tests/dateien.json", "tests/text.json"],
+    tests: ["tests/files.json", "tests/text.json"],
     reporters: ["json"],
     baseline: "main",
     maxAgeDays: 7,
@@ -85,9 +85,9 @@ function prepare(root, repeat, live) {
     },
   });
   const shared = { skill, dependsOn: [fixture] };
-  put("tests/dateien.json", {
+  put("tests/files.json", {
     ...shared,
-    id: "dateien",
+    id: "files",
     kind: "structure",
     require: [skill + "/SKILL.md", fixture],
   });
@@ -101,7 +101,7 @@ function prepare(root, repeat, live) {
     kind: "behavior",
     repeat,
     prompt:
-      "Use the collie-prose skill to make fixtures/Entwurf.md clearer and shorter in German. Preserve technical details. Reply only with the revised text. Do not edit files or take external actions.",
+      "Rewrite fixtures/draft.md in clear, concise English using the collie-prose skill. Preserve technical details. Reply only with the revised text. Do not edit files or take external actions.",
     checks: [
       contains("version", "1.4"),
       contains("linux", "Linux"),
@@ -197,12 +197,13 @@ async function main() {
   const repo = resolve(v.root);
   const original = material(
     repo,
-    skill + "/SKILL.md",
+    commit + ":" + skill + "/SKILL.md",
     "1698248c36262db10aa1676d9ed6d1d6181c3e872524fbb3b04158cac76cf851",
   );
   const draft = material(
     repo,
-    "evals/development/collie-prose/" + fixture,
+    // Original collie-prose draft from the pinned Collie commit, renamed only when staged.
+    "a7bc3e089b8f85781c98ddf19f41789cb1bc55f2",
     "819841f0e75ce44d8d5db9a001605eaeefb749e859cb6bdfbd08fec27e0a3453",
   );
   const runner = runnerDigest(base);

@@ -43,7 +43,7 @@ async function loadCases(project: Project, tests: string[]): Promise<Map<string,
     const source = parseJson(await project.read(path), path);
     const item = conform<Case>("case", source);
     checkCase(item, source);
-    if (cases.has(item.id)) throw issue(source, "/id", `ID doppelt · ${item.id}`);
+    if (cases.has(item.id)) throw issue(source, "/id", `Duplicate ID · ${item.id}`);
     cases.set(item.id, { item, path, source });
   }
   for (const { item, source } of cases.values()) {
@@ -84,12 +84,12 @@ class Collector {
     source,
   }: Loaded): Promise<{ files: string[]; problems: Omit<StructureFinding, "id">[] }> {
     const main = `${item.skill}/SKILL.md`;
-    if (this.#testMaterial.has(main)) throw issue(source, "/skill", "SKILL.md ist zugleich Prüfmaterial");
+    if (this.#testMaterial.has(main)) throw issue(source, "/skill", "SKILL.md is also test material");
     if ((await this.#project.entry(item.skill)) !== "directory") {
-      return { files: [], problems: [{ path: item.skill, reason: "Skillverzeichnis fehlt" }] };
+      return { files: [], problems: [{ path: item.skill, reason: "Missing skill directory" }] };
     }
     const files = (await this.#project.tree(item.skill)).filter((file) => !this.#testMaterial.has(file));
-    if (!files.includes(main)) return { files, problems: [{ path: main, reason: "SKILL.md fehlt" }] };
+    if (!files.includes(main)) return { files, problems: [{ path: main, reason: "Missing SKILL.md" }] };
     const reasons = skillProblems(await this.#project.read(main), basename(item.skill));
     return { files, problems: reasons.map((reason) => ({ path: main, reason })) };
   }
@@ -99,9 +99,9 @@ class Collector {
     for (const [index, path] of item.dependsOn.entries()) {
       const pointer = `/dependsOn/${index}`;
       if (this.#testMaterial.has(path))
-        throw issue(source, pointer, "Prüfmaterial darf keine Agenteneingabe sein");
+        throw issue(source, pointer, "Test material cannot be agent input");
       const entry = await this.#project.entry(path);
-      if (entry === "missing") throw issue(source, pointer, `Abhängigkeit fehlt · ${path}`);
+      if (entry === "missing") throw issue(source, pointer, `Missing dependency · ${path}`);
       const found = entry === "file" ? [path] : await this.#project.tree(path);
       for (const file of found) {
         if (this.#testMaterial.has(file)) continue;
@@ -110,7 +110,7 @@ class Collector {
           (!/^(?:assets|fixtures|inputs)\//.test(file) ||
             /(?:^|\/)(?:SKILL|AGENTS|CLAUDE|GEMINI)\.md$/i.test(file))
         )
-          throw issue(source, pointer, "Öffentliche Arbeitsdatei außerhalb der erlaubten Eingaben");
+          throw issue(source, pointer, "Public work file outside the allowed inputs");
         files.push(file);
       }
     }
@@ -129,7 +129,7 @@ class Collector {
       declared.push(...(await this.#declared(member)));
       for (const { path, pointer } of rubrics(member.item)) {
         if ((await this.#project.entry(path)) !== "file")
-          throw issue(member.source, pointer, `Rubrik fehlt · ${path}`);
+          throw issue(member.source, pointer, `Missing rubric · ${path}`);
         reviewed.push(path);
       }
     }
@@ -140,7 +140,7 @@ class Collector {
     const inputs = await this.#follow([...skill.files, ...declared], item.skill);
     for (const file of inputs) {
       if (this.#testMaterial.has(file))
-        throw fail(file, "Prüfmaterial ist aus einer Agenteneingabe verlinkt");
+        throw fail(file, "Agent input links to test material");
     }
     if (item.kind === "effectiveness") {
       const explicit = new Set(sharedInputs);
@@ -150,7 +150,7 @@ class Collector {
       for (const path of sharedInputs) {
         const scan = await this.#scan(path, item.skill);
         if (scan.unresolved)
-          throw issue(owner.source, "/dependsOn", "Nicht deklarierte Vergleichsdatei · " + path);
+          throw issue(owner.source, "/dependsOn", "Undeclared comparison file · " + path);
         for (const folder of scan.folders) folders.add(folder);
       }
       for (const folder of folders) {
@@ -159,7 +159,7 @@ class Collector {
           ? (await this.#project.tree(folder)).filter((f) => !this.#testMaterial.has(f))
           : [];
         if (!members.length || members.some((f) => !explicit.has(f)))
-          throw issue(owner.source, "/dependsOn", "Nicht deklarierte Vergleichsdatei · " + folder);
+          throw issue(owner.source, "/dependsOn", "Undeclared comparison file · " + folder);
       }
       const linkedWork = await this.#follow(sharedInputs, item.skill);
       // A reference from public material into private skill knowledge would
@@ -167,7 +167,7 @@ class Collector {
       const hidden = [...linkedWork].find((file) => !explicit.has(file));
       const extra = [...inputs].find((file) => !file.startsWith(item.skill + "/") && !explicit.has(file));
       if (hidden || extra)
-        throw issue(owner.source, "/dependsOn", "Nicht deklarierte Vergleichsdatei · " + (hidden ?? extra));
+        throw issue(owner.source, "/dependsOn", "Undeclared comparison file · " + (hidden ?? extra));
     }
     const linked = await this.#follow([...inputs, ...reviewed], item.skill);
     const dependencies = new Set([config, ...members.map(({ path }) => path), ...linked]);
@@ -175,7 +175,7 @@ class Collector {
     for (const file of linked) {
       const found = await this.#scan(file, item.skill);
       if (found.unsafe !== null)
-        throw fail(`${file}:${found.unsafe}`, "Link führt zu einem unzulässigen Pfad");
+        throw fail(`${file}:${found.unsafe}`, "Link points to an unsafe path");
       problems.push(...found.missing.map((reason) => ({ path: file, reason })));
       // A path in running text affects selection only. Handing the file to an agent takes a link or dependsOn.
       for (const mention of found.mentions) dependencies.add(mention);
@@ -189,7 +189,7 @@ class Collector {
         else
           problems.push({
             path,
-            reason: entry === "missing" ? "Geforderte Datei fehlt" : "Keine reguläre Datei",
+            reason: entry === "missing" ? "Missing required file" : "Not a regular file",
           });
       }
     }
@@ -206,8 +206,8 @@ class Collector {
 
 /** Loads and checks a suite without starting anything. Defects in a skill become findings, all others throw. */
 export async function loadSuite(root: string, config = "basset.json"): Promise<Suite> {
-  if (!isAbsolute(root)) throw new Error("Die Projektwurzel muss ein absoluter Pfad sein");
-  if (!isSafe(config)) throw new Error("Die Konfiguration muss ein sicherer relativer Pfad sein");
+  if (!isAbsolute(root)) throw new Error("Project root must be an absolute path");
+  if (!isSafe(config)) throw new Error("Config must be a safe relative path");
   const project = new Project(resolve(root));
   const source = parseJson(await project.read(config), config);
   const settings = conform<Config>("config", source);

@@ -1,0 +1,12 @@
+{
+  "id": "files",
+  "kind": "structure",
+  "skill": "skills/return-slip",
+  "dependsOn": [
+    "skills/return-slip/references/bin-codes.md"
+  ],
+  "require": [
+    "skills/return-slip/SKILL.md",
+    "skills/return-slip/references/bin-codes.md"
+  ]
+}

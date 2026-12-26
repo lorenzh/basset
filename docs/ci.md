@@ -49,7 +49,9 @@ See [GitHub's secure use reference](https://docs.github.com/en/actions/reference
 
 ## Use the version 1 Action
 
-Use an immutable revision of this Action from a trusted source. A GitHub-hosted pull request job needs only `contents: read`, a checkout of the exact head revision with `persist-credentials: false`, and the project files. Leave out credentials, fixture scripts and checkout hooks. A local `uses: ./` must refer to a separately checked out and trusted Action, never the candidate. Keep the two checkout paths distinct. The [release candidate](release-candidate.md) is an npm package. It has no matching Action tag.
+Migrating from `lorenzh/basset-action@v0.3.0`? The [separate Action pins Basset CLI 0.7.0](https://github.com/lorenzh/basset-action/blob/v0.3.0/release.json). For project format 1, use the Action in this repository. Set `uses: lorenzh/basset@<reviewed-commit-sha>` and replace the placeholder with the full 40-character SHA of a trusted v1 revision. Update the inputs to match the example below. The npm tag `rc` does not select an Action revision.
+
+A GitHub-hosted pull request job needs only `contents: read`, a checkout of the exact head revision with `persist-credentials: false`, and the project files. Leave out credentials, fixture scripts and checkout hooks. A local `uses: ./` must refer to a separately checked out and trusted Action, never the candidate. Keep the two checkout paths distinct. The [release candidate](release-candidate.md) is an npm package. It has no matching Action tag.
 
 Use this input block on the pinned Action step.
 

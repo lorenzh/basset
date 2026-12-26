@@ -19,11 +19,11 @@ The report should pass and mark the agent cases as `skipped`. Open `reports/firs
 
 ## Rewrite your cases
 
-v1 cannot read old case catalogs. Take one old case, note what it should show and write a new file for it in `tests/`. The sample `tests/mehrwert.json` compares answers with and without a skill. This excerpt shows three fields in that file. Keep its other fields, including the objective rule named by `metric`.
+v1 cannot read old case catalogs. Take one old case, note what it should show and write a new file for it in `tests/`. The sample `tests/benefit.json` compares answers with and without a skill. This excerpt shows three fields in that file. Keep its other fields, including the objective rule named by `metric`.
 
 ```json
 {
-  "subject": "frist",
+  "subject": "deadline",
   "pairs": 8,
   "order": "balanced"
 }
@@ -37,7 +37,7 @@ v1 cannot read old case catalogs. Take one old case, note what it should show an
 basset run --full --dry-run
 ```
 
-The JSON output shows the planned sessions for each case. In the sample, `mehrwert` needs 32 because eight pairs with two answers each run on two profiles. With `pairs` set to 2 it needs 8. Repeating one task gives no evidence about other tasks.
+The JSON output shows the planned sessions for each case. In the sample, `benefit` needs 32 because eight pairs with two answers each run on two profiles. With `pairs` set to 2 it needs 8. Repeating one task gives no evidence about other tasks.
 
 To focus on Git changes, name the branch or commit to compare with.
 

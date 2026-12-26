@@ -27,7 +27,7 @@ basset init
 In an empty directory this prints `Created 9 files. Existing files are unchanged.` If you run it again, it only adds missing files. It does not convert an older configuration.
 
 - `basset.json` lists the test files, agent profiles, reporters and session budget.
-- `skills/rueckgabezettel/` holds a German sample skill that writes return slips for borrowed workshop tools.
+- `skills/return-slip/` holds a sample skill that writes return slips for borrowed workshop tools.
 - `tests/` holds one JSON file per case.
 
 To test your own skill, add it under `skills/`, point `skill` and `dependsOn` in a case file at it and list that case file under `tests` in `basset.json`.
@@ -50,18 +50,18 @@ The plan is JSON on standard output and writes no files. A session is one agent 
 
 | Case | What it checks | Sessions | Turns |
 | --- | --- | ---: | ---: |
-| `dateien` | Required files exist | 0 | 0 |
-| `auswahl` | The agent loads the skill for a matching request | 2 | 2 |
-| `tuer` | The agent leaves the skill alone for another request | 2 | 2 |
-| `frist` | One answer is correct | 2 | 2 |
-| `korrektur` | A three-turn conversation handles a correction and a stop | 2 | 6 |
-| `mehrwert` | Eight pairs compare answers with and without the skill | 32 | 32 |
+| `files` | Required files exist | 0 | 0 |
+| `selection` | The agent loads the skill for a matching request | 2 | 2 |
+| `door` | The agent leaves the skill alone for another request | 2 | 2 |
+| `deadline` | One answer is correct | 2 | 2 |
+| `correction` | A three-turn conversation handles a correction and a stop | 2 | 6 |
+| `benefit` | Eight pairs compare answers with and without the skill | 32 | 32 |
 | Total | | 40 | 44 |
 
-These numbers describe the planned work. With `order: "balanced"`, the pair count must be an even integer of at least two. To compare two pairs, change `pairs` in `tests/mehrwert.json` to 2. That case alone then plans eight sessions across the two profiles. Restore 8 before continuing. Start smaller with one case and one profile, which plans one session with three turns. Repeat `--id` or `--profile` to choose more.
+These numbers describe the planned work. With `order: "balanced"`, the pair count must be an even integer of at least two. To compare two pairs, change `pairs` in `tests/benefit.json` to 2. That case alone then plans eight sessions across the two profiles. Restore 8 before continuing. Start smaller with one case and one profile, which plans one session with three turns. Repeat `--id` or `--profile` to choose more.
 
 ```sh
-basset run --id korrektur --profile astra --dry-run
+basset run --id correction --profile astra --dry-run
 ```
 
 Without `--full` or `--id`, Basset picks cases affected by changes since the `baseline` in `basset.json`, including uncommitted ones. Use `--changed-from REF` for another baseline. An unavailable comparison or incomplete graph can expand the plan to the whole suite. Pass an explicit list of relative paths with repeated `--changed PATH` only when another trusted tool established that the list is complete.
@@ -69,7 +69,7 @@ Without `--full` or `--id`, Basset picks cases affected by changes since the `ba
 To refresh the plan while you edit, use `watch`. It checks every second, prints a new plan when something changes and never starts an agent. Stop it with Ctrl+C or add `--once` for a single plan.
 
 ```sh
-basset watch --id korrektur --profile astra
+basset watch --id correction --profile astra
 ```
 
 ## Read and export results
@@ -112,12 +112,12 @@ Save this as `policy.json` and pass it with `--policy policy.json`. Limits can l
 > **The next command can cost money.** It sends the sample prompts to a real agent through your own login. Basset cannot predict the price, and a running turn can exceed the token limit. Check the plan first.
 
 ```sh
-basset run --id korrektur --profile astra --policy policy.json --live --trusted --use-login
+basset run --id correction --profile astra --policy policy.json --live --trusted --use-login
 ```
 
 All three live flags are needed. `--live` requests sessions, `--trusted` confirms that you trust this workspace and `--use-login` permits use of your agent login. Live sessions require Linux on x64, a user other than root and a working local sandbox. They are blocked when `CI` or `GITHUB_ACTIONS` is set. Read the [isolation and adapter requirements](live/README.md) before granting access. See the [CI guide](ci.md) for checks that need no login.
 
-Basset does not simulate agents. In a comparison such as `mehrwert`, the vanilla session gets the same prompt without the skill. The comparison is descriptive and its summary row stays `unclear`.
+Basset does not simulate agents. In a comparison such as `benefit`, the vanilla session gets the same prompt without the skill. The comparison is descriptive and its summary row stays `unclear`.
 
 ## Keep a trace or reuse evidence
 
@@ -125,11 +125,11 @@ Add `--trace trace.json` to a live command to save models, token counts, timings
 
 Snapshots are optional. Add `--save-snapshot snapshot.json` to a live run, together with `--image`, `--adapter-runtime` and `--evaluator`. These three IDs describe your environment. Basset cannot verify them, so use fixed identifiers such as digests. The snapshot is saved only after exit code 0, and its SHA-256 is printed. Keep that hash somewhere you trust.
 
-To reuse it, start a live run with the same three IDs, `--snapshot snapshot.json` and `--snapshot-sha256 HASH`, without `--id` or `--full`. Only passing evidence for unchanged cases within `maxAgeDays` qualifies. Policy, reporter flags, profiles and Node.js version must also match. **Other cases can start new paid sessions.** Comparisons are never reused, so `mehrwert` still plans its own 32 sessions with both profiles. Selecting it with `--id mehrwert` also plans 2 sessions for the linked `frist` case, 34 in total. Leave out `--trusted` and `--use-login` to block new sessions.
+To reuse it, start a live run with the same three IDs, `--snapshot snapshot.json` and `--snapshot-sha256 HASH`, without `--id` or `--full`. Only passing evidence for unchanged cases within `maxAgeDays` qualifies. Policy, reporter flags, profiles and Node.js version must also match. **Other cases can start new paid sessions.** Comparisons are never reused, so `benefit` still plans its own 32 sessions with both profiles. Selecting it with `--id benefit` also plans 2 sessions for the linked `deadline` case, 34 in total. Leave out `--trusted` and `--use-login` to block new sessions.
 
 ## Formats and API
 
-Project files, results and snapshots each use `"version": 1`. Results from earlier formats cannot be reused. From JavaScript, `@losoft/basset` exports `plan`, `run`, `loadResult` and `exportReports`. The separate `@losoft/basset/live` entry provides `createLiveExecutor`, which needs the same explicit permissions.
+`basset.json`, results and snapshots each use `"version": 1`. Results from earlier formats cannot be reused. From JavaScript, `@losoft/basset` exports `plan`, `run`, `loadResult` and `exportReports`. The separate `@losoft/basset/live` entry provides `createLiveExecutor`, which needs the same explicit permissions.
 
 See the [core API](core/README.md) and [reporter hooks](core/reporters.md) for examples. The experimental `@losoft/basset/review` entry needs independent calibration before it can support a qualitative judgment.
 

@@ -113,7 +113,7 @@ export async function scan(project: Project, file: string, skill: string): Promi
       }
       if (path === null || state === "unsafe") result.unsafe ??= line;
       else if (state === "file") result.links.push(path);
-      else if (state === "missing") missing.add(`Zeile ${line} · lokale Referenz fehlt · ${path}`);
+      else if (state === "missing") missing.add(`Line ${line} · Missing local reference · ${path}`);
       else {
         result.folders.push(path);
         if (!inside(`${path}/`, skill)) result.dynamic = true;
@@ -133,7 +133,7 @@ export async function scan(project: Project, file: string, skill: string): Promi
     if (kind === "example" || known) continue;
     if (!candidates.size) result.dynamic = true;
     else if (inside(file, skill) && RESOURCE.test(target)) {
-      missing.add(`Zeile ${line} · lokale Referenz fehlt · ${posix.join(skill, target)}`);
+      missing.add(`Line ${line} · Missing local reference · ${posix.join(skill, target)}`);
     }
   }
   result.missing = [...missing];

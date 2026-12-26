@@ -1,0 +1,12 @@
+{
+  "id": "door",
+  "kind": "discovery",
+  "skill": "skills/return-slip",
+  "dependsOn": [
+    "skills/return-slip/references/bin-codes.md"
+  ],
+  "prompt": "Write a friendly one-line notice for the workshop door: The cordless screwdriver with number 4182 is being repaired.",
+  "required": false,
+  "expect": "none",
+  "repeat": 1
+}

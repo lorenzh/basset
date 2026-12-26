@@ -2,13 +2,13 @@
   "id": "a8c204",
   "text": {
     "source": "paper-a",
-    "text": "Bitte holen Sie Ihre Bestellung ab Dienstag ab.\nDie Filiale bleibt ab Montag geschlossen, das Westbüro übernimmt die Ausgabe.\nWir bitten um Verständnis für die Verzögerung durch den Umbau.",
+    "text": "Please pick up your order on or after Tuesday.\nThe branch will be closed from Monday, and the west office will handle pickups.\nWe apologize for the delay caused by the renovation.",
     "sanitized": true,
     "shareable": true
   },
   "reference": {
     "source": "paper-b",
-    "text": "Die Filiale bleibt ab Montag geschlossen, das Westbüro übernimmt die Ausgabe.\nBitte holen Sie Ihre Bestellung ab Dienstag ab.\nWir bitten um Verständnis für die Verzögerung durch den Umbau.",
+    "text": "The branch will be closed from Monday, and the west office will handle pickups.\nPlease pick up your order on or after Tuesday.\nWe apologize for the delay caused by the renovation.",
     "sanitized": true,
     "shareable": true
   },

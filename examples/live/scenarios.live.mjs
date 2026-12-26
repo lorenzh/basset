@@ -14,12 +14,12 @@ const read = (file) => readFileSync(new URL(file, root), "utf8");
 const { profiles, budget } = JSON.parse(read("basset.json"));
 const profile = profiles.find((p) => p.id === profileId);
 const cases = {
-  conversation: "korrektur",
-  abort: "korrektur",
-  timeout: "korrektur",
-  access: "auswahl",
-  unrelated: "tuer",
-  vanilla: "frist",
+  conversation: "correction",
+  abort: "correction",
+  timeout: "correction",
+  access: "selection",
+  unrelated: "door",
+  vanilla: "deadline",
 };
 if (!approved || !profile || !Object.hasOwn(cases, scenario)) {
   throw Error(

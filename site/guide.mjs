@@ -3,10 +3,10 @@ import { projectCommands, release } from "./project.mjs";
 export function reports(code) {
   return `<article class="manual">
   <p class="eyebrow">Release candidate ${release.version} · Offline reports</p><h1>Read a result</h1>
-  <p>The six starter cases separate what Basset can check on disk from what requires an agent. Start in your <a href="../docs/index.html#setup">new project</a> after <code>basset init</code>.</p>
+  <p>The six starter cases separate what Basset can check on disk from what requires an agent. Start in your <a href="../docs/index.html#setup">new project</a> after <code>basset init</code>. If you already ran these commands in the developer guide, open the existing files.</p>
   <section id="reports"><h2>Save the evidence</h2>
   ${code(projectCommands.check, "Copy structure check")}
-  <p>Open <code>reports/current/result.json</code>. Find <code>dateien</code> in <code>rows</code>. If the required files are present, this structure row has status <code>pass</code>. The five other cases are <code>skipped</code>. No agent answered a prompt.</p>
+  <p>Open <code>reports/current/result.json</code>. Find the <code>files</code> case in <code>rows</code>. If the required files are present, this structure row has status <code>pass</code>. The five other cases are <code>skipped</code>. No agent answered a prompt.</p>
   ${code(projectCommands.view, "Copy HTML export")}
   <p>Open <code>reports/view/report.html</code>. Filter by case to inspect one row, then reset the filters. Live results can also be narrowed by profile and turn.</p>
   </section>
