@@ -1,0 +1,11 @@
+{
+  "id": "path",
+  "kind": "structure",
+  "skill": "skills/return-slip",
+  "dependsOn": [
+    "skills/return-slip/references/bin-codes.md"
+  ],
+  "require": [
+    "../private.txt"
+  ]
+}

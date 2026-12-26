@@ -44,16 +44,17 @@ try {
     assert.deepEqual(plan.cases.filter((item) => item.selected).map((item) => item.id), cases);
     assert.equal(plan.live, false);
   }
-  assert.equal(JSON.parse(cli("basset watch --id korrektur --profile astra --once")).turns, 3);
+  assert.equal(JSON.parse(cli("basset watch --id correction --profile astra --once")).turns, 3);
   assert.deepEqual(readdirSync(cwd), names);
 
   cli(projectCommands.check);
   const report = read("reports/current/result.json");
   assert.equal(report.exit, 0);
-  assert.equal(report.rows.find((row) => row.id === "dateien").status, "pass");
+  assert.equal(report.rows.find((row) => row.id === "files").status, "pass");
   assert.equal(report.rows.filter((row) => row.status === "skipped").length, 5);
   cli(projectCommands.view);
-  assert.match(readFileSync(join(cwd, "reports/view/report.html"), "utf8"), /dateien/);
+  const html = readFileSync(join(cwd, "reports/view/report.html"), "utf8");
+  assert.match(html, /<th scope="row">files <small>structure<\/small>/);
   cli("basset report reports/current/result.json --gate");
 
   // Resolve the public package import exactly as a project with a local dependency would.
@@ -67,9 +68,9 @@ try {
   assert.notEqual(api.runId, report.runId);
   assert(readFileSync(join(cwd, "reports/api/events.ndjson"), "utf8").includes(api.runId));
 
-  const failure = read("tests/dateien.json");
-  failure.require.push("skills/rueckgabezettel/missing.md");
-  writeFileSync(join(cwd, "tests/dateien.json"), JSON.stringify(failure));
+  const failure = read("tests/files.json");
+  failure.require.push("skills/return-slip/missing.md");
+  writeFileSync(join(cwd, "tests/files.json"), JSON.stringify(failure));
   cli("basset run --full --out reports/problem", 1);
   cli("basset report reports/problem/result.json");
   cli("basset report reports/problem/result.json --gate", 1);

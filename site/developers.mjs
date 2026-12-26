@@ -2,7 +2,7 @@ import { projectGuide, release, setup } from "./project.mjs";
 import { readFileSync } from "node:fs";
 
 const comparison = readFileSync(
-  new URL("../examples/concept/tests/mehrwert.json", import.meta.url),
+  new URL("../examples/concept/tests/benefit.json", import.meta.url),
   "utf8",
 ).trim();
 
@@ -22,18 +22,18 @@ export function developers(code) {
   </section>
   <section id="projects"><h2>Projects and API</h2>${projectGuide(code)}</section>
   <section id="cases"><h2>Choose what to check</h2>
-    <p>The German starter skill writes return slips for workshop tools. Its six case files live under <code>tests/</code>. Register each file in <code>basset.json</code> and declare the paths it relies on in <code>dependsOn</code>.</p>
+    <p>The starter skill writes return slips for workshop tools. Its six case files live under <code>tests/</code>. Register each file in <code>basset.json</code> and declare the paths it relies on in <code>dependsOn</code>.</p>
     <dl>
-      <dt>Files · dateien</dt><dd>A missing required file fails a structure check. A missing declared dependency makes the definition invalid.</dd>
-      <dt>Selection · auswahl and tuer</dt><dd>Compare a matching request with an unrelated task. Incomplete access tracking cannot establish that the agent left a skill alone.</dd>
-      <dt>Answer · frist</dt><dd>The <code>zettel</code> rule checks the completed answer after trimming outer whitespace. A second rule compares the workspace before and after the task.</dd>
-      <dt>Conversation · korrektur</dt><dd>Use one session for three turns. Replacing a named rule updates it. Dropping it stops further checks. Every other rule stays active.</dd>
-      <dt>Comparison · mehrwert</dt><dd>Measure the same objective rule with and without the skill. Alternate the first condition across an even number of pairs, starting at two.</dd>
+      <dt>Required files · <code>files</code></dt><dd>A missing required file fails a structure check. A missing declared dependency makes the definition invalid.</dd>
+      <dt>Skill access · <code>selection</code> and <code>door</code></dt><dd>Compare a matching request with an unrelated task. Incomplete access tracking cannot establish that the agent left a skill alone.</dd>
+      <dt>Answer · <code>deadline</code></dt><dd>The <code>slip</code> rule checks the completed answer after trimming outer whitespace. A second rule compares the workspace before and after the task.</dd>
+      <dt>Conversation · <code>correction</code></dt><dd>Use one session for three turns. Replacing a named rule updates it. Dropping it stops further checks. Every other rule stays active.</dd>
+      <dt>Comparison · <code>benefit</code></dt><dd>Measure the same objective rule with and without the skill. Alternate the first condition across an even number of pairs, starting at two.</dd>
     </dl>
     ${code(comparison, "Copy comparison case")}
-    <p>The linked <code>frist</code> case runs once per profile in addition to the pairs. Repeating one task cannot establish a general advantage.</p>
+    <p>The linked <code>deadline</code> case runs once per profile in addition to the pairs. Repeating one task cannot establish a general advantage.</p>
     <h3>Refresh a plan</h3>
-    ${code("basset watch --id korrektur --profile astra --once", "Copy one plan refresh")}
+    ${code("basset watch --id correction --profile astra --once", "Copy one plan refresh")}
     <p>Omit <code>--once</code> to refresh as files change. In a Git project, use <code>--changed-from REF</code> for a specific revision. If comparison is unavailable Basset can expand the selection.</p>
   </section>
   <section id="live"><h2>Before going live</h2>

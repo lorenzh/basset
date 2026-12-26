@@ -9,7 +9,7 @@ import { test, type TestContext } from "node:test";
 import { activeRules, loadSuite, plan, summarizePlan, type Plan } from "../../src/index.ts";
 
 const root = resolve("examples/concept");
-const file = "skills/rueckgabezettel/references/fachplan.md";
+const file = "skills/return-slip/references/bin-codes.md";
 const suite = await loadSuite(root);
 
 async function fresh(t: TestContext) {
@@ -51,39 +51,39 @@ test("all six cases project 40 sessions, 44 turns and no assumed price", async (
   assert.ok(display.warnings.some((w) => w.includes("continuous monitoring")));
   assert.ok(display.warnings.some((w) => w.includes("complete coverage")));
   assert.equal(JSON.stringify(display).includes(root), false);
-  assert.doesNotMatch(JSON.stringify(whole), /KV7|QV7|KRANICH|Akkuschrauber|Laser-Entfernungsmesser/);
+  assert.doesNotMatch(JSON.stringify(whole), /KV7|QV7|CRANE|cordless screwdriver|laser distance meter/);
   assert.equal(Object.isFrozen(whole.cases[2]), true);
 });
 
 test("profile, explicit case and repeat selections preserve the structure pass", async () => {
   const half = await plan({ root, profiles: ["opus"], scope: "full" });
   assert.deepEqual([half.sessions, half.turns], [20, 22]);
-  const repeated = await plan({ root, profiles: ["astra"], ids: ["frist"], repeat: 3, live: true });
-  assert.deepEqual(selected(repeated), ["dateien", "frist"]);
+  const repeated = await plan({ root, profiles: ["astra"], ids: ["deadline"], repeat: 3, live: true });
+  assert.deepEqual(selected(repeated), ["files", "deadline"]);
   assert.deepEqual([repeated.sessions, repeated.turns], [3, 3]);
-  const comparison = await plan({ root, ids: ["mehrwert"], profiles: ["opus"] });
-  assert.deepEqual(selected(comparison), ["dateien", "frist", "mehrwert"]);
+  const comparison = await plan({ root, ids: ["benefit"], profiles: ["opus"] });
+  assert.deepEqual(selected(comparison), ["files", "deadline", "benefit"]);
   assert.equal(comparison.sessions, 17);
 });
 
 test("active rules retain their start turns when an unrelated key changes", () => {
-  const dialog = suite.cases.find((c) => c.id === "korrektur")!;
+  const dialog = suite.cases.find((c) => c.id === "correction")!;
   const steps = activeRules(dialog);
   assert.deepEqual(
     steps.map((step) => Object.fromEntries(step.from)),
     [
-      { zettel: 1, zustand: 1 },
-      { zettel: 2, zustand: 1 },
-      { zustand: 1, stopp: 3, schreiben: 3 },
+      { slip: 1, state: 1 },
+      { slip: 2, state: 1 },
+      { state: 1, stop: 3, write: 3 },
     ],
   );
-  assert.deepEqual(steps[2].dropped, ["zettel"]);
+  assert.deepEqual(steps[2].dropped, ["slip"]);
   assert.equal(
-    steps[0].rules.some((r) => r.key === "zettel"),
+    steps[0].rules.some((r) => r.key === "slip"),
     true,
   );
   assert.equal(
-    steps[2].rules.some((r) => r.key === "zettel"),
+    steps[2].rules.some((r) => r.key === "slip"),
     false,
   );
 });
@@ -95,19 +95,19 @@ test("changed inputs include all dependent cases and preserve explicit control o
       w.includes("outside the current input graph"),
     ),
   );
-  assert.deepEqual(selected(await plan({ root, changedFiles: ["tests/frist.json"] })), [
-    "dateien",
-    "frist",
-    "mehrwert",
+  assert.deepEqual(selected(await plan({ root, changedFiles: ["tests/deadline.json"] })), [
+    "files",
+    "deadline",
+    "benefit",
   ]);
-  assert.deepEqual(selected(await plan({ root, changedFiles: ["tests/tuer.json"] })), ["dateien", "tuer"]);
-  assert.deepEqual(selected(await plan({ root, changedFiles: ["tests/mehrwert.json"] })), [
-    "dateien",
-    "frist",
-    "mehrwert",
+  assert.deepEqual(selected(await plan({ root, changedFiles: ["tests/door.json"] })), ["files", "door"]);
+  assert.deepEqual(selected(await plan({ root, changedFiles: ["tests/benefit.json"] })), [
+    "files",
+    "deadline",
+    "benefit",
   ]);
-  assert.deepEqual(selected(await plan({ root, changedFiles: [] })), ["dateien"]);
-  assert.deepEqual(selected(await plan({ root, changedFiles: ["other.md"] })), ["dateien"]);
+  assert.deepEqual(selected(await plan({ root, changedFiles: [] })), ["files"]);
+  assert.deepEqual(selected(await plan({ root, changedFiles: ["other.md"] })), ["files"]);
   assert.equal((await plan({ root, changedFiles: ["basset.json"] })).sessions, 40);
   assert.equal((await plan({ root, scope: "full", changedFiles: [] })).sessions, 40);
 });
@@ -118,7 +118,7 @@ test("missing revisions and executable dependencies expand scope conservatively"
   assert.equal(expanded.sessions, 40);
   assert.equal(expanded.base, null);
   assert.ok(expanded.warnings.some((w) => w.includes("unavailable")));
-  await writeFile(join(local, "skills/rueckgabezettel/unknown.sh"), "# declaration only\n");
+  await writeFile(join(local, "skills/return-slip/unknown.sh"), "# declaration only\n");
   assert.equal((await plan({ root: local, changedFiles: ["unknown.md"] })).sessions, 40);
 });
 
@@ -165,7 +165,7 @@ test("limits can only reduce the configured budget and required formats survive 
     { repeat: 1.5 },
     { changedFiles: ["../exit.md"] },
     { policy: { maxSessions: 0 } },
-    { privateMarkers: { frist: ["secret"] } },
+    { privateMarkers: { deadline: ["secret"] } },
   ])
     await assert.rejects(plan({ root, ...options }));
 });
@@ -174,7 +174,7 @@ test("comparison arms share only declared workspace files, including pair depend
   const local = await fresh(t);
   await mkdir(join(local, "fixtures"));
   const extra = ["fixtures/subject.md", "fixtures/pair.md"];
-  for (const [i, id] of ["frist", "mehrwert"].entries()) {
+  for (const [i, id] of ["deadline", "benefit"].entries()) {
     const path = join(local, "tests/" + id + ".json");
     const current = JSON.parse(await readFile(path, "utf8"));
     current.dependsOn.push(extra[i]);
@@ -182,7 +182,7 @@ test("comparison arms share only declared workspace files, including pair depend
     await writeFile(join(local, extra[i]), "Public task input " + id);
   }
   const suite = await loadSuite(local);
-  const test = suite.cases.find((c) => c.id === "mehrwert")!;
+  const test = suite.cases.find((c) => c.id === "benefit")!;
   assert.ok(test.kind === "effectiveness");
   const p = await plan({ root: local, scope: "full" });
   const skill = request(p, test, p.profiles[0], 1, "skill");
@@ -195,7 +195,7 @@ test("comparison arms share only declared workspace files, including pair depend
   );
   assert.ok(skill.inputs?.some((f) => f.path.endsWith("/SKILL.md")));
   assert.deepEqual(skill.turns, vanilla.turns);
-  assert.doesNotMatch(JSON.stringify(vanilla), /QV7|KRANICH|tests\/|rubric/);
+  assert.doesNotMatch(JSON.stringify(vanilla), /QV7|CRANE|tests\/|rubric/);
 });
 
 test("incompatible evidence forecasts fresh sessions and gaps in both live and dry plans", async () => {
@@ -215,14 +215,14 @@ test("incompatible evidence forecasts fresh sessions and gaps in both live and d
 test("trusted versionless tree identity never substitutes for live evidence or changed files", async (t) => {
   const local = await fresh(t);
   const environment = { image: "isolated", adapterRuntime: "no-execution", evaluator: "structure" };
-  const first = await plan({ root: local, scope: "full", live: true, ids: ["dateien"], environment });
+  const first = await plan({ root: local, scope: "full", live: true, ids: ["files"], environment });
   const result = await (await run(first)).result;
   assert.equal(result.exit, 0);
   assert.match(result.commit, /^tree-/);
   const cache = snapshot(first, result);
   const identical = await plan({ root: local, environment, cache });
   assert.equal(identical.sessions, 40);
-  assert.equal(identical.cases.find((c) => c.id === "frist")?.reason, "Fresh evidence needed");
+  assert.equal(identical.cases.find((c) => c.id === "deadline")?.reason, "Fresh evidence needed");
   assert.ok(!identical.warnings.some((w) => w.includes("Comparison unavailable")));
   await mkdir(join(local, ".git"));
   const broken = await plan({ root: local, environment, cache });
@@ -237,10 +237,10 @@ test("trusted versionless tree identity never substitutes for live evidence or c
 
 test("dry structural failures use the case obligation even when no structure case exists", async (t) => {
   const local = await fresh(t);
-  const config = { ...suite.config, tests: ["tests/frist.json"] };
+  const config = { ...suite.config, tests: ["tests/deadline.json"] };
   await writeFile(join(local, "basset.json"), JSON.stringify(config));
-  await writeFile(join(local, "skills/rueckgabezettel/SKILL.md"), "Broken header");
-  const path = join(local, "tests/frist.json");
+  await writeFile(join(local, "skills/return-slip/SKILL.md"), "Broken header");
+  const path = join(local, "tests/deadline.json");
   const original = JSON.parse(await readFile(path, "utf8"));
   for (const required of [true, false]) {
     await writeFile(path, JSON.stringify({ ...original, required }));
@@ -257,27 +257,27 @@ test("dry structural failures use the case obligation even when no structure cas
 
 test("plans distinguish required evidence gaps from optional checks before any session", async (t) => {
   const local = await fresh(t);
-  const options = { root: local, ids: ["tuer", "korrektur", "frist"] };
+  const options = { root: local, ids: ["door", "correction", "deadline"] };
   const first = await plan(options);
-  assert.ok(first.warnings.some((w) => /korrektur: optional .*unclear.*continuous monitoring/.test(w)));
-  assert.ok(first.warnings.some((w) => /tuer: optional .*unclear.*complete coverage/.test(w)));
+  assert.ok(first.warnings.some((w) => /correction: optional .*unclear.*continuous monitoring/.test(w)));
+  assert.ok(first.warnings.some((w) => /door: optional .*unclear.*complete coverage/.test(w)));
   const read = async (id: string) => JSON.parse(await readFile(join(local, "tests/" + id + ".json"), "utf8"));
   const write = async (id: string, value: unknown) =>
     writeFile(join(local, "tests/" + id + ".json"), JSON.stringify(value));
-  const correction = await read("korrektur");
+  const correction = await read("correction");
   correction.turns[2].set[1].required = true;
-  await write("korrektur", correction);
-  const discovery = await read("tuer");
+  await write("correction", correction);
+  const discovery = await read("door");
   discovery.required = true;
-  await write("tuer", discovery);
-  const subject = await read("frist");
+  await write("door", discovery);
+  const subject = await read("deadline");
   subject.checks.push({ key: "negative", check: { op: "access", signal: "none" } });
-  await write("frist", subject);
+  await write("deadline", subject);
   for (const live of [false, true]) {
     const revised = await plan({ ...options, live });
     assert.equal(first.sessions, revised.sessions);
-    assert.ok(revised.warnings.some((w) => /korrektur: required .*unclear.*continuous monitoring/.test(w)));
-    for (const name of ["frist", "tuer"])
+    assert.ok(revised.warnings.some((w) => /correction: required .*unclear.*continuous monitoring/.test(w)));
+    for (const name of ["deadline", "door"])
       assert.ok(
         revised.warnings.some(
           (w) => w.startsWith(name + ": required ") && /unclear.*complete coverage/.test(w),
@@ -285,6 +285,6 @@ test("plans distinguish required evidence gaps from optional checks before any s
       );
   }
   correction.required = false;
-  await write("korrektur", correction);
-  assert.ok((await plan(options)).warnings.some((w) => /korrektur: optional .*unclear/.test(w)));
+  await write("correction", correction);
+  assert.ok((await plan(options)).warnings.some((w) => /correction: optional .*unclear/.test(w)));
 });

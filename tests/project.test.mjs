@@ -24,25 +24,25 @@ const bin = join(root, pkg.bin.basset);
 
 // The reference project always comes from the source tree next to this test.
 const concept = fileURLToPath(new URL("../examples/concept/", import.meta.url));
-const reference = "skills/rueckgabezettel/references/fachplan.md";
+const reference = "skills/return-slip/references/bin-codes.md";
 const conceptFiles = [
   "basset.json",
-  "skills/rueckgabezettel/SKILL.md",
+  "skills/return-slip/SKILL.md",
   reference,
-  "tests/auswahl.json",
-  "tests/dateien.json",
-  "tests/frist.json",
-  "tests/korrektur.json",
-  "tests/mehrwert.json",
-  "tests/tuer.json",
+  "tests/benefit.json",
+  "tests/correction.json",
+  "tests/deadline.json",
+  "tests/door.json",
+  "tests/files.json",
+  "tests/selection.json",
 ];
 const allCases = [
-  "auswahl",
-  "dateien",
-  "frist",
-  "korrektur",
-  "mehrwert",
-  "tuer",
+  "benefit",
+  "correction",
+  "deadline",
+  "door",
+  "files",
+  "selection",
 ];
 
 function workspace(t) {
@@ -195,12 +195,12 @@ test("dry run prints the full plan without private data or files", (t) => {
       plan.cases.map((c) => [c.id, [c.kind, c.sessions, c.turns]]),
     ),
     {
-      dateien: ["structure", 0, 0],
-      auswahl: ["discovery", 2, 2],
-      tuer: ["discovery", 2, 2],
-      frist: ["behavior", 2, 2],
-      korrektur: ["conversation", 2, 6],
-      mehrwert: ["effectiveness", 32, 32],
+      files: ["structure", 0, 0],
+      selection: ["discovery", 2, 2],
+      door: ["discovery", 2, 2],
+      deadline: ["behavior", 2, 2],
+      correction: ["conversation", 2, 6],
+      benefit: ["effectiveness", 32, 32],
     },
   );
   assert.equal(plan.cases.length, 6);
@@ -210,7 +210,7 @@ test("dry run prints the full plan without private data or files", (t) => {
   assert.equal(plan.live, false);
   assert.deepEqual(
     plan.cases.filter((c) => c.required).map((c) => c.id),
-    ["dateien"],
+    ["files"],
   );
   assert.deepEqual(plan.structureFailures, []);
   // Unknown cost stays null. Zero would look like a measurement.
@@ -226,11 +226,11 @@ test("dry run prints the full plan without private data or files", (t) => {
   assert.equal("root" in plan, false);
   for (const text of [
     base,
-    "Akkuschrauber",
-    "Korrektur:",
-    "Hat sich erledigt",
-    "RZ|",
-    "KRANICH",
+    "cordless screwdriver",
+    "Correction:",
+    "Never mind",
+    "RS|",
+    "CRANE",
     "OTTER",
   ])
     assert.equal(result.stdout.includes(text), false, text);
@@ -246,20 +246,20 @@ test("run options narrow the plan but keep the structure case", (t) => {
       size: [40, 44],
     },
     {
-      args: ["--id", "mehrwert"],
-      ids: ["dateien", "frist", "mehrwert"],
+      args: ["--id", "benefit"],
+      ids: ["benefit", "deadline", "files"],
       profiles: ["astra", "opus"],
       size: [34, 34],
     },
     {
-      args: ["--id", "korrektur", "--profile", "astra"],
-      ids: ["dateien", "korrektur"],
+      args: ["--id", "correction", "--profile", "astra"],
+      ids: ["correction", "files"],
       profiles: ["astra"],
       size: [1, 3],
     },
     {
-      args: ["--id", "frist", "--repeat", "3", "--profile", "opus"],
-      ids: ["dateien", "frist"],
+      args: ["--id", "deadline", "--repeat", "3", "--profile", "opus"],
+      ids: ["deadline", "files"],
       profiles: ["opus"],
       size: [3, 3],
     },
@@ -279,9 +279,9 @@ test("invalid run options exit with 2 and print no plan", (t) => {
   const before = tree(base);
   for (const args of [
     ["--full", "--changed-from", "main"],
-    ["--changed-from", "main", "--changed", "tests/frist.json"],
+    ["--changed-from", "main", "--changed", "tests/deadline.json"],
     ["--repeat", "0"],
-    ["--id", "frist", "--id", "frist"],
+    ["--id", "deadline", "--id", "deadline"],
     ["--id", "missing"],
     ["--unknown-option"],
   ]) {
@@ -312,8 +312,8 @@ test("API and CLI produce the same plan", (t) => {
     [{}, []],
     [{ scope: "full" }, ["--full"]],
     [
-      { ids: ["frist"], repeat: 3, profiles: ["opus"] },
-      ["--id", "frist", "--repeat", "3", "--profile", "opus"],
+      { ids: ["deadline"], repeat: 3, profiles: ["opus"] },
+      ["--id", "deadline", "--repeat", "3", "--profile", "opus"],
     ],
   ]) {
     const input = JSON.stringify({ root: cwd, ...options });
@@ -341,7 +341,7 @@ test("watch once prints the current dry-run plan", (t) => {
   const second = planOf(basset("watch", "--once"));
   assert.deepEqual(second, planOf(basset("run", "--dry-run")));
   const fingerprint = (plan) =>
-    plan.cases.find((c) => c.id === "dateien").fingerprint;
+    plan.cases.find((c) => c.id === "files").fingerprint;
   assert.notEqual(fingerprint(second), fingerprint(first));
 });
 
@@ -383,7 +383,7 @@ test("explicit reporters replace the defaults and agree on the run", (t) => {
   const structure = result.rows.filter((row) => row.kind === "structure");
   assert.ok(structure.length);
   for (const row of structure)
-    assert.deepEqual([row.id, row.status], ["dateien", "pass"]);
+    assert.deepEqual([row.id, row.status], ["files", "pass"]);
   // An offline run has no evidence for or against any agent case.
   for (const row of result.rows.filter((row) => row.kind !== "structure")) {
     assert.equal(row.required, false, row.id);
@@ -400,7 +400,7 @@ test("explicit reporters replace the defaults and agree on the run", (t) => {
   assert.equal(events.at(-1).type, "finish");
   assert.equal(events.at(-1).exit, 0);
   assert.ok(
-    events.some((e) => e.row?.id === "dateien" && e.row.status === "pass"),
+    events.some((e) => e.row?.id === "files" && e.row.status === "pass"),
   );
   assert.equal(
     events.some((e) => e.type === "usage"),
@@ -413,15 +413,15 @@ test("a missing dependency makes the configuration invalid", (t) => {
   rmSync(join(cwd, reference));
   const result = basset("run", "--dry-run");
   assert.equal(result.status, 2);
-  assert.match(result.stderr, /fachplan\.md/);
+  assert.match(result.stderr, /bin-codes\.md/);
   assert.equal(result.stdout, "");
 });
 
 test("a missing required file fails the structure check with 1", (t) => {
   const { cwd, basset } = initialized(t);
-  const structure = readJson(cwd, "tests/dateien.json");
-  structure.require.push("skills/rueckgabezettel/references/fehlt.md");
-  writeFileSync(join(cwd, "tests/dateien.json"), JSON.stringify(structure));
+  const structure = readJson(cwd, "tests/files.json");
+  structure.require.push("skills/return-slip/references/missing.md");
+  writeFileSync(join(cwd, "tests/files.json"), JSON.stringify(structure));
   const reporters = ["--reporter", "json", "--reporter", "junit"];
   const run = basset("run", ...reporters, "--out", "results");
   assert.equal(run.status, 1, run.stderr);
@@ -429,7 +429,7 @@ test("a missing required file fails the structure check with 1", (t) => {
   assert.equal(result.exit, 1);
   assert.ok(
     result.rows.some(
-      (row) => row.id === "dateien" && row.required && row.status === "fail",
+      (row) => row.id === "files" && row.required && row.status === "fail",
     ),
   );
   const junit = readFileSync(join(cwd, "results/junit.xml"), "utf8");
@@ -438,8 +438,8 @@ test("a missing required file fails the structure check with 1", (t) => {
   const dry = basset("run", "--dry-run");
   assert.equal(dry.status, 1);
   const plan = JSON.parse(dry.stdout);
-  const finding = plan.structureFailures.find((f) => f.id === "dateien");
-  assert.match(JSON.stringify(finding ?? null), /fehlt\.md/);
+  const finding = plan.structureFailures.find((f) => f.id === "files");
+  assert.match(JSON.stringify(finding ?? null), /missing\.md/);
 });
 
 test("report renders a saved result without creating a new one", (t) => {
@@ -455,7 +455,7 @@ test("report renders a saved result without creating a new one", (t) => {
   const ci = tree(join(cwd, "ci"));
   assert.deepEqual(Object.keys(ci), ["junit.xml"]);
   assert.match(ci["junit.xml"], /<testsuites?\b/);
-  assert.match(ci["junit.xml"], /\bdateien\b/);
+  assert.match(ci["junit.xml"], /\bfiles\b/);
   assert.doesNotMatch(ci["junit.xml"], /<(failure|error)\b/);
 
   // Rendering JSON again exposes a changed run ID or changed rows.
@@ -483,16 +483,16 @@ test("occupied report targets exit with 2 and stay unchanged", (t) => {
 
 test("optional missing files stay visible without blocking an offline plan", (t) => {
   const { cwd, basset } = initialized(t);
-  const structure = readJson(cwd, "tests/dateien.json");
+  const structure = readJson(cwd, "tests/files.json");
   structure.required = false;
-  structure.require.push("skills/rueckgabezettel/references/absent.md");
-  writeFileSync(join(cwd, "tests/dateien.json"), JSON.stringify(structure));
+  structure.require.push("skills/return-slip/references/absent.md");
+  writeFileSync(join(cwd, "tests/files.json"), JSON.stringify(structure));
   for (const args of [
     ["run", "--dry-run"],
     ["watch", "--once"],
   ]) {
     const summary = planOf(basset(...args));
-    assert.ok(summary.structureFailures.some((f) => f.id === "dateien"));
+    assert.ok(summary.structureFailures.some((f) => f.id === "files"));
   }
   ok(basset("run", "--reporter", "console"));
 });
@@ -500,9 +500,9 @@ test("optional missing files stay visible without blocking an offline plan", (t)
 test("a required behavior case with invalid frontmatter also fails offline plans", (t) => {
   const { cwd, basset } = initialized(t);
   const config = readJson(cwd, "basset.json");
-  config.tests = ["tests/frist.json"];
+  config.tests = ["tests/deadline.json"];
   writeFileSync(join(cwd, "basset.json"), JSON.stringify(config));
-  writeFileSync(join(cwd, "skills/rueckgabezettel/SKILL.md"), "Broken header");
+  writeFileSync(join(cwd, "skills/return-slip/SKILL.md"), "Broken header");
   for (const args of [
     ["run", "--dry-run"],
     ["watch", "--once"],
@@ -513,7 +513,7 @@ test("a required behavior case with invalid frontmatter also fails offline plans
     if (r.stdout)
       assert.ok(
         JSON.parse(r.stdout).structureFailures.some(
-          (f) => f.id === "frist" && f.required,
+          (f) => f.id === "deadline" && f.required,
         ),
       );
   }
@@ -557,7 +557,7 @@ test("only project operations are reachable from the shipped entry", (t) => {
     ["benchmark"], ["eval"], ["validate"], ["discovery"], ["smoke"],
     ["installation"], ["gate"], ["report"], ["report", old],
     ["run", "--dry-run", "--baseline", old],
-    ["run", "--dry-run", "--case", "frist"],
+    ["run", "--dry-run", "--case", "deadline"],
     ["run", "--dry-run", "--agents", "claude"],
   ]) {
     const result = basset(...args);

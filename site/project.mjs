@@ -82,34 +82,34 @@ export const forecasts = [
     command: projectCommands.plan,
     sessions: 40,
     turns: 44,
-    cases: ["dateien", "auswahl", "tuer", "frist", "korrektur", "mehrwert"],
+    cases: ["files", "selection", "door", "deadline", "correction", "benefit"],
     description:
       "Two profiles each plan four individual sessions and eight pairs. The correction takes three turns per profile.",
   },
   {
     label: "One conversation",
-    command: "basset run --id korrektur --profile astra --dry-run",
+    command: "basset run --id correction --profile astra --dry-run",
     sessions: 1,
     turns: 3,
-    cases: ["dateien", "korrektur"],
+    cases: ["files", "correction"],
     description:
       "The borrower asks for a slip, changes the tool and cancels. All three messages belong to one Astra session.",
   },
   {
     label: "Paired comparison",
-    command: "basset run --id mehrwert --profile opus --dry-run",
+    command: "basset run --id benefit --profile opus --dry-run",
     sessions: 17,
     turns: 17,
-    cases: ["dateien", "frist", "mehrwert"],
+    cases: ["files", "deadline", "benefit"],
     description:
       "Eight pairs use sixteen Opus sessions, alternating which condition goes first. The linked behavior case adds one session.",
   },
   {
     label: "Files only",
-    command: "basset run --id dateien --dry-run",
+    command: "basset run --id files --dry-run",
     sessions: 0,
     turns: 0,
-    cases: ["dateien"],
+    cases: ["files"],
     description:
       "Check the skill file and its reference. Every other selection also includes this structure check.",
   },

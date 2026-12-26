@@ -18,7 +18,7 @@ import { context } from "../../src/core/planner.ts";
 
 const root = resolve("examples/concept");
 const options: ComparisonOptions = {
-  ids: ["mehrwert"],
+  ids: ["benefit"],
   profile: "opus",
   minimumTasks: 2,
   confidence: 0.95,
@@ -39,12 +39,12 @@ test("a single repeated subject cannot establish an advantage", async () => {
   assert.equal(study.pairs, 8);
   assert.equal(study.advantagePossible, false);
   assert.ok(Object.isFrozen(study.ids));
-  assert.doesNotMatch(JSON.stringify(study), /QV7|Akkuschrauber|rueckgabezettel/);
+  assert.doesNotMatch(JSON.stringify(study), /QV7|cordless screwdriver|return-slip/);
   await assert.rejects(run(dry, { study }), /fresh comparison/);
   for (const bad of [
     { ids: [] },
-    { ids: ["mehrwert", "mehrwert"] },
-    { ids: ["frist"] },
+    { ids: ["benefit", "benefit"] },
+    { ids: ["deadline"] },
     { profile: "other" },
     { minimumTasks: 1 },
     { confidence: 1 },
@@ -77,8 +77,8 @@ test("incomplete pairs span the full interval and a study cannot be re-enrolled"
 test("plan precision before any session, count subjects once and reject relabelled prompts", async (t) => {
   const local = await fresh(t);
   const config: Config = JSON.parse(await readFile(join(local, "basset.json"), "utf8"));
-  const subject = JSON.parse(await readFile(join(local, "tests/frist.json"), "utf8"));
-  const comparison = JSON.parse(await readFile(join(local, "tests/mehrwert.json"), "utf8"));
+  const subject = JSON.parse(await readFile(join(local, "tests/deadline.json"), "utf8"));
+  const comparison = JSON.parse(await readFile(join(local, "tests/benefit.json"), "utf8"));
   const ids: string[] = [];
   config.tests = [];
   for (let i = 0; i < 10; i++) {
@@ -140,10 +140,10 @@ test("the public plan omits environment identifiers and a structural run cannot 
   assert.deepEqual(context(job).environment, environment);
   assert.ok(!JSON.stringify(job).includes(environment.adapterRuntime));
   const result = await (await run(job)).result;
-  const selector = { id: "frist", profile: "opus", attempt: 1, turn: 1, check: "zettel" };
+  const selector = { id: "deadline", profile: "opus", attempt: 1, turn: 1, check: "slip" };
   assert.throws(() => prepareReviewTarget(job, result, selector, "0".repeat(64)), /Missing review rule/);
-  const pilot = await loadResult(join(root, "result.json"));
-  assert.throws(() => prepareReviewTarget(job, pilot, selector, "0".repeat(64)), /Missing review rule/);
+  const sample = await loadResult(join(root, "result.json"));
+  assert.throws(() => prepareReviewTarget(job, sample, selector, "0".repeat(64)), /Missing review rule/);
   assert.equal(result.exit, 0);
-  assert.equal(pilot.exit, 3);
+  assert.equal(sample.exit, 0);
 });

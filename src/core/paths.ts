@@ -31,7 +31,7 @@ export async function readRegular(file: string, label: string): Promise<Buffer> 
   } finally {
     await handle?.close();
   }
-  throw fail(label, "fehlt oder ist nicht als reguläre Datei lesbar");
+  throw fail(label, "Missing or unreadable as a regular file");
 }
 
 export function decode(bytes: Uint8Array): string | null {
@@ -75,16 +75,16 @@ export class Project {
   }
 
   async entry(path: string): Promise<Exclude<Entry, "unsafe">> {
-    if (!isSafe(path)) throw new Error("Unzulässiger relativer Projektpfad");
+    if (!isSafe(path)) throw new Error("Unsafe relative project path");
     const state = await this.probe(path);
-    if (state === "unsafe") throw fail(path, "Link, Sonderdatei oder kein Zugriff");
+    if (state === "unsafe") throw fail(path, "Symlink, special file or access denied");
     return state;
   }
 
   async read(path: string): Promise<Buffer> {
     const known = this.#content.get(path);
     if (known) return known;
-    if ((await this.entry(path)) !== "file") throw fail(path, "Datei fehlt oder ist nicht regulär");
+    if ((await this.entry(path)) !== "file") throw fail(path, "Missing or not a regular file");
     const bytes = await readRegular(join(this.root, path), path);
     this.#content.set(path, bytes);
     this.hashes.set(path, createHash("sha256").update(bytes).digest("hex"));
@@ -93,12 +93,12 @@ export class Project {
 
   async tree(directory: string): Promise<string[]> {
     const names = await readdir(join(this.root, directory)).catch(() => {
-      throw fail(directory, "Verzeichnis nicht lesbar");
+      throw fail(directory, "Cannot read directory");
     });
     const files: string[] = [];
     for (const name of names.sort()) {
       if (!SEGMENT.test(name)) {
-        throw fail(directory, "enthält einen versteckten Eintrag oder einen Namen mit unzulässigen Zeichen");
+        throw fail(directory, "Contains a hidden entry or a name with invalid characters");
       }
       const child = `${directory}/${name}`;
       if ((await this.entry(child)) === "directory") files.push(...(await this.tree(child)));

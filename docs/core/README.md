@@ -33,11 +33,11 @@ The entry file is `basset.json`. Its `tests` list names JSON files relative to t
 
 | Kind | Example | What it checks |
 | --- | --- | --- |
-| Structure | [dateien](../../examples/concept/tests/dateien.json) | Required files, skill metadata and references |
-| Discovery | [auswahl](../../examples/concept/tests/auswahl.json), [tuer](../../examples/concept/tests/tuer.json) | Positive and negative evidence of access |
-| Behavior | [frist](../../examples/concept/tests/frist.json) | A single prompt and a set of named rules |
-| Conversation | [korrektur](../../examples/concept/tests/korrektur.json) | Ordered prompts in one session, with rule changes |
-| Effectiveness | [mehrwert](../../examples/concept/tests/mehrwert.json) | Experimental paired comparison against the same behavior metric |
+| Structure | [files](../../examples/concept/tests/files.json) | Required files, skill metadata and references |
+| Discovery | [selection](../../examples/concept/tests/selection.json), [door](../../examples/concept/tests/door.json) | Positive and negative evidence of access |
+| Behavior | [deadline](../../examples/concept/tests/deadline.json) | A single prompt and a set of named rules |
+| Conversation | [correction](../../examples/concept/tests/correction.json) | Ordered prompts in one session, with rule changes |
+| Effectiveness | [benefit](../../examples/concept/tests/benefit.json) | Experimental paired comparison against the same behavior metric |
 
 Each case has a unique ID, a skill directory and explicit dependencies. `loadSuite` validates every file before selection. It returns projects with raw prompts and should stay on the trusted side. The executor receives the checked file paths and digests, prompts, requested output paths and session parameters. Test cases, private comparison markers, reference answers and review rubrics do not belong in agent input. Keep fixtures and links in skill material free of private information, as they may be included in the live workspace.
 
@@ -77,4 +77,4 @@ Experimental comparisons alternate the first arm, use independent sessions and r
 | 3 | Missing or inconsistent required evidence |
 | 0 | All required checks in scope passed, or planning succeeded |
 
-A successful dry run says nothing about agent behavior. `loadResult` validates a saved result for display. The source checkout includes the historical pilot result at `examples/concept/result.json`. The npm package omits this file. Re-exporting the pilot preserves its original gate and creates no new observations.
+A successful dry run says nothing about agent behavior. `loadResult` validates a saved result for display. The source checkout includes the result of a real offline run of this starter project at `examples/concept/result.json`. One structure check passed and five live cases were skipped. The npm package omits this file. You can produce your own result with `basset run --full --out reports/first`. Re-exporting the result keeps its original gate and creates no observations. The [historical pilot](https://github.com/lorenzh/basset/tree/8c5005b77050a699b31f78740a7693a8f4cc7829/examples/concept) used different prompts and case IDs. Its observations do not describe the English starter project.

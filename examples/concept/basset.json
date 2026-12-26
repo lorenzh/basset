@@ -1,12 +1,12 @@
 {
   "version": 1,
   "tests": [
-    "tests/dateien.json",
-    "tests/auswahl.json",
-    "tests/tuer.json",
-    "tests/frist.json",
-    "tests/korrektur.json",
-    "tests/mehrwert.json"
+    "tests/files.json",
+    "tests/selection.json",
+    "tests/door.json",
+    "tests/deadline.json",
+    "tests/correction.json",
+    "tests/benefit.json"
   ],
   "profiles": [
     {

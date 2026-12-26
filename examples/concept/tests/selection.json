@@ -1,0 +1,11 @@
+{
+  "id": "selection",
+  "kind": "discovery",
+  "skill": "skills/return-slip",
+  "dependsOn": [
+    "skills/return-slip/references/bin-codes.md"
+  ],
+  "prompt": "I'm borrowing the cordless screwdriver from the workshop on 2027-03-09, loan number 4182. Please write the return slip for me. Reply only in the chat and don't change any files.",
+  "expect": "loaded",
+  "repeat": 1
+}

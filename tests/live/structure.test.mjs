@@ -118,11 +118,11 @@ fsTest(
     const { work } = fixture(t);
     const before = snapshot(work);
     mkdirSync(join(work, ".git"));
-    writeFileSync(join(work, "utf8"), "Ä\n");
+    writeFileSync(join(work, "utf8"), "é\n");
     writeFileSync(join(work, "broken"), Buffer.of(0xff));
     const after = snapshot(work, ["utf8", "missing", "broken"]);
     assert.notEqual(after.hash, before.hash);
-    assert.equal(after.files.utf8, "Ä\n");
+    assert.equal(after.files.utf8, "é\n");
     assert.equal(after.files.missing, null);
     assert.equal(after.files.broken, undefined);
     assert.throws(() => snapshot(work, ["../outside"]));

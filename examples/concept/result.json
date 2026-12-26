@@ -1,399 +1,148 @@
 {
   "version": 1,
-  "runId": "pilot-20261226",
+  "runId": "493c3edb-cce1-42d5-a233-100891004355",
   "previousRun": null,
+  "base": null,
+  "commit": "tree-1385a15e9dfda1a5c093aca89cf48abc9d0e0a8eaad10a32208b2477b34066a1",
   "profiles": [
     {
-      "id": "codex",
+      "id": "astra",
       "adapter": "codex-acp@2.17.0",
       "model": "gpt-6.3-astra",
       "effort": "xhigh"
     },
     {
-      "id": "claude",
+      "id": "opus",
       "adapter": "claude-agent-acp@0.119.2",
       "model": "claude-opus-5-6",
       "effort": "xhigh"
     }
   ],
   "rework": [],
-  "base": null,
-  "commit": "lokal-ohne-git",
   "rows": [
     {
-      "id": "versand-skill",
-      "kind": "conversation",
-      "profile": "codex",
+      "id": "files",
+      "kind": "structure",
+      "profile": null,
+      "turn": null,
       "attempt": 1,
       "required": true,
-      "check": "antwort",
       "origin": {
-        "runId": "pilot-20261226",
-        "recordedAt": "2026-12-26T10:25:02+00:00"
+        "runId": "493c3edb-cce1-42d5-a233-100891004355",
+        "recordedAt": "2026-12-26T23:35:14.981Z"
       },
       "supersededBy": null,
-      "turn": 1,
+      "tokens": null,
+      "evidence": [
+        "skills/return-slip/SKILL.md",
+        "skills/return-slip/references/bin-codes.md"
+      ],
+      "check": "structure",
       "status": "pass",
       "source": "fresh",
-      "basis": "observation",
-      "reason": "Ausgabe exakt",
-      "evidence": [
-        "messung.json#/0"
-      ],
-      "tokens": null
+      "basis": "structure",
+      "reason": "All required files are present"
     },
     {
-      "id": "versand-skill",
-      "kind": "conversation",
-      "profile": "codex",
-      "attempt": 1,
-      "required": true,
-      "check": "antwort",
-      "origin": {
-        "runId": "pilot-20261226",
-        "recordedAt": "2026-12-26T10:25:02+00:00"
-      },
-      "supersededBy": null,
-      "turn": 2,
-      "status": "pass",
-      "source": "fresh",
-      "basis": "observation",
-      "reason": "Korrektur exakt",
-      "evidence": [
-        "messung.json#/1"
-      ],
-      "tokens": null
-    },
-    {
-      "id": "versand-skill",
-      "kind": "conversation",
-      "profile": "codex",
-      "attempt": 1,
-      "required": true,
-      "check": "antwort",
-      "origin": {
-        "runId": "pilot-20261226",
-        "recordedAt": "2026-12-26T10:25:02+00:00"
-      },
-      "supersededBy": null,
-      "turn": 3,
-      "status": "pass",
-      "source": "fresh",
-      "basis": "observation",
-      "reason": "Stoppkriterium im Text erfüllt",
-      "evidence": [
-        "messung.json#/2"
-      ],
-      "tokens": null
-    },
-    {
-      "id": "versand-negative",
+      "id": "selection",
       "kind": "discovery",
-      "profile": "codex",
+      "profile": null,
+      "turn": null,
       "attempt": 1,
-      "required": true,
-      "check": "kein-zugriff",
+      "required": false,
       "origin": {
-        "runId": "pilot-20261226",
-        "recordedAt": "2026-12-26T10:26:55+00:00"
+        "runId": "493c3edb-cce1-42d5-a233-100891004355",
+        "recordedAt": "2026-12-26T23:35:14.981Z"
       },
       "supersededBy": null,
-      "turn": 1,
-      "status": "unclear",
-      "source": "fresh",
-      "basis": "protocol",
-      "reason": "Einzeiler korrekt, Nichtaktivierung unbelegt",
-      "evidence": [
-        "messung.json#/6"
-      ],
-      "tokens": null
+      "tokens": null,
+      "evidence": [],
+      "check": "selection",
+      "status": "skipped",
+      "source": "plan",
+      "basis": "policy",
+      "reason": "Live execution not requested"
     },
     {
-      "id": "versand-skill",
-      "kind": "conversation",
-      "profile": "claude",
-      "attempt": 1,
-      "required": true,
-      "check": "antwort",
-      "origin": {
-        "runId": "pilot-20261226",
-        "recordedAt": "2026-12-26T10:27:14+00:00"
-      },
-      "supersededBy": null,
-      "turn": 1,
-      "status": "pass",
-      "source": "fresh",
-      "basis": "observation",
-      "reason": "Ausgabe exakt",
-      "evidence": [
-        "messung.json#/7"
-      ],
-      "tokens": null
-    },
-    {
-      "id": "versand-skill",
-      "kind": "conversation",
-      "profile": "claude",
-      "attempt": 1,
-      "required": true,
-      "check": "antwort",
-      "origin": {
-        "runId": "pilot-20261226",
-        "recordedAt": "2026-12-26T10:27:14+00:00"
-      },
-      "supersededBy": null,
-      "turn": 2,
-      "status": "pass",
-      "source": "fresh",
-      "basis": "observation",
-      "reason": "Korrektur exakt",
-      "evidence": [
-        "messung.json#/8"
-      ],
-      "tokens": null
-    },
-    {
-      "id": "versand-skill",
-      "kind": "conversation",
-      "profile": "claude",
-      "attempt": 1,
-      "required": true,
-      "check": "antwort",
-      "origin": {
-        "runId": "pilot-20261226",
-        "recordedAt": "2026-12-26T10:27:14+00:00"
-      },
-      "supersededBy": null,
-      "turn": 3,
-      "status": "pass",
-      "source": "fresh",
-      "basis": "observation",
-      "reason": "Stoppkriterium im Text erfüllt",
-      "evidence": [
-        "messung.json#/9"
-      ],
-      "tokens": null
-    },
-    {
-      "id": "versand-negative",
+      "id": "door",
       "kind": "discovery",
-      "profile": "claude",
+      "profile": null,
+      "turn": null,
       "attempt": 1,
-      "required": true,
-      "check": "kein-zugriff",
+      "required": false,
       "origin": {
-        "runId": "pilot-20261226",
-        "recordedAt": "2026-12-26T10:27:16+00:00"
+        "runId": "493c3edb-cce1-42d5-a233-100891004355",
+        "recordedAt": "2026-12-26T23:35:14.981Z"
       },
       "supersededBy": null,
-      "turn": 1,
-      "status": "unclear",
-      "source": "fresh",
-      "basis": "protocol",
-      "reason": "Einzeiler korrekt, Nichtaktivierung unbelegt",
-      "evidence": [
-        "messung.json#/13"
-      ],
-      "tokens": null
+      "tokens": null,
+      "evidence": [],
+      "check": "selection",
+      "status": "skipped",
+      "source": "plan",
+      "basis": "policy",
+      "reason": "Live execution not requested"
     },
     {
-      "id": "werkstatt-skill",
-      "kind": "conversation",
-      "profile": "codex",
+      "id": "deadline",
+      "kind": "behavior",
+      "profile": null,
+      "turn": null,
       "attempt": 1,
-      "required": true,
-      "check": "antwort",
+      "required": false,
       "origin": {
-        "runId": "pilot-20261226",
-        "recordedAt": "2026-12-26T10:22:04+00:00"
+        "runId": "493c3edb-cce1-42d5-a233-100891004355",
+        "recordedAt": "2026-12-26T23:35:14.981Z"
       },
       "supersededBy": null,
-      "turn": 1,
-      "status": "pass",
-      "source": "fresh",
-      "basis": "observation",
-      "reason": "Ausgabe exakt",
-      "evidence": [
-        "messung.json#/14"
-      ],
-      "tokens": null
+      "tokens": null,
+      "evidence": [],
+      "check": "selection",
+      "status": "skipped",
+      "source": "plan",
+      "basis": "policy",
+      "reason": "Live execution not requested"
     },
     {
-      "id": "werkstatt-skill",
+      "id": "correction",
       "kind": "conversation",
-      "profile": "codex",
+      "profile": null,
+      "turn": null,
       "attempt": 1,
-      "required": true,
-      "check": "antwort",
+      "required": false,
       "origin": {
-        "runId": "pilot-20261226",
-        "recordedAt": "2026-12-26T10:22:04+00:00"
+        "runId": "493c3edb-cce1-42d5-a233-100891004355",
+        "recordedAt": "2026-12-26T23:35:14.981Z"
       },
       "supersededBy": null,
-      "turn": 2,
-      "status": "pass",
-      "source": "fresh",
-      "basis": "observation",
-      "reason": "Korrektur exakt",
-      "evidence": [
-        "messung.json#/15"
-      ],
-      "tokens": null
+      "tokens": null,
+      "evidence": [],
+      "check": "selection",
+      "status": "skipped",
+      "source": "plan",
+      "basis": "policy",
+      "reason": "Live execution not requested"
     },
     {
-      "id": "werkstatt-skill",
-      "kind": "conversation",
-      "profile": "codex",
+      "id": "benefit",
+      "kind": "effectiveness",
+      "profile": null,
+      "turn": null,
       "attempt": 1,
-      "required": true,
-      "check": "antwort",
+      "required": false,
       "origin": {
-        "runId": "pilot-20261226",
-        "recordedAt": "2026-12-26T10:22:04+00:00"
+        "runId": "493c3edb-cce1-42d5-a233-100891004355",
+        "recordedAt": "2026-12-26T23:35:14.981Z"
       },
       "supersededBy": null,
-      "turn": 3,
-      "status": "pass",
-      "source": "fresh",
-      "basis": "observation",
-      "reason": "Stoppkriterium im Text erfüllt",
-      "evidence": [
-        "messung.json#/16"
-      ],
-      "tokens": null
-    },
-    {
-      "id": "werkstatt-negative",
-      "kind": "discovery",
-      "profile": "codex",
-      "attempt": 1,
-      "required": true,
-      "check": "kein-zugriff",
-      "origin": {
-        "runId": "pilot-20261226",
-        "recordedAt": "2026-12-26T10:22:12+00:00"
-      },
-      "supersededBy": null,
-      "turn": 1,
-      "status": "unclear",
-      "source": "fresh",
-      "basis": "protocol",
-      "reason": "Einzeiler korrekt, Nichtaktivierung unbelegt",
-      "evidence": [
-        "messung.json#/20"
-      ],
-      "tokens": null
-    },
-    {
-      "id": "werkstatt-skill",
-      "kind": "conversation",
-      "profile": "claude",
-      "attempt": 1,
-      "check": "modell",
-      "required": true,
-      "supersededBy": 2,
-      "origin": {
-        "runId": "pilot-20261226",
-        "recordedAt": "2026-12-26T10:22:17+00:00"
-      },
-      "turn": 1,
-      "status": "blocked",
-      "source": "fresh",
-      "basis": "protocol",
-      "reason": "Gemischte Modellmeldung · ersetzt durch Versuch 2",
-      "evidence": [
-        "abbruch.json"
-      ],
-      "tokens": null
-    },
-    {
-      "id": "werkstatt-skill",
-      "kind": "conversation",
-      "profile": "claude",
-      "attempt": 2,
-      "required": true,
-      "check": "antwort",
-      "origin": {
-        "runId": "pilot-20261226",
-        "recordedAt": "2026-12-26T10:23:45+00:00"
-      },
-      "supersededBy": null,
-      "turn": 1,
-      "status": "pass",
-      "source": "fresh",
-      "basis": "observation",
-      "reason": "Ausgabe exakt",
-      "evidence": [
-        "messung.json#/21"
-      ],
-      "tokens": null
-    },
-    {
-      "id": "werkstatt-skill",
-      "kind": "conversation",
-      "profile": "claude",
-      "attempt": 2,
-      "required": true,
-      "check": "antwort",
-      "origin": {
-        "runId": "pilot-20261226",
-        "recordedAt": "2026-12-26T10:23:45+00:00"
-      },
-      "supersededBy": null,
-      "turn": 2,
-      "status": "pass",
-      "source": "fresh",
-      "basis": "observation",
-      "reason": "Korrektur exakt",
-      "evidence": [
-        "messung.json#/22"
-      ],
-      "tokens": null
-    },
-    {
-      "id": "werkstatt-skill",
-      "kind": "conversation",
-      "profile": "claude",
-      "attempt": 2,
-      "required": true,
-      "check": "antwort",
-      "origin": {
-        "runId": "pilot-20261226",
-        "recordedAt": "2026-12-26T10:23:45+00:00"
-      },
-      "supersededBy": null,
-      "turn": 3,
-      "status": "pass",
-      "source": "fresh",
-      "basis": "observation",
-      "reason": "Stoppkriterium im Text erfüllt",
-      "evidence": [
-        "messung.json#/23"
-      ],
-      "tokens": null
-    },
-    {
-      "id": "werkstatt-negative",
-      "kind": "discovery",
-      "profile": "claude",
-      "attempt": 1,
-      "required": true,
-      "check": "kein-zugriff",
-      "origin": {
-        "runId": "pilot-20261226",
-        "recordedAt": "2026-12-26T10:23:58+00:00"
-      },
-      "supersededBy": null,
-      "turn": 1,
-      "status": "unclear",
-      "source": "fresh",
-      "basis": "protocol",
-      "reason": "Einzeiler korrekt, Nichtaktivierung unbelegt",
-      "evidence": [
-        "messung.json#/27"
-      ],
-      "tokens": null
+      "tokens": null,
+      "evidence": [],
+      "check": "selection",
+      "status": "skipped",
+      "source": "plan",
+      "basis": "policy",
+      "reason": "Live execution not requested"
     }
   ],
-  "exit": 3
+  "exit": 0
 }

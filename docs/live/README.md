@@ -85,7 +85,7 @@ node examples/live/scenarios.live.mjs abort opus --live --trusted --use-login
 node examples/live/scenarios.live.mjs timeout astra --live --trusted --use-login
 ```
 
-The access control deliberately asks whether `none` would fail when a positive access is observed. In the unrelated case a missing signal stays unclear. A slow startup can consume the deadline before the first prompt. Neither timing nor a particular answer is guaranteed. Vanilla results alone say nothing about the skill's benefit. Use the core's paired plan and independent tasks for that comparison.
+The `access` scenario checks whether `none` fails when Basset observes access to the skill. In the unrelated case a missing signal stays unclear. A slow startup can consume the deadline before the first prompt. Neither timing nor a particular answer is guaranteed. Vanilla results alone say nothing about the skill's benefit. Use the core's paired plan and independent tasks for that comparison.
 
 ## Which signals count
 
@@ -95,7 +95,7 @@ The manual conversation compares the final text using the same rule as the core.
 
 ## Check the runner with a controlled change
 
-This maintainer check requires a fresh built **source checkout**, its lockfile and a trusted local Collie repository containing commit `08980fccaed245b5838698bb3b360d6255313aa9`. The npm package omits maintainer scripts. Review the two public inputs and the added instruction before requesting live access. Only the pinned `skills/development/collie-prose/SKILL.md` and `evals/development/collie-prose/fixtures/Entwurf.md` Git blobs are used. Their SHA-256 values must match. The script creates a private v1 project in a temporary directory, changes only that copy and removes it on exit.
+This maintainer check requires a fresh built **source checkout**, its lockfile and a trusted local Collie repository containing commit `08980fccaed245b5838698bb3b360d6255313aa9`. The npm package omits maintainer scripts. Review the two public inputs and the added instruction before requesting live access. The script checks the SHA-256 digests of the pinned `collie-prose` skill and its source text in that external repository. It stages the original text at `fixtures/draft.md` and asks the agent to rewrite it in concise English. The historical source stays unchanged. The script creates a private v1 project in a temporary directory, changes only that copy and removes it on exit.
 
 From the Basset source root, plan all three phases without an adapter.
 
@@ -117,9 +117,9 @@ The old activation and host-decoy probes used the retired runner. Use the access
 
 ## Optional blind reviews
 
-The [blank rating sheet](../../examples/live/anchor.json) uses the already public pickup notices from the concept. Judge which notice establishes both place and earliest pickup day after fewer sentences. Only the reviewer should enter the label. A smaller number for `text` means `better`, a larger number means `worse`, equality means `tie`. Leave unresolved cases unlabelled. Enter the human rationale in `why` and set `humanChecked` only after a real human review. Keep labelled copies and reviewer notes private.
+The [blank rating sheet](../../examples/live/anchor.json) uses English translations of two pickup notices from the original exercise. These are sample texts for human review. They carry no measured verdict. Judge which notice establishes both place and earliest pickup day after fewer sentences. Only the reviewer should enter the label. A smaller number for `text` means `better`, a larger number means `worse`, equality means `tie`. Leave unresolved cases unlabelled. Enter the human rationale in `why` and set `humanChecked` only after a real human review. Keep labelled copies and reviewer notes private.
 
-Use `node examples/live/review.live.mjs` to check the blank form without a model call. It rejects the missing label. The optional `--probe --live --trusted --use-login` starts two fresh readings with swapped order and random IDs. Adding `--astra` switches reviewers. A probe cannot pass or provide a calibrated judgment. The sentence order comes from the public sample. The original model IDs and arm labels are withheld from the reviewer.
+Use `node examples/live/review.live.mjs` to check the blank form without a model call. It rejects the missing label. The optional `--probe --live --trusted --use-login` starts two fresh readings with swapped order and random IDs. Adding `--astra` switches reviewers. A probe cannot pass or provide a calibrated judgment. The copies preserve the sentence order from the original exercise. The reviewer sees neither model IDs nor condition labels.
 
 For a real calibration import `review` and `ReviewInput` from `@losoft/basset/review`. Use the [example input](../../examples/live/review.live.mjs) as a template. Supply `anchors` as an array of independently labelled objects in the sheet format and remove `uncalibratedProbe`. Set `minPerLabel` and error limits in advance. Include each label at least that many times. A mirrored pair is a duplicate. Never reuse a calibration pair as an evaluation item. For a single excerpt omit the reference and use `met`, `violated` and `unclear` anchors. Supply a separate `items` array with unique IDs, reviewed public excerpts and each creator's model and adapter. Set `sanitized` and `shareable` only after checking each text. Give calibration and review separate budgets of at least two sessions per task.
 

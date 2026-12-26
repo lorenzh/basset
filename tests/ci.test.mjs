@@ -360,7 +360,7 @@ test("only real required structure evidence can satisfy a structural cell", asyn
   );
   const file = join(root, "basset.json");
   const config = JSON.parse(readFileSync(file, "utf8"));
-  config.tests = ["tests/frist.json"];
+  config.tests = ["tests/deadline.json"];
   writeFileSync(file, JSON.stringify(config));
   const empty = await read();
   assert.equal(empty.exit, 0);
@@ -380,12 +380,12 @@ test("retry preserves lower-priority defects hidden by a technical interruption"
   // Only actual structural findings: missing executor, missing input and a valid offline run.
   // The lists exercise gate precedence without manufacturing a cross-run artifact.
   const interrupted = await (
-    await run(await plan({ root, live: true, ids: ["frist"] }))
+    await run(await plan({ root, live: true, ids: ["deadline"] }))
   ).result;
   const clean = await (await run(await plan({ root }))).result;
-  const file = join(root, "tests/dateien.json");
+  const file = join(root, "tests/files.json");
   const entry = JSON.parse(readFileSync(file, "utf8"));
-  entry.require.push("skills/rueckgabezettel/missing.txt");
+  entry.require.push("skills/return-slip/missing.txt");
   writeFileSync(file, JSON.stringify(entry));
   const defect = await (await run(await plan({ root }))).result;
   assert.equal(interrupted.exit, 2);

@@ -94,7 +94,7 @@ test("packaged concept suite plans both profiles without starting agents", (t) =
     "--root",
     suite,
     "--id",
-    "frist",
+    "deadline",
     "--repeat",
     "2",
     "--dry-run",
@@ -114,10 +114,10 @@ test("packaged concept suite plans both profiles without starting agents", (t) =
     plan.cases
       .filter((c) => c.sessions || c.turns)
       .map((c) => [c.id, c.sessions, c.turns]),
-    [["frist", 4, 4]],
+    [["deadline", 4, 4]],
   );
 
-  const { prompt } = JSON.parse(readFileSync(join(suite, "tests/frist.json"), "utf8"));
+  const { prompt } = JSON.parse(readFileSync(join(suite, "tests/deadline.json"), "utf8"));
   assert.ok(prompt.length > 0);
   assert.equal(result.stdout.includes(prompt), false);
   assert.doesNotMatch(result.stdout, /"prompt"\s*:/);

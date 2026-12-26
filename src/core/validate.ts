@@ -72,7 +72,7 @@ function indexLines(source: Source, text: string): void {
     else if (top?.keys && top.key === null) {
       const key = JSON.parse(token) as string;
       const path = `${top.path}/${escape(key)}`;
-      if (top.keys.has(key)) throw fail(`${source.label}:${line}`, "Feld doppelt angegeben");
+      if (top.keys.has(key)) throw fail(`${source.label}:${line}`, "Duplicate field");
       top.keys.add(key);
       top.key = key;
       source.lines.set(path, line);
@@ -88,7 +88,7 @@ function indexLines(source: Source, text: string): void {
 
 export function parseJson(bytes: Uint8Array, label: string): Source {
   const text = decode(bytes);
-  if (text === null) throw fail(label, "kein gültiges UTF-8");
+  if (text === null) throw fail(label, "Invalid UTF-8");
   const source: Source = { label, value: undefined, lines: new Map() };
   try {
     source.value = JSON.parse(text);
@@ -96,7 +96,7 @@ export function parseJson(bytes: Uint8Array, label: string): Source {
     // V8 quotes the input in its message. Only the trailing position is safe to pass on.
     const position = /at position (\d+)(?: \(line \d+ column \d+\))?$/.exec((error as Error).message)?.[1];
     const line = position ? `:${text.slice(0, Number(position)).split("\n").length}` : "";
-    throw fail(`${label}${line}`, "kein gültiges JSON");
+    throw fail(`${label}${line}`, "Invalid JSON");
   }
   indexLines(source, text);
   return source;
@@ -120,17 +120,17 @@ function relevant(errors: ErrorObject[]): ErrorObject | undefined {
 }
 
 const REASONS: Record<string, string> = {
-  type: "falscher Datentyp",
-  enum: "Wert nicht erlaubt",
-  const: "Wert nicht erlaubt",
-  pattern: "Pfad oder Bezeichner nicht erlaubt",
-  format: "kein gültiger Zeitpunkt",
-  uniqueItems: "Eintrag doppelt",
-  oneOf: "passt zu keiner erlaubten Variante",
-  minItems: "zu wenige Einträge",
-  minLength: "darf nicht leer sein",
-  minimum: "Wert zu klein",
-  maximum: "Wert zu groß",
+  type: "Wrong data type",
+  enum: "Invalid value",
+  const: "Invalid value",
+  pattern: "Invalid path or identifier",
+  format: "Invalid timestamp",
+  uniqueItems: "Duplicate entry",
+  oneOf: "No matching variant",
+  minItems: "Too few entries",
+  minLength: "Must not be empty",
+  minimum: "Value too small",
+  maximum: "Value too large",
 };
 
 export function conform<T>(name: "config" | "case" | "result", source: Source): T {
@@ -142,7 +142,7 @@ export function conform<T>(name: "config" | "case" | "result", source: Source): 
     const field = `${error.instancePath}/${escape(String(error.params.additionalProperty))}`;
     throw fail(
       `${source.label}:${source.lines.get(field) ?? 1}`,
-      `${error.instancePath || "/"} · unbekanntes Feld`,
+      `${error.instancePath || "/"} · Unknown field`,
     );
   }
   if (
@@ -150,18 +150,18 @@ export function conform<T>(name: "config" | "case" | "result", source: Source): 
     error?.instancePath === "/pairs" &&
     (error.keyword === "minimum" || error.keyword === "multipleOf")
   ) {
-    throw issue(source, "/pairs", "balanced verlangt eine gerade Paarzahl ab 2");
+    throw issue(source, "/pairs", "balanced requires an even number of pairs, at least 2");
   }
   if (error?.keyword === "required") {
-    throw issue(source, error.instancePath, `Pflichtfeld fehlt · ${error.params.missingProperty}`);
+    throw issue(source, error.instancePath, `Missing required field · ${error.params.missingProperty}`);
   }
-  throw issue(source, error?.instancePath ?? "", REASONS[error?.keyword ?? ""] ?? "verletzt das Schema");
+  throw issue(source, error?.instancePath ?? "", REASONS[error?.keyword ?? ""] ?? "Schema violation");
 }
 
 function uniqueProfiles(profiles: { id: string }[], source: Source): Set<string> {
   const ids = new Set<string>();
   for (const [index, { id }] of profiles.entries()) {
-    if (ids.has(id)) throw issue(source, `/profiles/${index}/id`, `Profil doppelt · ${id}`);
+    if (ids.has(id)) throw issue(source, `/profiles/${index}/id`, `Duplicate profile · ${id}`);
     ids.add(id);
   }
   return ids;
@@ -189,19 +189,19 @@ function checkRules(item: Case, source: Source): void {
   for (const { set, drop, at, rules } of turns) {
     const keys = new Set<string>();
     for (const [index, rule] of set.entries()) {
-      if (keys.has(rule.key)) throw issue(source, `${rules}/${index}/key`, `Regel doppelt · ${rule.key}`);
+      if (keys.has(rule.key)) throw issue(source, `${rules}/${index}/key`, `Duplicate rule · ${rule.key}`);
       keys.add(rule.key);
       mandatory ||= rule.required !== false && rule.check.op !== "review";
     }
     for (const [index, key] of drop.entries()) {
       if (keys.has(key))
-        throw issue(source, `${at}/drop/${index}`, `Regel zugleich entfernt und gesetzt · ${key}`);
-      if (!active.delete(key)) throw issue(source, `${at}/drop/${index}`, `Unbekannte Regel · ${key}`);
+        throw issue(source, `${at}/drop/${index}`, `Rule both dropped and set · ${key}`);
+      if (!active.delete(key)) throw issue(source, `${at}/drop/${index}`, `Unknown rule · ${key}`);
     }
     for (const key of keys) active.add(key);
-    if (!active.size) throw issue(source, at, "keine aktive Regel in diesem Turn");
+    if (!active.size) throw issue(source, at, "No active rule in this turn");
   }
-  if (item.required !== false && !mandatory) throw issue(source, "", "Pflichtfall ohne Pflichtregel");
+  if (item.required !== false && !mandatory) throw issue(source, "", "Required case without a required rule");
 }
 
 export function checkCase(item: Case, source: Source): void {
@@ -209,7 +209,7 @@ export function checkCase(item: Case, source: Source): void {
   if (item.kind === "discovery") {
     const name = item.skill.slice(item.skill.lastIndexOf("/") + 1).replaceAll(".", "\\.");
     if (new RegExp(`(?<![\\p{L}\\p{N}_-])${name}(?![\\p{L}\\p{N}_-])`, "u").test(item.prompt)) {
-      throw issue(source, "/prompt", "Discovery-Aufgabe nennt die Skill-Kennung");
+      throw issue(source, "/prompt", "Discovery prompt names the skill");
     }
   }
 }
@@ -221,31 +221,31 @@ export function checkSubject(
   subject?: Case,
 ): void {
   if (subject?.kind !== "behavior")
-    throw issue(source, "/subject", "subject verweist auf keinen Behavior-Fall");
+    throw issue(source, "/subject", "subject must refer to a behavior case");
   if (subject.skill !== item.skill)
-    throw issue(source, "/skill", "Vergleich und subject verwenden verschiedene Skills");
+    throw issue(source, "/skill", "Comparison and subject use different skills");
   const rule = subject.checks.find(({ key }) => key === item.metric);
   if (!rule || rule.check.op === "review")
-    throw issue(source, "/metric", "metric verweist auf keine objektive Regel");
+    throw issue(source, "/metric", "metric must refer to an objective rule");
 }
 
 /** Name and description rules of the Agent Skills format. Returns fixed reasons without quoting the file. */
 export function skillProblems(bytes: Uint8Array, directory: string): string[] {
   const text = decode(bytes);
-  if (text === null) return ["kein gültiges UTF-8"];
+  if (text === null) return ["Invalid UTF-8"];
   const header = /^---[ \t]*\r?\n([\s\S]*?)\r?\n---[ \t]*(?:\r?\n|$)/.exec(text)?.[1];
-  if (header === undefined) return ["Frontmatter fehlt"];
+  if (header === undefined) return ["Missing frontmatter"];
   const document = parseDocument(header);
-  if (document.errors.length) return ["Frontmatter ist kein gültiges YAML"];
+  if (document.errors.length) return ["Invalid YAML in frontmatter"];
 
   const problems: string[] = [];
   const name = document.get("name");
   const description = document.get("description");
   if (typeof name !== "string" || name.length > 64 || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(name)) {
-    problems.push("name fehlt oder ist unzulässig");
-  } else if (name !== directory) problems.push("name stimmt nicht mit dem Verzeichnis überein");
+    problems.push("Missing or invalid name");
+  } else if (name !== directory) problems.push("name does not match the directory");
   if (typeof description !== "string" || !description.trim() || [...description].length > 1024) {
-    problems.push("description fehlt oder ist zu lang");
+    problems.push("Missing or overly long description");
   }
   return problems;
 }
@@ -256,7 +256,7 @@ export function checkResult(result: Result, source: Source): void {
   for (const [index, row] of result.rows.entries()) {
     const at = `/rows/${index}`;
     if (row.profile !== null && !profiles.has(row.profile))
-      throw issue(source, `${at}/profile`, "Profil unbekannt");
+      throw issue(source, `${at}/profile`, "Unknown profile");
     if (
       row.supersededBy !== null &&
       (row.supersededBy <= row.attempt ||
@@ -268,7 +268,7 @@ export function checkResult(result: Result, source: Source): void {
             other.attempt === row.supersededBy,
         ))
     ) {
-      throw issue(source, `${at}/supersededBy`, "Ersatzversuch fehlt");
+      throw issue(source, `${at}/supersededBy`, "Missing replacement attempt");
     }
     const live = row.kind !== "structure" && row.basis !== "structure";
     if (
@@ -276,7 +276,7 @@ export function checkResult(result: Result, source: Source): void {
       (row.status === "pass" || row.status === "fail") &&
       (row.profile === null || !row.evidence.length || row.turn === null)
     ) {
-      throw issue(source, at, "Live-Befund ohne Profil oder Beleg");
+      throw issue(source, at, "Live finding lacks a profile or evidence");
     }
   }
 }

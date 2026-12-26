@@ -1,4 +1,4 @@
-// Public sentences from the concept's §22. No replies or labels leave the runner.
+// English translations of pickup notices from an earlier exercise.
 import { readFileSync } from "node:fs";
 import { review } from "../../dist/live/review.js";
 

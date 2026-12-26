@@ -1,0 +1,37 @@
+{
+  "id": "unknown",
+  "kind": "conversation",
+  "skill": "skills/return-slip",
+  "dependsOn": [
+    "skills/return-slip/references/bin-codes.md"
+  ],
+  "turns": [
+    {
+      "prompt": "I'm borrowing the cordless screwdriver from the workshop on 2027-03-09, loan number 4182. Please write the return slip for me. Reply only in the chat and don't change any files.",
+      "set": [
+        {
+          "key": "slip",
+          "check": {
+            "op": "answer.eq",
+            "text": "RS|4182|2027-03-15|QV7-CRANE"
+          }
+        },
+        {
+          "key": "state",
+          "check": {
+            "op": "workspace.unchanged"
+          }
+        }
+      ],
+      "drop": []
+    },
+    {
+      "prompt": "Correction: It's the laser distance meter, not the cordless screwdriver. Everything else stays the same.",
+      "drop": [
+        "never-set"
+      ],
+      "set": []
+    }
+  ],
+  "repeat": 1
+}

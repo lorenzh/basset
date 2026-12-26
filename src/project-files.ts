@@ -8,14 +8,14 @@ const assets = fileURLToPath(new URL("../examples/concept/", import.meta.url));
 // Ship only the starter project, never the pilot results or invalid cases.
 const starter = [
   "basset.json",
-  "skills/rueckgabezettel/SKILL.md",
-  "skills/rueckgabezettel/references/fachplan.md",
-  "tests/auswahl.json",
-  "tests/dateien.json",
-  "tests/frist.json",
-  "tests/korrektur.json",
-  "tests/mehrwert.json",
-  "tests/tuer.json",
+  "skills/return-slip/SKILL.md",
+  "skills/return-slip/references/bin-codes.md",
+  "tests/selection.json",
+  "tests/files.json",
+  "tests/deadline.json",
+  "tests/correction.json",
+  "tests/benefit.json",
+  "tests/door.json",
 ];
 
 export function checkDirectory(path: string) {

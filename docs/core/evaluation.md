@@ -13,11 +13,11 @@ import { plan, prepareComparison } from "@losoft/basset";
 
 const job = await plan({
   root: process.cwd(),
-  ids: ["mehrwert"],
+  ids: ["benefit"],
   profiles: ["opus"],
 });
 const study = prepareComparison(job, {
-  ids: ["mehrwert"],
+  ids: ["benefit"],
   profile: "opus",
   minimumTasks: 10,
   confidence: 0.95,
@@ -26,7 +26,7 @@ const study = prepareComparison(job, {
 console.log(study.tasks, study.pairs, study.advantagePossible);
 ```
 
-The example prints `1 8 false`. Nothing starts. The imported starter suite is a diagnostic of one task with exclusive information. Use `privateMarkers` when planning to detect confidential reference strings in a vanilla answer. Keep them out of agent inputs. The caller must attest with `independent: true` only if all tasks are genuinely independent and the chosen family size includes every planned statistical claim.
+The example prints `1 8 false`. Nothing starts. The starter suite covers one task whose answer depends on information found only in the skill. Use `privateMarkers` when planning to detect confidential reference strings in a vanilla answer. Keep them out of agent inputs. The caller must attest with `independent: true` only if all tasks are genuinely independent and the chosen family size includes every planned statistical claim.
 
 For an authorized experiment, prepare a new plan with `live: true` and a new study, then pass that original study to `run(job, { executor, coordinator, study })`. Read `evaluateComparison(study, await work.result)` on the returned run. A study can enroll only one run. A saved result with a compatible base, commit and profile can be inspected with a fresh design. It remains descriptive. The caller authenticates the loaded artifacts and verifies source compatibility, including local modifications.
 
