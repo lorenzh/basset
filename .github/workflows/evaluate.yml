@@ -47,13 +47,6 @@ jobs:
               [[ "$GITHUB_BASE_REF" == main && -n "$GITHUB_HEAD_REF" ]] || reject "pull request branch"
               [[ "$BASE_REPO" == "$GITHUB_REPOSITORY" && -n "$BASE_REPO" ]] || reject "base repository"
               verifier="$BASE_SHA"
-              # Remove this exception in the first follow-up PR after the initial integration.
-              if [[ "$BASE_SHA" == 7535f3473a2cc40a83d8376efc43b1a91e203530 ]]; then
-                [[ "$GITHUB_REPOSITORY" == lorenzh/basset &&
-                   "$BASSET_SOURCE" == lorenzh/basset &&
-                   "$GITHUB_HEAD_REF" == integration/v1-bootstrap ]] || reject "bootstrap identity"
-                verifier=2ec7a4bee1b96331e2aff3bd5add4731f520de6d
-              fi
               ;;
             push:refs/heads/main|workflow_dispatch:refs/heads/main|workflow_dispatch:refs/heads/release/next)
               [[ "$BASSET_SOURCE" == "$GITHUB_REPOSITORY" && "$BASSET_REVISION" == "$GITHUB_SHA" ]] || reject "source"
