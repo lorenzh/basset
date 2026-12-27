@@ -1,6 +1,27 @@
 # Basset website
 
-Run `npm run site` from the checkout root and open `site/dist/index.html`. The three pages share the styles, script, fonts and images next to them, so keep the whole `dist` folder together to read them offline.
+Run `npm run site` from the checkout root and open `site/dist/index.html`. Keep the whole `dist` folder together to read the website offline. The documentation starts at `site/dist/docs/index.html`. The old `docs/` and `reports/` links still work, including links to sections about the earlier project format.
+
+## Standalone manual
+
+To share the manual in one local file, run the following commands from the checkout root.
+
+```sh
+node site/build.mjs --portable
+node site/check.mjs
+```
+
+Open `site/dist/Preview.html` directly. It includes the text, code examples, local search index, fonts, licenses and images. Use Ctrl+K, Command+K or / to search, then press Enter to open a result. Both `profiles[].adapter` and `profiles.adapter` jump to the same field. Share a section by copying its URL fragment. Without JavaScript, the single file shows all chapters in reading order. Links to other versions lead to the corresponding npm release and require an internet connection.
+
+The regular site build replaces `site/dist` and omits the single-file preview. Make a separate copy before running it.
+
+## Editing the manual
+
+`manual/guides.mjs` and `manual/reference.mjs` supply the chapters. Keep their slugs and section IDs stable. In chapter HTML, use `href="@quick-start"` for a chapter, `href="@configuration-schema#profiles-adapter"` for a field, or `href="#section-id"` for a section of the same chapter. The renderer in `manual/layout.mjs` resolves these links for both formats and generates navigation, the local index and links for copying headings. Use named headings, labelled tables and escaped code inside `pre > code`. Add new slugs to the navigation groups and update the chapter count in `check.mjs`.
+
+Run `npm run build` and `node scripts/check-doc-reference.mjs` to check the reference against the schemas and compiled API. The regular site check also verifies page IDs, navigation, local assets, code blocks and internal links. Repeat the check with the portable build before sharing a single file.
+
+## Site assets
 
 The look is shared with the sites of Collie and Taube. `base.css` is a copy of `.vitepress/theme/base/base.css` in `lorenzh/taube-site`, so change both together. The colors of this site and everything that only Basset needs are in `style.css`. The animals and logos are in `brand/`. `social-preview.png` is a screenshot of `social-preview.html` at 1280 × 640.
 
