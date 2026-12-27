@@ -116,7 +116,7 @@ const home = `<div class="p-hero"><div class="p-wrap">
 <div class="p-stage"><img class="p-animal" src="brand/basset.webp" alt="Basset, a basset hound folded from paper, with a magnifying glass" width="WIDTH" height="HEIGHT">
 <div class="p-card"><p class="p-bubble">${run.prompt}</p>
 <ul class="p-steps">${run.results.map(([who, result, did]) => `<li><b>${who}</b><span>${result}</span><p>${did}</p></li>`).join("")}</ul>
-<p class="p-source">I’d hidden a wrong instruction in the skill. Claude Code followed it, and Basset noticed.</p></div></div>
+<p class="p-source">I’d hidden a wrong instruction in the skill. Claude Code followed it, and Basset noticed. Tested with an earlier version of Basset.</p></div></div>
 </div></div>
 <section class="p-wrap section story"><h2>Does the agent even use it?</h2>
 <p>I write skills for my coding agents. A skill that nobody opens is useless, and you can’t tell from the answer. Maybe the agent read it, or maybe it came up with the same thing by itself.</p>
