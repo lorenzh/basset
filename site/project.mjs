@@ -36,55 +36,50 @@ if (reports.console) process.stdout.write(reports.console);
 for (const message of reports.errors) console.error(message);
 process.exitCode = reports.requiredFailed ? 2 : result.exit;`;
 
-function example(source) {
-  const text = source.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
-  return `<div class="snippet"><pre><code>${text}</code></pre></div>`;
-}
-
-export function projectGuide(code = example) {
-  return `<h3>Create a project and preview the work</h3>
-    <p>Start in the empty <code>demo</code> directory from setup. The starter project lists six tests in <code>basset.json</code>. Stay in that directory for all four commands.</p>
+export function projectGuide(code) {
+  return `<h3>Create the sample project</h3>
+    <p>Setup left you in the empty <code>demo</code> folder. Stay there for all of these commands. The first one creates nine files, the second one shows what a complete run would take.</p>
     ${code(projectCommands.init, "Copy project initialization")}
     ${code(projectCommands.plan, "Copy full dry run")}
-    <p>The full plan forecasts 40 sessions and 44 turns across two profiles. The preview starts no sessions. Unknown prices stay unknown.</p>
-    <h3>Check project files and read the report</h3>
+    <p>The plan lists 40 sessions with 44 messages for two agents. Nothing has started yet. Basset doesn’t know the price, so it doesn’t guess one.</p>
+    <h3>Check the files and open the report</h3>
     ${code(projectCommands.check, "Copy structure check")}
     ${code(projectCommands.view, "Copy offline report export")}
-    <p>Open <code>reports/view/report.html</code> offline. The check validates files, skill metadata and references. Live cases are skipped. The export reads the saved result and starts no sessions.</p>
-    <p>Choose a fresh <code>--out</code> directory for each report. Existing files are preserved. Review reasons, evidence and rework notes for private information before sharing.</p>
-    <h3>Run the same check in JavaScript</h3>
-    <p>Save this example as <code>check.mjs</code> in the demo directory and run <code>node check.mjs</code>. Node finds the package in the parent directory. Change the output path before running it again.</p>
+    <p>Open <code>reports/view/report.html</code> in your browser. This run only looks at the files: are they all there, and is the description of the skill valid? Everything that needs an agent is marked <code>skipped</code>.</p>
+    <p>Use a new <code>--out</code> folder for every report. Basset doesn’t overwrite files.</p>
+    <h3>Do the same in JavaScript</h3>
+    <p>Save this as <code>check.mjs</code> in the demo folder and run <code>node check.mjs</code>. If you run it twice, change the output folder first.</p>
     ${code(projectScript, "Copy the project API example")}
-    <p>Keep the original plan for <code>run</code>. Use <code>summarizePlan</code> for display. It omits prompts and the local root. A live run requires an explicit live plan and an authorized executor.</p>
-    <h3>Choose reports and interpret the gate</h3>
+    <p>Give <code>run</code> the plan as it is. <code>summarizePlan</code> is only for showing it, and it leaves out the prompts and your local path. To start agents from JavaScript, you need a live plan and an executor with the same three permissions as in the terminal.</p>
+    <h3>Which report for what?</h3>
     <dl>
-      <div><dt>Console and HTML</dt><dd>Read the findings in a terminal or filter the offline page by case, profile and turn.</dd></div>
-      <div><dt>JSON and JUnit</dt><dd>Keep <code>result.json</code> for re-export. Use <code>junit.xml</code> for individual checks in CI.</dd></div>
-      <div><dt>NDJSON</dt><dd>Write the events from this run to <code>events.ndjson</code>. A saved result alone cannot reconstruct the stream.</dd></div>
-      <div><dt>Required reports</dt><dd>In the example, JSON must succeed. A required reporter failure sets the process exit code to 2 and preserves the original gate in <code>result.exit</code>.</dd></div>
+      <div><dt>Console and HTML</dt><dd>For reading. In the HTML page you can filter by case, agent and message.</dd></div>
+      <div><dt>JSON</dt><dd>Keep <code>result.json</code>. You can make the other reports from it later.</dd></div>
+      <div><dt>JUnit</dt><dd><code>junit.xml</code> shows each check in your CI.</dd></div>
+      <div><dt>NDJSON</dt><dd>Everything that happened, in order, in <code>events.ndjson</code>. You only get it during the run.</dd></div>
     </dl>
-    <p>Gate codes in priority order are <strong>2</strong> for technical or configuration failure, <strong>4</strong> for a policy or budget block, <strong>1</strong> for a violated required rule and <strong>3</strong> for missing or inconsistent required evidence. <strong>0</strong> means planning succeeded or all required checks in scope passed.</p>
-    <h3>Package entry points</h3>
+    <p>In the script above JSON is required. If it can’t be written, the script ends with exit code 2. <a href="../reports/index.html#gate">All exit codes</a></p>
+    <h3>What the package contains</h3>
     <dl>
-      <div><dt><code>@losoft/basset</code></dt><dd>Plan, run, load results and export reports through the public API.</dd></div>
-      <div><dt><code>@losoft/basset/live</code></dt><dd>Create an executor for authorized, isolated sessions.</dd></div>
-      <div><dt><code>@losoft/basset/ci</code></dt><dd>Collect a trusted matrix of job results.</dd></div>
-      <div><dt><code>@losoft/basset/review</code></dt><dd>Run a separate experimental review with calibrated criteria.</dd></div>
+      <div><dt><code>@losoft/basset</code></dt><dd>Plan, run, load a result and export reports.</dd></div>
+      <div><dt><code>@losoft/basset/live</code></dt><dd>Start real agents in an isolated session.</dd></div>
+      <div><dt><code>@losoft/basset/ci</code></dt><dd>Put the results of several CI jobs together.</dd></div>
+      <div><dt><code>@losoft/basset/review</code></dt><dd>Let a model review an answer. This is experimental.</dd></div>
     </dl>
-    <p>Version 1 schemas are available at <code>@losoft/basset/schema/config.schema.json</code>, <code>@losoft/basset/schema/case.schema.json</code> and <code>@losoft/basset/schema/result.schema.json</code>.</p>`;
+    <p>The JSON schemas are <code>@losoft/basset/schema/config.schema.json</code>, <code>@losoft/basset/schema/case.schema.json</code> and <code>@losoft/basset/schema/result.schema.json</code>.</p>`;
 }
 
 // These forecasts belong to the six checked-in cases. test-docs runs each
 // command against a fresh starter project and checks counts and selected IDs.
 export const forecasts = [
   {
-    label: "Whole project",
+    label: "Everything",
     command: projectCommands.plan,
     sessions: 40,
     turns: 44,
     cases: ["files", "selection", "door", "deadline", "correction", "benefit"],
     description:
-      "Two profiles each plan four individual sessions and eight pairs. The correction takes three turns per profile.",
+      "All six cases with two agents. Most of it is the comparison: eight times with and eight times without the skill, for each agent.",
   },
   {
     label: "One conversation",
@@ -93,24 +88,24 @@ export const forecasts = [
     turns: 3,
     cases: ["files", "correction"],
     description:
-      "The borrower asks for a slip, changes the tool and cancels. All three messages belong to one Astra session.",
+      "Somebody asks for a slip, then changes the tool, then cancels. That’s three messages in one conversation with Codex.",
   },
   {
-    label: "Paired comparison",
+    label: "With and without the skill",
     command: "basset run --id benefit --profile opus --dry-run",
     sessions: 17,
     turns: 17,
     cases: ["files", "deadline", "benefit"],
     description:
-      "Eight pairs use sixteen Opus sessions, alternating which condition goes first. The linked behavior case adds one session.",
+      "Claude gets the same task eight times with the skill and eight times without it. One more session checks the task itself.",
   },
   {
-    label: "Files only",
+    label: "Only the files",
     command: "basset run --id files --dry-run",
     sessions: 0,
     turns: 0,
     cases: ["files"],
     description:
-      "Check the skill file and its reference. Every other selection also includes this structure check.",
+      "Are the skill and the list it needs in place? No agent has to start for that.",
   },
 ];

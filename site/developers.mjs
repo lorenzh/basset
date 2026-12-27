@@ -1,44 +1,55 @@
-import { projectGuide, release, setup } from "./project.mjs";
 import { readFileSync } from "node:fs";
+import { projectGuide, release, setup } from "./project.mjs";
 
 const comparison = readFileSync(
   new URL("../examples/concept/tests/benefit.json", import.meta.url),
   "utf8",
 ).trim();
+const files = "https://github.com/lorenzh/basset/blob/main/";
+
+const chapters = [
+  ["setup", "Install it"],
+  ["projects", "Your first project"],
+  ["cases", "What you can check"],
+  ["live", "Start real agents"],
+];
 
 export function developers(code) {
-  return `<article class="manual">
-  <p class="eyebrow">Release candidate ${release.version} · Project format 1</p>
-  <h1>Test a skill</h1>
-  <nav aria-label="Guide"><a href="#setup">Setup</a><a href="#projects">Projects and API</a><a href="#cases">Cases</a><a href="#live">Live sessions</a></nav>
-  <section id="setup">
-    <h2>Install the CLI</h2>
-    <p>Use Node.js 22.11.0 or later, npm and Bash. The <code>latest</code> tag installs ${release.stable}, which has different commands. This guide pins the candidate in a temporary directory.</p>
+  const texts = {
+    setup: `<p>You need Node.js 22.11 or newer, npm and Bash. This puts Basset into a temporary folder, so your other projects stay as they are.</p>
     ${code(setup, "Copy installation and demo setup")}
-    <p>Check that the command prints <code>${release.version}</code>. To try the current candidate instead, replace the package name and version with <code>${release.name}@${release.distTag}</code>. This tag can move.</p>
-    <p>Keep this shell open. The function points to your local installation. Use <code>unset -f basset</code> when finished. Save any reports you want to keep outside the temporary directory.</p>
-    <h3>Moving from ${release.stable}</h3>
-    <p>Keep your earlier suite and results separate. Project format 1 uses a manifest and one file per test. Rewrite the cases you still need. Older catalogs, results and snapshots cannot be imported.</p>
-  </section>
-  <section id="projects"><h2>Projects and API</h2>${projectGuide(code)}</section>
-  <section id="cases"><h2>Choose what to check</h2>
-    <p>The starter skill writes return slips for workshop tools. Its six case files live under <code>tests/</code>. Register each file in <code>basset.json</code> and declare the paths it relies on in <code>dependsOn</code>.</p>
+    <p>It should print <code>${release.version}</code>. Keep the terminal open, because the <code>basset</code> command only exists there. If you want to keep a report, save it somewhere else.</p>
+    <p>This is a release candidate. <code>${release.name}@${release.distTag}</code> gives you the newest one. If you install without a version, you get ${release.stable}, and that has other commands.</p>
+    <h3>You already use ${release.stable}?</h3>
+    <p>Your old cases and results don’t work with the new version. Start a new project next to the old one and rewrite the cases you still need. <a href="${files}docs/guide.md">How to move</a></p>`,
+    projects: projectGuide(code),
+    cases: `<p>The sample skill writes return slips for a workshop that lends tools. It comes with six cases, one file each in <code>tests/</code>.</p>
+    <p>For your own skill, put it in <code>skills/</code>, write a case and add the file to <code>basset.json</code>. In <code>dependsOn</code> you list the files the skill needs.</p>
     <dl>
-      <dt>Required files · <code>files</code></dt><dd>A missing required file fails a structure check. A missing declared dependency makes the definition invalid.</dd>
-      <dt>Skill access · <code>selection</code> and <code>door</code></dt><dd>Compare a matching request with an unrelated task. Incomplete access tracking cannot establish that the agent left a skill alone.</dd>
-      <dt>Answer · <code>deadline</code></dt><dd>The <code>slip</code> rule checks the completed answer after trimming outer whitespace. A second rule compares the workspace before and after the task.</dd>
-      <dt>Conversation · <code>correction</code></dt><dd>Use one session for three turns. Replacing a named rule updates it. Dropping it stops further checks. Every other rule stays active.</dd>
-      <dt>Comparison · <code>benefit</code></dt><dd>Measure the same objective rule with and without the skill. Alternate the first condition across an even number of pairs, starting at two.</dd>
+      <div><dt>Are the files there? <code>files</code></dt><dd>Fails if a file is missing. This is the only one that doesn’t need an agent.</dd></div>
+      <div><dt>Does it open the skill? <code>selection</code>, <code>door</code></dt><dd>One request fits the skill, the other one doesn’t. If Basset can’t see everything the agent opened, it says <code>unclear</code>.</dd></div>
+      <div><dt>Is the answer right? <code>deadline</code></dt><dd>Compares the answer with the text you expect. A second check makes sure that no file has changed.</dd></div>
+      <div><dt>Does it follow a conversation? <code>correction</code></dt><dd>Three messages in one session. Every message can change a check or drop it. The others stay.</dd></div>
+      <div><dt>Does the skill help? <code>benefit</code></dt><dd>The same task with and without the skill, in pairs. The number of pairs has to be even. This is experimental.</dd></div>
     </dl>
+    <h3>A comparison with and without the skill</h3>
     ${code(comparison, "Copy comparison case")}
-    <p>The linked <code>deadline</code> case runs once per profile in addition to the pairs. Repeating one task cannot establish a general advantage.</p>
-    <h3>Refresh a plan</h3>
+    <p><code>subject</code> is the case it repeats, here <code>deadline</code>. That one also runs once by itself. It’s still only one task, so the result doesn’t tell you if the skill helps in general.</p>
+    <h3>See the plan while you write</h3>
     ${code("basset watch --id correction --profile astra --once", "Copy one plan refresh")}
-    <p>Omit <code>--once</code> to refresh as files change. In a Git project, use <code>--changed-from REF</code> for a specific revision. If comparison is unavailable Basset can expand the selection.</p>
-  </section>
-  <section id="live"><h2>Before going live</h2>
-    <p>Inspect every prompt, skill and dependency. Isolated live sessions can send material to a provider and use paid quota. Read <code>docs/live/README.md</code> and <code>docs/projects.md</code> inside <code>$tools/node_modules/@losoft/basset</code> before allowing a login. The built-in adapters require Linux x64, Bubblewrap and prlimit.</p>
-    <p>Check the profile, model, effort and budget first. An active turn can exceed a token target. The strict unknown-cost policy blocks starts without an enforceable limit.</p>
-    <p><a href="../reports/index.html">Read and export a result →</a></p>
-  </section></article>`;
+    <p>Leave out <code>--once</code> and the plan updates whenever you save a file. In a Git project, <code>--changed-from REF</code> only plans what has changed since that commit. If Basset can’t work that out, it may plan everything.</p>`,
+    live: `<p><strong>This can cost money.</strong> Your prompts and the skill go to the provider of the agent, through your own login. Read them first, and look at the plan.</p>
+    <p>Basset doesn’t start an agent by accident. You have to add three flags:</p>
+    <dl>
+      <div><dt><code>--live</code></dt><dd>Start real agents.</dd></div>
+      <div><dt><code>--trusted</code></dt><dd>You’ve read the project and trust it.</dd></div>
+      <div><dt><code>--use-login</code></dt><dd>The agent may use your login.</dd></div>
+    </dl>
+    <p>It works on Linux x64 with Bubblewrap and prlimit, for Claude and Codex. It refuses to run as root or in CI. You can set a limit for tokens, but an answer that’s already running can go over it.</p>
+    <p>Start with one case and one agent. <a href="${files}docs/projects.md#run-a-live-session">The first live session, step by step</a></p>
+    <p><a href="../reports/index.html">How to read the result</a></p>`,
+  };
+  return `<div class="p-wrap manual"><aside><nav class="topics" aria-label="On this page">${chapters.map(([id, title]) => `<a href="#${id}">${title}</a>`).join("")}</nav></aside>
+  <article class="text"><h1>Test your first skill</h1>
+  ${chapters.map(([id, title]) => `<section id="${id}" class="section"><h2>${title}</h2>${texts[id]}</section>`).join("\n  ")}</article></div>`;
 }
