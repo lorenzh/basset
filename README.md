@@ -84,4 +84,4 @@ For a local structural check of this checkout, return to its root and run `npm t
 
 ## License
 
-Basset is available under the [MIT License](LICENSE). The website uses DM Sans and Fraunces under their own SIL Open Font Licenses.
+Basset is available under the [MIT License](LICENSE). The website uses Onest and JetBrains Mono under their own SIL Open Font Licenses.

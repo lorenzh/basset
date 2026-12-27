@@ -8,10 +8,11 @@ assert.deepEqual(release, {
 });
 const licenses = new Map([
   ["LICENSE.txt", "../LICENSE"],
-  ["dm-sans-LICENSE.txt", "fonts/dm-sans-LICENSE.txt"],
-  ["fraunces-LICENSE.txt", "fonts/fraunces-LICENSE.txt"],
+  ["onest-LICENSE.txt", "fonts/onest-LICENSE.txt"],
+  ["jetbrains-mono-LICENSE.txt", "fonts/jetbrains-mono-LICENSE.txt"],
 ]);
-for (const [file, source] of [...licenses, ["release.json", "release.json"]]) {
+const assets = ["base.css", "style.css", "app.js", "release.json"];
+for (const [file, source] of [...licenses, ...assets.map((name) => [name, name])]) {
   assert.deepEqual(readFileSync(new URL(file, root)), readFileSync(new URL(source, import.meta.url)), file);
 }
 const pages = new Map(
@@ -24,6 +25,14 @@ const legal = new Map([
   ["https://losoft.dev/imprint/", "Imprint"],
   ["https://losoft.dev/privacy/", "Privacy"],
 ]);
+// Every other link to the outside goes to one of these.
+const outside = [
+  "https://losoft.dev/",
+  "https://collie.losoft.dev/",
+  "https://taube.losoft.dev/",
+  "https://github.com/lorenzh/basset",
+  "https://www.npmjs.com/package/@losoft/basset",
+];
 for (const [file, html] of pages) {
   assert.match(html, /<html lang="en">/);
   assert.match(html, /<h1>/);
@@ -33,7 +42,9 @@ for (const [file, html] of pages) {
   assert(html.includes(`Release candidate ${release.version}`));
   assert(html.includes(`LICENSE.txt">${release.license}</a>`));
   for (const name of licenses.keys()) assert(html.includes(name));
-  assert.doesNotMatch(html, /src="https?:|<script src=|\/home\/|\/Users\/|undefined/);
+  assert.doesNotMatch(html, /src="https?:|\/home\/|\/Users\/|undefined/);
+  for (const [, asset] of html.matchAll(/<(?:img|script|link rel="(?:icon|stylesheet|apple-touch-icon|preload)")[^>]*(?:src|href)="([^"]+)"/g))
+    assert(readFileSync(new URL(asset, new URL(file, root))).length, asset);
   assert.doesNotMatch(html, /basset (eval|benchmark|validate|gate|smoke)\b|npm install -g|basset-action@/);
   const ids = [...html.matchAll(/ id="([^"]+)"/g)].map((match) => match[1]);
   assert.equal(new Set(ids).size, ids.length, file);
@@ -43,6 +54,7 @@ for (const [file, html] of pages) {
   }
   for (const [, target] of html.matchAll(/<a [^>]*href="([^"]+)"/g)) {
     if (legal.has(target)) continue;
+    if (outside.some((address) => target === address || (address.includes("github") && target.startsWith(address + "/")) || (address === "https://losoft.dev/" && target.startsWith(address + "notes/")))) continue;
     const url = new URL(target, new URL(file, root));
     assert(url.href.startsWith(root.href), target);
     const path = url.pathname.slice(root.pathname.length);
