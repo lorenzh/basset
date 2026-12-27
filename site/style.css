@@ -232,6 +232,7 @@ pre {
   font-weight: 600;
   line-height: 1.2;
   letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
   text-wrap: balance;
 }
 .section > .intro {
@@ -243,6 +244,9 @@ pre {
   max-width: 45rem;
   margin: 0 0 18px;
   font-size: 1.25rem;
+}
+body:not(.ready) .copy {
+  display: none;
 }
 .copy {
   display: inline-flex;

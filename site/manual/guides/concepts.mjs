@@ -1,0 +1,66 @@
+import { group, h, p, steps, table, sh, source, starter } from "./common.mjs";
+
+const page = group("Core Concepts");
+
+export const concepts = [
+  page("how-basset-works", "How Basset works",
+    "A suite turns test files into a plan. The runner records what happened, checks the evidence and evaluates any release rules you set.",
+    h("pipeline", "Follow a test from disk to a report"),
+    steps('<a href="@test-discovery">Discover files</a> under the project root. Every selected document must validate before command-line filters can narrow the run.',
+      'Resolve subjects, skill combinations, repetitions and any extra roles. Count scheduled sessions and the range of possible turns.',
+      'Check skill documents locally. A dry run leaves the other tests planned. An authorized live run can collect answers, recorded actions and file changes.',
+      'Run the specified assertions and reviews. Apply <a href="@quality-gates">quality gates</a> to the measurements. Export a <a href="@reading-reports">report</a>.'),
+    h("cost", "Account for roles"),
+    table(["Module", "Sessions for one fresh observation"],
+      ['<a href="@structure">Structure</a>', "Zero. Runs once per test."],
+      ['<a href="@activation">Activation</a>', "One subject. No comparison variants."],
+      ['<a href="@behavior">Behavior</a>', "One subject per variant. Add a judge for review criteria."],
+      ['<a href="@scenario">Scenario</a>', "One subject and one coordinator per variant. Add a judge for review criteria."]),
+    p('A session can span several turns. A plan estimates work before the provider reports any usage. Inspect the <a href="@budgets">budget</a> before authorizing a run.')),
+
+  page("agents-and-acp", "Agents and ACP",
+    "Basset uses the Agent Client Protocol (ACP) to open a session, send requests and record the events an adapter exposes.",
+    h("select", "Choose a subject"),
+    starter(),
+    sh`basset run --dry-run --scenario correction --profile opus --variant candidate --repeat 1`,
+    p('This plan has three sessions and five to eleven turns. The <code>opus</code> profile takes the subject role. The coordinator handles follow-up messages. A separate judge reviews the result. The profile filter applies only to subjects.'),
+    h("roles", "Separate the jobs"),
+    p('A <a href="@agent-profiles">profile</a> identifies an adapter, model, effort and isolation setting. RC2 supports <code>codex-acp@2.17.0</code> and <code>claude-agent-acp@0.119.2</code>. Check model access and adapter requirements separately. Installing Basset supplies the planner.'),
+    p('Select a judge explicitly or let Basset look for a different adapter family. If <code>roles</code> names a coordinator and omits the judge, that coordinator profile also supplies the fresh judge session. The coordinator prefers another adapter where available. See <a href="@roles">Roles</a> to assign fixed profiles and <a href="@authentication">Authentication</a> before spending quota.')),
+
+  page("isolation", "Isolation",
+    "For trusted live tests, local-box gives each attempt a fresh workspace and restricts which files reach each role.",
+    h("inputs", "Control what the subject sees"),
+    p('Use a reviewed project on Linux x64 with Bubblewrap and prlimit. Run as a regular user. Review all skills, setup commands and fixtures first. A missing isolation feature blocks execution.'),
+    table(["Input", "Visibility"],
+      ["Skill files", "The chosen registrations are read-only. A variant can also supply a reviewed instruction file."],
+      ["Fixture", 'The <a href="@fixtures">staged workspace</a> is writable. Tests compare final files with the state after setup.'],
+      ["Test expectations", "Basset keeps test definitions out of the workspace. Avoid putting answers in the fixture itself."],
+      ["Provider login", "Each built-in adapter has read-only access to its own login material. A tool in that boundary could also read it."]),
+    h("trust", "Decide whether a run is appropriate"),
+    p('Use synthetic content that can go to the provider. Keep private repositories, credentials and personal conversations out of the inputs. Plan unfamiliar contributions offline. Custom reporter packages also require review.'),
+    p('See the ' + source("docs/live/README.md", "live executor guide") + ' for network and process boundaries. A <a href="@pull-request-checks">pull request</a> can only request offline planning through the Action.')),
+
+  page("skills-and-stacks", "Skills and stacks",
+    "A skill is a directory containing SKILL.md. A stack is a set of skills available together in one variant.",
+    h("compare", "Isolate the effect of one extra skill"),
+    starter(),
+    sh`basset run --dry-run --id note --profile astra --repeat 1 \
+  --variant candidate --variant stack`,
+    p('The candidate makes <code>skills/handoff-note</code> available. The stack adds <code>skills/date-check</code>. The plan schedules two subjects and two judges. Both subjects get the same task and starting project.'),
+    h("layers", "Separate availability from use"),
+    p('Registration allows access. Use <a href="@activation">Activation</a> to ask which skill the agent actually opened. Use <a href="@behavior">Behavior</a> to ask whether a handoff contains the right date. A skill can be available, go unread and still coincide with a correct answer.'),
+    p('Give each skill in the stack a distinct name. Keep two versions of the same name in <a href="@variants">separate variants</a>. To estimate the effect of removing all registrations, include <a href="@vanilla-vs-guided">Vanilla</a>.')),
+
+  page("evidence-and-evaluation", "Evidence and evaluation",
+    "Start with a claim you can check. The same correct answer can come from several different actions.",
+    h("match", "Choose evidence for the claim"),
+    table(["Claim", "Evidence to examine", "Remaining uncertainty"],
+      ["The agent opened pickup-note", "Recorded activation on a completed turn", "How much the skill influenced the answer"],
+      ["A notice states 17:00", "A passing answer or file assertion", "Whether the notice gives the right context"],
+      ["A visitor can act on the notice", "A review with an explicit criterion and supporting excerpt", "Whether another reader agrees"],
+      ["The skill improved the result", "Several complete, matched comparisons across tasks", "Performance on other tasks and models"]),
+    h("absence", "Handle missing observations"),
+    p('A skipped task in a plan has no observed outcome. A broken session or missing evidence can prevent a decision. Inspect the <a href="@understanding-results">status and findings</a> before counting successes or comparing averages.'),
+    p('Use <a href="@assertions">objective checks</a> for facts you can specify exactly. Add <a href="@criteria">review criteria</a> for judgments that need context. Keep the two visible when reporting a result.'))
+];

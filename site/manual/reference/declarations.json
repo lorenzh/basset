@@ -1,0 +1,186 @@
+{
+  "": {
+    "SessionBudget": {
+      "signature": "new SessionBudget(budget: Budget);",
+      "path": "src/core/budget.ts"
+    },
+    "SharedSessionBudget": {
+      "signature": "SharedSessionBudget.create(directory: string, budget: Budget, jobs: string[]): void; SharedSessionBudget.open(directory: string, job: string): SharedSessionBudget;",
+      "path": "src/core/shared-budget.ts"
+    },
+    "activationSummary": {
+      "signature": "activationSummary(rows: readonly ResultRow[]): ActivationSummary",
+      "path": "src/core/activation-summary.ts"
+    },
+    "activeRules": {
+      "signature": "activeRules(test: Case): Step[]",
+      "path": "src/core/rules.ts"
+    },
+    "calibratedReview": {
+      "signature": "calibratedReview(report: ReviewEvidence, expectedFingerprint: string): boolean",
+      "path": "src/core/review-link.ts"
+    },
+    "classifyInterval": {
+      "signature": "classifyInterval(options: { lower: number; upper: number; margin: number; independentTasks: number; minimumTasks: number; }): \"advantage\" | \"disadvantage\" | \"open\" | \"practical-disadvantage\"",
+      "path": "src/core/effect.ts"
+    },
+    "combineExit": {
+      "signature": "combineExit(...codes: ExitCode[]): ExitCode",
+      "path": "src/core/gate.ts"
+    },
+    "comparisonSummaries": {
+      "signature": "comparisonSummaries(result: Pick<Result, \"runId\" | \"rows\">): ComparisonSummary[]",
+      "path": "src/core/comparison-summary.ts"
+    },
+    "evaluateComparison": {
+      "signature": "evaluateComparison(study: ComparisonStudy, result: Result): { experimental: true; required: false; sourceRun: string; study: string; profile: string; metric: string; margin: number; groups: { better: number; worse: number; tie: number; complete: number; delta: number | null; id: string; planned: number; incomplete: number; lower: number; upper: number; }[]; completeTasks: number; delta: number | null; lower: number; upper: number; confidence: number; familySize: number; preregistered: boolean; verdict: string; reason: string; }",
+      "path": "src/core/study.ts"
+    },
+    "evaluateReview": {
+      "signature": "evaluateReview(target: ReviewTarget, report?: ReviewEvidence): { experimental: true; required: false; sourceRun: string; itemId: string; selector: ReviewSelector; basis: \"review\"; status: \"pass\" | \"unclear\"; evidence: string[]; reason: string; }",
+      "path": "src/core/review-link.ts"
+    },
+    "exportReports": {
+      "signature": "exportReports(result: Result, options: ReportOptions): Promise<ReportSummary>",
+      "path": "src/core/reporters.ts"
+    },
+    "gate": {
+      "signature": "gate(rows: ResultRow[]): ExitCode",
+      "path": "src/core/gate.ts"
+    },
+    "loadResult": {
+      "signature": "loadResult(file: string): Promise<Result>",
+      "path": "src/core/load.ts"
+    },
+    "loadSuite": {
+      "signature": "loadSuite(root: string, config?: string): Promise<Suite>",
+      "path": "src/core/load.ts"
+    },
+    "matrixGate": {
+      "signature": "matrixGate(expected: MatrixCell[], received: CellResult[]): ExitCode",
+      "path": "src/core/gate.ts"
+    },
+    "openReporters": {
+      "signature": "openReporters(hooks: ReporterHook[], options?: { limit?: number; timeoutMs?: number; }): ReporterQueues",
+      "path": "src/core/reporters.ts"
+    },
+    "pairedDelta": {
+      "signature": "pairedDelta(pairs: readonly PairOutcome[]): { better: number; worse: number; tie: number; incomplete: number; complete: number; delta: number | null; }",
+      "path": "src/core/effect.ts"
+    },
+    "plan": {
+      "signature": "plan(input: PlanOptions): Promise<Plan>",
+      "path": "src/core/planner.ts"
+    },
+    "prepareComparison": {
+      "signature": "prepareComparison(plan: Plan, options: ComparisonOptions): ComparisonStudy",
+      "path": "src/core/study.ts"
+    },
+    "prepareReviewTarget": {
+      "signature": "prepareReviewTarget(plan: Plan, result: Result, where: ReviewSelector, expectedCalibration: string): ReviewTarget",
+      "path": "src/core/review-link.ts"
+    },
+    "run": {
+      "signature": "run(plan: Plan, options?: RunOptions): Promise<Run>",
+      "path": "src/core/run.ts"
+    },
+    "snapshot": {
+      "signature": "snapshot(plan: Plan, result: Result): Snapshot",
+      "path": "src/core/run.ts"
+    },
+    "summarizePlan": {
+      "signature": "summarizePlan(value: Plan): { profiles: string[]; cost: null; tokens: null; structureFailures: { required: boolean; id: string; path: string; reason: string; }[]; scope: \"affected\" | \"full\"; live: boolean; base: string | null; commit: string; cases: PlannedCase[]; sessions: number; turns: number; budget: Budget; warnings: string[]; reporters: Format[]; requiredReporters: Format[]; }",
+      "path": "src/core/planner.ts"
+    },
+    "usageTotals": {
+      "signature": "usageTotals(records: readonly Usage[]): { input: number; output: number; cacheRead: number; cacheWrite: number; auxiliary: number; dollars: number | null; }",
+      "path": "src/core/budget.ts"
+    }
+  },
+  "/live": {
+    "createLiveExecutor": {
+      "signature": "createLiveExecutor(options?: LiveOptions, dialogue?: SessionOptions): LiveExecutor",
+      "path": "src/live/index.ts"
+    },
+    "registerAdapter": {
+      "signature": "registerAdapter(declaration: AdapterDeclaration, installation: AdapterInstallation): RegisteredAdapter",
+      "path": "src/live/adapters.ts"
+    },
+    "treeDigest": {
+      "signature": "treeDigest(root: string, signal?: AbortSignal): Promise<string>",
+      "path": "src/live/adapters.ts"
+    }
+  },
+  "/review": {
+    "review": {
+      "signature": "review(input: ReviewInput, live: LiveOptions, signal?: AbortSignal, coordinator?: BudgetCoordinator): Promise<ReviewReport>",
+      "path": "src/live/review.ts"
+    }
+  },
+  "/ci": {
+    "attemptGate": {
+      "signature": "attemptGate(cells: MatrixCell[], received: Attempt[]): ExitCode",
+      "path": "src/ci/collect.ts"
+    },
+    "checkProtectedPlan": {
+      "signature": "checkProtectedPlan(binding: ProtectedBinding, now: number): ProtectedRefusal | null",
+      "path": "src/ci/protected.ts"
+    },
+    "collect": {
+      "signature": "collect(expectedPath: string, directory: string): Promise<{ exit: ExitCode; missing: string[]; received: number; }>",
+      "path": "src/ci/collect.ts"
+    },
+    "createProtectedExecutor": {
+      "signature": "createProtectedExecutor(options: ProtectedExecutorOptions): LiveExecutor",
+      "path": "src/ci/protected.ts"
+    },
+    "jobGate": {
+      "signature": "jobGate(collected: ExitCode, job: string | undefined): ExitCode",
+      "path": "src/ci/collect.ts"
+    },
+    "restoreBaseline": {
+      "signature": "restoreBaseline(file: string, expected: BaselineIdentity): Snapshot",
+      "path": "src/ci/baseline.ts"
+    },
+    "saveBaseline": {
+      "signature": "saveBaseline(file: string, source: string, job: Plan, result: Result): string",
+      "path": "src/ci/baseline.ts"
+    },
+    "verifyEvidence": {
+      "signature": "verifyEvidence(result: Result, execution: Cell[\"execution\"], profile: string): void",
+      "path": "src/ci/collect.ts"
+    }
+  },
+  "/reporter": {
+    "defineReporter": {
+      "signature": "defineReporter(handle: ReporterHandler): ReporterHandler",
+      "path": "src/core/suite/api.ts"
+    }
+  },
+  "/suite": {
+    "confirmReview": {
+      "signature": "confirmReview(selection: Submission[\"selection\"], approval: string | undefined, live: boolean): void",
+      "path": "src/core/suite/index.ts"
+    },
+    "materializeCli": {
+      "signature": "materializeCli(args: string[]): void",
+      "path": "src/core/suite/index.ts"
+    },
+    "planSuite": {
+      "signature": "planSuite(options: SuiteOptions): Promise<SuitePlan>",
+      "path": "src/core/suite/index.ts"
+    },
+    "reviewProjectCli": {
+      "signature": "reviewProjectCli(args: string[]): Promise<void>",
+      "path": "src/core/suite/index.ts"
+    },
+    "runSuite": {
+      "signature": "runSuite(options: SuiteOptions): Promise<SuiteReport>",
+      "path": "src/core/suite/index.ts"
+    },
+    "suiteCli": {
+      "signature": "suiteCli(args: string[]): Promise<void>",
+      "path": "src/core/suite/index.ts"
+    }
+  }
+}

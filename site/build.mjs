@@ -1,3 +1,4 @@
+import { buildManual } from "./manual/layout.mjs";
 import { developers } from "./developers.mjs";
 import { reports } from "./guide.mjs";
 import { forecasts, projectCommands, release, setup } from "./project.mjs";
@@ -68,7 +69,7 @@ const questions = [
   ],
   [
     "How do I start real agents?",
-    'You need Linux on x64 and three extra flags, so it can’t happen by accident. Start with one case and one agent. <a href="docs/index.html#live">What to check before</a>',
+    'You need Linux on x64 and three extra flags, so it can’t happen by accident. Start with one case and one agent. <a href="docs/agents-and-acp/index.html">What to check before</a>',
   ],
   [
     "What does “pass” mean?",
@@ -80,7 +81,7 @@ const questions = [
   ],
   [
     `I still have ${release.stable}. What now?`,
-    `Nothing breaks, <code>npm install @losoft/basset</code> still gives you ${release.stable}. The new version has other commands and can’t read your old cases. <a href="docs/index.html#setup">Try both side by side</a>`,
+    `Nothing breaks, <code>npm install @losoft/basset</code> still gives you ${release.stable}. The new version has other commands and can’t read your old cases. <a href="docs/migration/index.html">Try both side by side</a>`,
   ],
 ];
 const others = [
@@ -112,7 +113,7 @@ ${["Collie", "Basset", "Taube"]
 const home = `<div class="p-hero"><div class="p-wrap">
 <div><h1>Find out whether a skill works.</h1>
 <p class="p-lead">Basset gives a real agent a task and checks what it does. Did it open the skill? Is the answer right? Did it leave your files alone?</p>
-<div class="p-actions"><a class="p-button is-main" href="#start">Get started</a><a class="p-button" href="docs/index.html">Read the docs</a></div></div>
+<div class="p-actions"><a class="p-button is-main" href="docs/installation/index.html">Get started</a><a class="p-button" href="docs/index.html">Documentation</a></div></div>
 <div class="p-stage"><img class="p-animal" src="brand/basset.webp" alt="Basset, a basset hound folded from paper, with a magnifying glass" width="WIDTH" height="HEIGHT">
 <div class="p-card"><p class="p-bubble">${run.prompt}</p>
 <ul class="p-steps">${run.results.map(([who, result, did]) => `<li><b>${who}</b><span>${result}</span><p>${did}</p></li>`).join("")}</ul>
@@ -129,9 +130,9 @@ const home = `<div class="p-hero"><div class="p-wrap">
 <tbody><tr><th scope="row">Claude Code</th><td>4 of 11</td><td>10 of 11</td></tr><tr><th scope="row">Codex</th><td>2 of 11</td><td>11 of 11</td></tr></tbody></table></div></section>
 <section class="p-wrap section" id="tests"><h2>What you can test</h2>
 <div class="facts">${tests.map(([title, does]) => `<article class="fact"><h3>${title}</h3><p>${does}</p></article>`).join("")}</div>
-<p class="after"><a href="docs/index.html#cases">See the sample cases</a></p></section>
-<section class="p-wrap section" id="start"><h2>Try it without an agent</h2>
-<p class="intro">You need Node.js 22.11 or newer, npm and Bash. No agent starts here, so you don’t need a login and it costs nothing. This is release candidate ${release.version}.</p>
+<p class="after"><a href="docs/index.html#cases">See the earlier project examples</a></p></section>
+<section class="p-wrap section" id="start"><h2>Try the earlier demo without an agent</h2>
+<p class="intro">You need Node.js 22.11 or newer, npm and Bash. No agent starts here, so you don’t need a login and it costs nothing. This example uses the earlier project format with release candidate ${release.version}. For a new JSON suite, <a href="docs/installation/index.html">start with Installation</a>.</p>
 <div class="text"><h3>Install it into a temporary folder</h3>${code(setup, "Copy installation and demo setup")}
 <h3>Create the sample project and see the plan</h3>${code(projectCommands.init + "\n" + projectCommands.plan, "Copy the first two commands")}
 <p>The sample skill writes return slips for a workshop that lends tools. The plan shows what a complete run would take: 40 sessions with two agents.</p>
@@ -173,12 +174,11 @@ function page({ title, info, content, path = "" }) {
 <meta property="og:image:width" content="1280"><meta property="og:image:height" content="640"><meta property="og:image:alt" content="${alt}">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="${base}brand/icon.png"><link rel="apple-touch-icon" href="${base}brand/apple-touch-icon.png">
-<link rel="preload" href="${base}fonts/onest.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="${base}base.css"><link rel="stylesheet" href="${base}style.css"><script defer src="${base}app.js"></script></head>
 <body id="top"><a class="skip" href="#main">Skip to content</a>
 ${family(base)}
 <header class="head"><div class="p-wrap"><a class="brand" href="${start}#top"><img src="${base}brand/basset-logo.webp" alt="" width="36" height="36">Basset</a>
-<nav id="links" aria-label="Basset"><a href="${start}#tests">What it tests</a><a href="${start}#start">Get started</a><a href="${base}reports/index.html"${current("reports/")}>Reports</a><a href="${base}docs/index.html"${current("docs/")}>Docs</a></nav>
+<nav id="links" aria-label="Basset"><a href="${start}#tests">What it tests</a><a href="docs/installation/index.html">Get started</a><a href="${base}reports/index.html"${current("reports/")}>Reports</a><a href="${base}docs/index.html"${current("docs/")}>Docs</a></nav>
 <a class="icon-link" href="${project}" aria-label="Basset on GitHub">${icon("github")}</a>
 <button id="menu" type="button" aria-label="Menu" aria-expanded="false" aria-controls="links">${icon("menu")}</button></div></header>
 <main id="main">${content}
@@ -213,25 +213,9 @@ write(
     content: home.replace("WIDTH", width).replace("HEIGHT", height),
   }),
 );
-write(
-  "dist/docs/index.html",
-  page({
-    title: "Basset docs: test your first skill",
-    info: "Install Basset, create the sample project, write your own cases and start real agents when you’re ready.",
-    content: developers(code),
-    path: "docs/",
-  }),
-);
-write(
-  "dist/reports/index.html",
-  page({
-    title: "Basset reports: read a result",
-    info: "Open a report, see what passed and what the exit codes mean, and keep the result for later.",
-    content: reports(code),
-    path: "reports/",
-  }),
-);
 cpSync("../LICENSE", "dist/LICENSE.txt");
 for (const font of ["onest", "jetbrains-mono"])
   cpSync(`fonts/${font}-LICENSE.txt`, `dist/${font}-LICENSE.txt`);
 write("dist/.nojekyll", "");
+
+buildManual(developers(code), reports(code));
