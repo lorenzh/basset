@@ -1,4 +1,5 @@
 import type { ClientCapabilities } from "@agentclientprotocol/sdk";
+import { splitFrontmatter } from "../checks/document.ts";
 import type { Event } from "./tool-events.ts";
 import { resolve } from "node:path";
 
@@ -18,7 +19,75 @@ function decodeRead(text: string) {
   return lines.map((line) => line.slice(line.indexOf("\t") + 1)).join("\n");
 }
 
-// The live workspace starts empty with one validated skill registration.
+// A completed read can be recorded without returning the document text.
+// This evidence applies only to the suite Activation module. In particular,
+// a file name in a shell command, a search hit or a tool title is not a read.
+export function registeredPath(
+  path: string,
+  cwd: string,
+  target: unknown,
+): boolean {
+  return (
+    typeof target === "string" &&
+    entry.test(path) &&
+    resolve(cwd, target) === resolve(cwd, path)
+  );
+}
+
+export function recordedRead(
+  agent: string,
+  events: Event[],
+  path: string,
+  cwd: string,
+): boolean {
+  const match = entry.exec(path);
+  if (!match || match[1] !== (agent === "claude" ? ".claude" : ".agents"))
+    return false;
+  return events.some((event) => {
+    if (
+      event.mcp ||
+      event.blocked ||
+      event.kind !== "read" ||
+      event.status !== "completed" ||
+      (event.exitCode !== undefined && event.exitCode !== 0)
+    )
+      return false;
+    const input = event.rawInput as { file_path?: unknown } | undefined;
+    const locations = event.locations ?? [];
+    if (locations.some((p) => !registeredPath(path, cwd, p))) return false;
+    if (agent === "claude" && event.name === "Read")
+      return registeredPath(path, cwd, input?.file_path);
+    if (agent === "codex" && event.name === "read_file")
+      return registeredPath(
+        path,
+        cwd,
+        input?.file_path ?? (locations.length === 1 ? locations[0] : undefined),
+      );
+    return false;
+  });
+}
+
+/** A targeted request may fail or return only part of the document. */
+export function attemptedLoad(
+  events: Event[],
+  path: string,
+  cwd: string,
+): boolean {
+  const match = entry.exec(path);
+  if (!match) return false;
+  return events.some((e) => {
+    if (e.mcp) return false;
+    const input = e.rawInput as
+      { skill?: unknown; file_path?: unknown } | undefined;
+    if (e.name === "Skill") return input?.skill === match[2];
+    const matches = (p: unknown) =>
+      typeof p === "string" && resolve(cwd, p) === resolve(cwd, path);
+    if (e.name === "Read") return matches(input?.file_path);
+    return e.kind === "read" && !!e.locations?.some(matches);
+  });
+}
+
+// Observe one validated registration at a time, independently of other skills.
 // Only a completed turn can reach this point. It may still be a refusal.
 export function observe(
   agent: string,
@@ -37,7 +106,8 @@ export function observe(
     return "unknown";
   const skill = match[2];
   const body = source.replace(/\r?\n$/, "");
-  const valid = /^---\r?\n/.test(body) && /\n---\r?\n\s*\S/.test(body);
+  const split = splitFrontmatter(source);
+  const valid = typeof split !== "string" && !!split.body.trim();
   let best: Access = "unknown";
   for (const e of events) {
     if (
@@ -83,10 +153,10 @@ export function observe(
       best = "content";
     } else if (
       (target || shell) &&
-      output.startsWith("---\n") &&
+      /^\uFEFF?---[ \t]*\r?\n/.test(output) &&
       body.startsWith(output) &&
       output.length < body.length &&
-      output.split("\n").includes("name: " + skill)
+      output.split(/\r?\n/).includes("name: " + skill)
     ) {
       best = "partial";
     }

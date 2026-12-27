@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { spawnSync } from "node:child_process";
 import {
+  cpSync,
   readFileSync,
   mkdtempSync,
   rmSync,
@@ -35,7 +36,8 @@ test("v1 project mode has no login, adapter, or fixture-script input", () => {
   const v1 = doc.runs.steps.find((step) => step.id === "project");
   assert.deepEqual(Object.keys(doc.inputs).sort(), [
     "adapter-runtime", "artifact", "base", "baseline", "baseline-sha256",
-    "case", "dry-run", "evaluator", "image-id", "mode", "profile", "repo", "scope",
+    "case", "config", "dry-run", "evaluator", "image-id", "mode", "module", "profile",
+    "repo", "scenario", "scope", "skill", "variant",
   ]);
   assert.equal(doc.inputs["dry-run"].default, "true");
   assert.equal(v1.if, undefined);
@@ -236,4 +238,91 @@ test("only an isolated approved cell with a full matching authorization can be e
     () => createProtectedExecutor({ ...binding, grant }),
     /original plan/,
   );
+});
+
+test("a suite PR reads only the selected declaration and pins the checkout before export", t=>{
+ const cwd=dir(t), project=join(cwd,"candidate");
+ const head=spawnSync("git",["rev-parse","--verify","HEAD"],{encoding:"utf8"});
+ if(head.status!==0)return t.skip("Requires a Git checkout");
+ const clone=spawnSync("git",["clone","--quiet","--no-checkout",".",project],{encoding:"utf8"});
+ assert.equal(clone.status,0,clone.stderr);
+ cpSync("examples/suite",project,{recursive:true});
+ const config=JSON.parse(readFileSync(join(project,"basset.json"),"utf8"));
+ config.reporters=[{package:"never-load-candidate-code"}];
+ writeFileSync(join(project,"separate.json"),JSON.stringify(config));
+ const output=join(cwd,"action-out"),summary=join(cwd,"summary");
+ writeFileSync(output,"");writeFileSync(summary,"");
+ const options={
+  GITHUB_EVENT_NAME:"pull_request",GITHUB_WORKSPACE:project,GITHUB_OUTPUT:output,
+  GITHUB_ACTIONS:"true",GITHUB_STEP_SUMMARY:summary,
+  RUNNER_TEMP:cwd,REPO:".",CANDIDATE_COMMIT:head.stdout.trim(),PLAN_ONLY:"true",MODE:"full",SCOPE:"all",
+  MODULE:"scenario",SCENARIO:"correction",VARIANT:"candidate",PROFILE:"astra",SUITE_CONFIG:"separate.json",
+  HOME:cwd,TMPDIR:cwd,PATH:process.env.PATH
+ };
+ function action(extra){
+  return spawnSync(process.execPath,[resolve("scripts/project-action.mjs")],{env:{...options,...extra},encoding:"utf8",timeout:15000});
+ }
+ for(const values of [{SUITE_CONFIG:"../other.json"},{CANDIDATE_COMMIT:"0".repeat(40)},{BASELINE:"prior.json"}]){
+   assert.equal(action(values).status,2);
+   assert.equal(readFileSync(output,"utf8"),"");
+ }
+ const result=action({});
+ assert.equal(result.status,0,result.stderr);
+ const paths=Object.fromEntries(readFileSync(output,"utf8").trim().split("\n").map(line=>line.split("=")));
+ assert.deepEqual(Object.keys(paths).sort(),["events","json","junit","plan","report"]);
+ const plan=JSON.parse(readFileSync(paths.plan,"utf8"));
+ assert.equal(plan.commit,options.CANDIDATE_COMMIT);
+ assert.equal(plan.tests.length,2);
+ assert.ok(plan.tests.every(row=>row.id==="correction"&&row.source==="plan"&&row.variant==="candidate"&&row.profile==="astra"));
+ const report=JSON.parse(readFileSync(paths.json,"utf8"));
+ assert.ok(report.tests.every(t=>!t.receipts.length));
+ assert.match(readFileSync(summary,"utf8"),/PLANNED/);
+ assert.doesNotMatch(result.stdout+result.stderr+JSON.stringify(report),/never-load-candidate-code|handoff-note/);
+  // A separately pinned public artifact may only be restored in a trusted main job.
+ const main={GITHUB_EVENT_NAME:"push",GITHUB_REF:"refs/heads/main",GITHUB_SHA:options.CANDIDATE_COMMIT,
+   MODULE:"structure",SCENARIO:"",VARIANT:"",PROFILE:"",IMAGE_ID:"approved-image",
+   ADAPTER_RUNTIME:"runtime-a",EVALUATOR:"evaluator-a"};
+ function exported(extra){
+   writeFileSync(output,"");
+   const result=action({...main,...extra});
+   assert.equal(result.status,0,result.stderr);
+   const reportPath=Object.fromEntries(readFileSync(output,"utf8").trim().split("\n").map(line=>line.split("="))).json;
+   return readFileSync(reportPath);
+ }
+ const first=exported({});
+ assert.equal(JSON.parse(first).tests[0].source,"fresh");
+ writeFileSync(join(cwd,"baseline.json"),first);
+ const prior={MODE:"incremental",BASE:options.CANDIDATE_COMMIT,BASELINE:"baseline.json",BASELINE_SHA256:hash(first)};
+ const second=JSON.parse(exported(prior));
+ assert.equal(second.tests[0].source,"reused");
+ assert.equal(second.tests[0].runId,JSON.parse(first).runId);
+ assert.equal(JSON.parse(exported({...prior,EVALUATOR:"new"})).tests[0].source,"fresh");
+ for(const changes of [{BASE:"0".repeat(40)},{BASELINE_SHA256:"0".repeat(64)},{GITHUB_EVENT_NAME:"pull_request"}]){
+   assert.equal(action({...main,...prior,...changes}).status,2);
+ }
+});
+
+test("manual job metadata is separately bound to a protected workflow and a reviewed SHA",async()=>{
+ const {matchesJob,authorizedWorkflow}=await import("../dist/core/suite/github.js");
+ const workflow=parse(readFileSync("examples/workflows/trusted-suite.yml","utf8"));
+ assert.deepEqual(Object.keys(workflow.on),["workflow_dispatch"]);
+ assert.deepEqual(workflow.permissions,{contents:"read"});
+ const job=workflow.jobs.verify;
+ assert.equal(job.environment,"basset-live");
+ assert.equal(job["runs-on"].group,"basset-isolated");
+ assert.equal(job.steps[0].with["persist-credentials"],false);
+ for(const step of job.steps)if(step.uses)assert.match(step.uses,/@[a-f0-9]{40}$/);
+ assert.doesNotMatch(JSON.stringify(workflow),/secrets\.|pull_request|trust-reporters/);
+ const env={GITHUB_REPOSITORY:"example/approved",BASSET_APPROVED_REPOSITORY:"example/approved",BASSET_RUNNER_POLICY:"disposable-login",
+   CI:"true",GITHUB_ACTIONS:"true",GITHUB_REF:"refs/heads/main",GITHUB_REF_PROTECTED:"true",
+   GITHUB_EVENT_NAME:"workflow_dispatch",RUNNER_ENVIRONMENT:"self-hosted",GITHUB_RUN_ID:"1",GITHUB_RUN_ATTEMPT:"1",
+   GITHUB_WORKFLOW_REF:"example/approved/.github/workflows/trusted-suite.yml@refs/heads/main",
+   GITHUB_SHA:commit,GITHUB_WORKFLOW_SHA:commit,BASSET_REVIEWED_SHA:commit};
+ assert.equal(authorizedWorkflow({}),false);
+ assert.equal(matchesJob(env,commit),true);
+ for(const key of Object.keys(env))assert.equal(matchesJob({...env,[key]:""},commit),false,key);
+ for(const changes of [{GITHUB_EVENT_NAME:"pull_request"},{GITHUB_EVENT_NAME:"push"},{GITHUB_REF_PROTECTED:"false"},
+    {GITHUB_REF:"refs/heads/feature"},{RUNNER_ENVIRONMENT:"github-hosted"},{BASSET_REVIEWED_SHA:"f".repeat(40)},
+    {BASSET_APPROVED_REPOSITORY:"another/project"},{GITHUB_TOKEN:"present"},{AWS_SESSION_TOKEN:"present"}])
+    assert.equal(matchesJob({...env,...changes},commit),false);
 });

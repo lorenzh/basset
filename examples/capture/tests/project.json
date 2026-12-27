@@ -1,0 +1,30 @@
+{
+  "id": "bulletin",
+  "kind": "scenario",
+  "skill": "skills/handoff-note",
+  "captureProject": true,
+  "persona": "You manage an evening shift. Answer direct questions using only the supplied facts.",
+  "milestones": [
+    {
+      "id": "draft",
+      "request": "Create a short text file for the next shift. Maya owns the follow-up on invoice 724 for Thursday. Approval is still pending."
+    },
+    {
+      "id": "revision",
+      "request": "Update the same file. Noor has taken over and the date has moved to Friday. Approval is still pending."
+    }
+  ],
+  "maxTurns": 5,
+  "projectCriteria": [
+    {
+      "id": "owner",
+      "source": "file",
+      "description": "The final handoff identifies Noor and Friday for invoice 724."
+    },
+    {
+      "id": "decision",
+      "source": "file",
+      "description": "The final handoff explicitly states that approval remains pending."
+    }
+  ]
+}

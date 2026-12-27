@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "format": "v1",
+  "tests": [
+    "tests/document.json"
+  ],
+  "reporters": [
+    "console",
+    {
+      "package": "@example/attempts",
+      "options": {
+        "prefix": "attempt"
+      }
+    }
+  ]
+}

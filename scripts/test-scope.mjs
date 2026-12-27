@@ -27,7 +27,7 @@ export function validateScope(scope, actual, requested, read) {
               "",
             )
             .replace(
-              /^import \{ digest, stage, snapshot \} from "\.\.\/\.\.\/dist\/live\/files\.js";$/m,
+              /^import \{ digest, stage, snapshot, applyLayout \} from "\.\.\/\.\.\/dist\/live\/files\.js";$/m,
               "",
             )
         : input;

@@ -1,6 +1,8 @@
 # Basset core API
 
-Basset 1.0.0-rc.1 uses JavaScript ES modules and includes TypeScript declarations. Node.js 22.11.0 or later is required. The core entry point has no login or adapter side effects.
+Basset 1.0.0-rc.2 uses JavaScript ES modules and includes TypeScript declarations. Node.js 22.11.0 or later is required. The core entry point has no login or adapter side effects.
+
+**Added in RC2.** Read [model turns and skill access](activation.md) with `activationSummary` and [recorded pair outcomes](reporters.md#read-session-and-comparison-evidence) with `comparisonSummaries`. These helpers are absent from the published RC1.
 
 ## Plan and check a project
 

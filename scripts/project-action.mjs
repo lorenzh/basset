@@ -3,6 +3,8 @@ import { appendFileSync, mkdtempSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, resolve, isAbsolute, sep } from "node:path";
 import { plan, summarizePlan, run, exportReports } from "../dist/index.js";
 import { checkDirectory } from "../dist/project-files.js";
+import { suiteAction } from "./suite-action.mjs";
+import { isSuite } from "../dist/core/suite/detect.js";
 import { restoreBaseline } from "../dist/ci/baseline.js";
 
 function within(directory, name) {
@@ -45,7 +47,7 @@ async function action(env) {
   } = env;
   if (
     PLAN_ONLY !== "true" ||
-    !["incremental", "full"].includes(MODE) ||
+    !["incremental", "full", "affected"].includes(MODE) ||
     !["affected", "all"].includes(SCOPE)
   )
     throw Error("Version 1 permits offline full or affected planning only");
@@ -65,6 +67,15 @@ async function action(env) {
   if (!/^[a-f0-9]{40}$/.test(revision ?? "")) throw Error("Unbound checkout");
   const root = checkDirectory(within(checkDirectory(GITHUB_WORKSPACE), REPO));
   const temp = checkDirectory(RUNNER_TEMP);
+  const config = env.SUITE_CONFIG || "basset.json";
+  if (await isSuite(root, config)) {
+    const baseline = BASELINE ? within(temp, BASELINE) : undefined;
+    if (baseline) checkDirectory(dirname(baseline));
+    const suite = await suiteAction({ env, root, temp, revision, main, config, baseline });
+    return announce(GITHUB_OUTPUT, suite.out, suite.sessions, suite.exit);
+  }
+  if (env.SUITE_CONFIG || env.MODULE || env.SKILL || env.SCENARIO || env.VARIANT || MODE === "affected")
+    throw Error("The selected filters require a v1 suite");
   const full = pr || MODE === "full" || SCOPE === "all";
   if (CASE_ID && full) throw Error("Full plans cannot be narrowed to one case");
   const hasBaseline = !!(
@@ -136,6 +147,10 @@ async function action(env) {
     out,
   });
   if (reports.requiredFailed) throw Error("Required report not available");
+  announce(GITHUB_OUTPUT, out, task.sessions, result.exit);
+}
+
+function announce(GITHUB_OUTPUT, out, sessions, exit) {
   for (const [key, name] of Object.entries({
     report: "report.html",
     json: "result.json",
@@ -146,10 +161,10 @@ async function action(env) {
     appendFileSync(GITHUB_OUTPUT, key + "=" + join(out, name) + "\n");
   console.log(
     "Structure only. Planned sessions: " +
-      task.sessions +
+      sessions +
       ". No agents started.",
   );
-  process.exitCode = result.exit;
+  process.exitCode = exit;
 }
 action(process.env).catch((error) => {
   const reason = String(error?.message ?? "invalid input")

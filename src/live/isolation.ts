@@ -169,6 +169,15 @@ function workspace(work: string, registrations: Launch["skills"]) {
     ...(lstatSync(skills, { throwIfNoEntry: false })
       ? bind(skills, "/work/" + registrations + "/skills")
       : []),
+    ...["AGENTS.md", "CLAUDE.md"].flatMap((name) => {
+      const file = join(work, name);
+      return lstatSync(file, { throwIfNoEntry: false })?.isFile()
+        ? bind(file, "/work/" + name)
+        : [];
+    }),
+    // Keep only the explicit workspace and ephemeral runtime mounts writable.
+    "--remount-ro",
+    "/",
     "--chdir",
     "/work",
     "--",

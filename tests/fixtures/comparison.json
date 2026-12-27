@@ -1,0 +1,108 @@
+[
+  {
+    "id": "orchestrate-effect",
+    "kind": "effectiveness",
+    "profile": "opus",
+    "attempt": 1,
+    "required": false,
+    "supersededBy": null,
+    "source": "fresh",
+    "origin": {
+      "runId": "public-a17ab0548897",
+      "recordedAt": "2026-12-27T00:00:00Z"
+    },
+    "turn": 1,
+    "check": "skill-outcome",
+    "tokens": null,
+    "status": "pass",
+    "basis": "observation",
+    "reason": "answer.eq: satisfied",
+    "evidence": [
+      "session-e95067a5e06b37b2a33bf5dd86758f799c4c6a3cdb0791b87ac4454e6ada49a2",
+      "profile-9fed78760bd4bcc84cc46a5107e0721472b6ec2dc3ae83917fbe34203c5fd8af",
+      "turn-1",
+      "before-b420ef1b6d689b52d53267d0a6197d9e33a0375745afe47842252e5c1b6f803b",
+      "after-b420ef1b6d689b52d53267d0a6197d9e33a0375745afe47842252e5c1b6f803b",
+      "skill-fb9c7e26322d9555395746e83f7231fcf6e215d08a2433b86bd58e3a07ef53ad"
+    ]
+  },
+  {
+    "id": "orchestrate-effect",
+    "kind": "effectiveness",
+    "profile": "opus",
+    "attempt": 1,
+    "required": false,
+    "supersededBy": null,
+    "source": "fresh",
+    "origin": {
+      "runId": "public-a17ab0548897",
+      "recordedAt": "2026-12-27T00:00:00Z"
+    },
+    "turn": 1,
+    "check": "vanilla-outcome",
+    "tokens": null,
+    "status": "pass",
+    "basis": "observation",
+    "reason": "answer.eq: satisfied",
+    "evidence": [
+      "session-ce3bd952e52ac534904c14eccd2ed4125503c0d1dfc65cd900d37a090e7b261b",
+      "profile-9fed78760bd4bcc84cc46a5107e0721472b6ec2dc3ae83917fbe34203c5fd8af",
+      "turn-1",
+      "before-e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "after-e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    ]
+  },
+  {
+    "id": "orchestrate-effect",
+    "kind": "effectiveness",
+    "profile": "opus",
+    "attempt": 2,
+    "required": false,
+    "supersededBy": null,
+    "source": "fresh",
+    "origin": {
+      "runId": "public-a17ab0548897",
+      "recordedAt": "2026-12-27T00:00:00Z"
+    },
+    "turn": 1,
+    "check": "vanilla-outcome",
+    "tokens": null,
+    "status": "pass",
+    "basis": "observation",
+    "reason": "answer.eq: satisfied",
+    "evidence": [
+      "session-e1aea2ec09abc5829149da68741376063a8e0a2cacaf7501f1440a01faf487db",
+      "profile-9fed78760bd4bcc84cc46a5107e0721472b6ec2dc3ae83917fbe34203c5fd8af",
+      "turn-1",
+      "before-e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "after-e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    ]
+  },
+  {
+    "id": "orchestrate-effect",
+    "kind": "effectiveness",
+    "profile": "opus",
+    "attempt": 2,
+    "required": false,
+    "supersededBy": null,
+    "source": "fresh",
+    "origin": {
+      "runId": "public-a17ab0548897",
+      "recordedAt": "2026-12-27T00:00:00Z"
+    },
+    "turn": 1,
+    "check": "skill-outcome",
+    "tokens": null,
+    "status": "pass",
+    "basis": "observation",
+    "reason": "answer.eq: satisfied",
+    "evidence": [
+      "session-48570cd23b91d3208568d1811b48910c6c08fbbcfdb741ebc695205568f59c3f",
+      "profile-9fed78760bd4bcc84cc46a5107e0721472b6ec2dc3ae83917fbe34203c5fd8af",
+      "turn-1",
+      "before-b420ef1b6d689b52d53267d0a6197d9e33a0375745afe47842252e5c1b6f803b",
+      "after-b420ef1b6d689b52d53267d0a6197d9e33a0375745afe47842252e5c1b6f803b",
+      "skill-fb9c7e26322d9555395746e83f7231fcf6e215d08a2433b86bd58e3a07ef53ad"
+    ]
+  }
+]

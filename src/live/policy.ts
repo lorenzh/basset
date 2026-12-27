@@ -1,3 +1,4 @@
+import { authorizedWorkflow } from "../core/suite/github.ts";
 import type { LiveObservation, LiveRequest, Profile } from "../core/types.ts";
 import type { LiveOptions } from "./index.ts";
 import type { Agent } from "./isolation.ts";
@@ -47,8 +48,7 @@ export function policy(
     process.arch !== "x64" ||
     !process.getuid?.() ||
     profile.isolation !== "local-box" ||
-    process.env.CI ||
-    process.env.GITHUB_ACTIONS
+    ((process.env.CI || process.env.GITHUB_ACTIONS) && !authorizedWorkflow(o.workflow))
   )
     return blocked("unsupported-isolation");
   if (

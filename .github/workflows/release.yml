@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: Preview, prepare or finish a stable release, or preview or publish RC1
+        description: Preview, prepare or finish a stable release, or preview or publish RC2
         type: choice
         options: [preview, prepare, finish, preview-rc, publish-rc]
         default: preview
@@ -13,7 +13,7 @@ on:
         description: Protected main commit for publish-rc
         type: string
       expected_sha512:
-        description: Reviewed RC1 package SHA-512 in lowercase hex for publish-rc
+        description: Reviewed RC2 package SHA-512 in lowercase hex for publish-rc
         type: string
       bump:
         description: Version increment after 0.1.0. Auto preserves an open PR's selection.
@@ -143,6 +143,19 @@ jobs:
       contents: read
       actions: read
       id-token: write
+    env:
+      # Fail closed on missing records, tag drift or a different predecessor.
+      RC_POLICY: |
+        select(length == 1) | .[0] |
+        select(.name == "@losoft/basset" and .["dist-tags"].latest == "0.8.0" and
+               (.versions | type == "object") and (.versions["0.8.0"] | type == "object") and
+               .versions["1.0.0-rc.1"].dist.integrity == "sha512-Xs1KK0maUItDCjlGQQIxPePvUWGem1YBfMXPLWZWLTjx03d2VNHenrhhdFyGh8qQjG0EZEBB6oTCQaRwviutXg==") |
+        if (.versions | has("1.0.0-rc.2")) then
+          select(.versions["1.0.0-rc.2"].dist.integrity == $expected and
+                 .["dist-tags"].rc == "1.0.0-rc.2") | "publish=false"
+        else
+          select(.["dist-tags"].rc == "1.0.0-rc.1") | "publish=true"
+        end
     steps:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
@@ -159,23 +172,15 @@ jobs:
           EXPECTED_SHA512: ${{ inputs.expected_sha512 }}
         run: |
           set -euo pipefail
-          file=losoft-basset-1.0.0-rc.1.tgz
+          file=losoft-basset-1.0.0-rc.2.tgz
           [[ "$EXPECTED_SHA512" =~ ^[0-9a-f]{128}$ ]]
           echo "$EXPECTED_SHA512  $file" | sha512sum -c -
           tar -xOf "$file" package/package.json | jq -e '
-            .name == "@losoft/basset" and .version == "1.0.0-rc.1" and .license == "MIT" and
+            .name == "@losoft/basset" and .version == "1.0.0-rc.2" and .license == "MIT" and
             .publishConfig == {"access":"public","tag":"rc"}'
           expected="sha512-$(openssl dgst -sha512 -binary "$file" | openssl base64 -A)"
-          curl --fail --silent --show-error https://registry.npmjs.org/@losoft%2Fbasset |
-            jq -er --arg expected "$expected" '
-              select(.name == "@losoft/basset" and .["dist-tags"].latest == "0.8.0" and
-                     (.versions | type == "object" and has("0.8.0"))) |
-              if (.versions | has("1.0.0-rc.1")) then
-                select(.versions["1.0.0-rc.1"].dist.integrity == $expected and
-                       .["dist-tags"].rc == "1.0.0-rc.1") | "publish=false"
-              else
-                select(.["dist-tags"].rc == null) | "publish=true"
-              end' >> "$GITHUB_OUTPUT"
+          curl --fail --silent --show-error --max-time 20 https://registry.npmjs.org/@losoft%2Fbasset |
+            jq -ser --arg expected "$expected" "$RC_POLICY" >> "$GITHUB_OUTPUT"
       - name: Require successful push checks at the current protected main revision
         if: steps.candidate.outputs.publish == 'true'
         shell: bash
@@ -198,9 +203,20 @@ jobs:
                 "Node node26 (26.x)","Node stable (latest)"] | sort)'
           gh api "$repo/branches/main" |
             jq -e --arg sha "$GITHUB_SHA" '.protected == true and .commit.sha == $sha'
-      - name: Publish RC1 with npm trusted publishing
+      - name: Publish RC2 with npm trusted publishing
         if: steps.candidate.outputs.publish == 'true'
-        run: npm publish ./losoft-basset-1.0.0-rc.1.tgz --access public --tag rc --provenance --ignore-scripts --registry=https://registry.npmjs.org
+        shell: bash
+        env:
+          EXPECTED_SHA512: ${{ inputs.expected_sha512 }}
+        run: |
+          set -euo pipefail
+          file=losoft-basset-1.0.0-rc.2.tgz
+          echo "$EXPECTED_SHA512  $file" | sha512sum -c -
+          expected="sha512-$(openssl dgst -sha512 -binary "$file" | openssl base64 -A)"
+          decision=$(curl --fail --silent --show-error --max-time 20 https://registry.npmjs.org/@losoft%2Fbasset |
+            jq -ser --arg expected "$expected" "$RC_POLICY")
+          [[ "$decision" == "publish=true" ]]
+          npm publish ./losoft-basset-1.0.0-rc.2.tgz --access public --tag rc --provenance --ignore-scripts --registry=https://registry.npmjs.org
 
   verify-rc:
     needs: [pack, publish-rc]
@@ -219,9 +235,11 @@ jobs:
             sleep "$delay"
             if curl --fail --silent --show-error --max-time 10 https://registry.npmjs.org/@losoft%2Fbasset |
               jq -e --arg expected "$expected" '
-                .["dist-tags"].latest == "0.8.0" and .["dist-tags"].rc == "1.0.0-rc.1" and
-                .versions["1.0.0-rc.1"].dist.integrity == $expected and
-                .versions["1.0.0-rc.1"].dist.attestations.provenance.predicateType != null'; then
+                .name == "@losoft/basset" and
+                .versions["1.0.0-rc.1"].dist.integrity == "sha512-Xs1KK0maUItDCjlGQQIxPePvUWGem1YBfMXPLWZWLTjx03d2VNHenrhhdFyGh8qQjG0EZEBB6oTCQaRwviutXg==" and
+                .["dist-tags"].latest == "0.8.0" and .["dist-tags"].rc == "1.0.0-rc.2" and
+                .versions["1.0.0-rc.2"].dist.integrity == $expected and
+                .versions["1.0.0-rc.2"].dist.attestations.provenance.predicateType != null'; then
               exit 0
             fi
           done

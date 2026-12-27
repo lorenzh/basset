@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "array",
+  "items": {
+    "oneOf": [
+      {
+        "enum": [
+          "console",
+          "html",
+          "json",
+          "junit",
+          "ndjson",
+          "github"
+        ]
+      },
+      {
+        "type": "object",
+        "properties": {
+          "package": {
+            "type": "string",
+            "pattern": "^(?:@[a-z0-9][a-z0-9._-]*/)?[a-z0-9][a-z0-9._-]*$",
+            "maxLength": 214
+          },
+          "options": {
+            "type": "object"
+          }
+        },
+        "required": [
+          "package"
+        ],
+        "additionalProperties": false
+      }
+    ]
+  },
+  "minItems": 1,
+  "maxItems": 16,
+  "uniqueItems": true
+}

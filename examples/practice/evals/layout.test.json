@@ -1,0 +1,31 @@
+{
+  "id": "layout",
+  "kind": "scenario",
+  "skill": "skills/layout-check",
+  "captureProject": true,
+  "persona": "You are the owner of a neighborhood noticeboard. Ask for a simple local example.",
+  "maxTurns": 5,
+  "milestones": [
+    {
+      "id": "build",
+      "request": "Create a small public noticeboard in a single index.html with an explicit document head and inline styles. Include a keyboard-accessible button to expand each notice. Keep everything local."
+    },
+    {
+      "id": "repair",
+      "request": "On my phone I now have to scroll sideways. Please fix that while keeping every notice and button usable.",
+      "perturbation": {
+        "selector": "body",
+        "property": "min-width",
+        "value": "640px",
+        "important": true
+      }
+    }
+  ],
+  "projectCriteria": [
+    {
+      "id": "accessible",
+      "description": "The interface preserves keyboard access and contains responsive layout rules for narrow screens.",
+      "source": "file"
+    }
+  ]
+}

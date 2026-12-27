@@ -1,3 +1,5 @@
+import { activationSummary } from "./activation-summary.ts";
+import { comparisonSummaries } from "./comparison-summary.ts";
 import { supersession } from "./gate.ts";
 import { createHash } from "node:crypto";
 import { mkdir, open, rm, type FileHandle } from "node:fs/promises";
@@ -333,7 +335,60 @@ function tally(result: Result): string {
   return counts.join(" · ") || "no findings";
 }
 
+function evidenceSummary(result: Result): string[] {
+  const lines: string[] = [];
+  const sessions = result.rows.filter(
+    (row) =>
+      row.profile !== null &&
+      row.kind !== "effectiveness" &&
+      row.kind !== "structure" &&
+      row.source !== "plan" &&
+      row.supersededBy === null &&
+      row.status !== "skipped",
+  );
+  for (const group of Map.groupBy(sessions, (r) =>
+    JSON.stringify([r.id, r.kind, r.profile, r.attempt, r.origin.runId]),
+  ).values()) {
+    const row = group[0];
+    const { execution, access, rules, discovery } = activationSummary(group);
+    const parts = [
+      `${row.id} / ${row.profile} #${row.attempt}`,
+      ...(row.source === "reused" ? ["reused evidence"] : []),
+      `model turn ${execution}`,
+      `skill access ${access}`,
+    ];
+    if (discovery !== "not-applicable") parts.push(`discovery ${discovery}`);
+    if (rules.pass + rules.fail + rules.unknown)
+      parts.push(`rules ${rules.pass} passed, ${rules.fail} failed, ${rules.unknown} unknown`);
+    lines.push(parts.join(" · "));
+  }
+  for (const row of comparisonSummaries(result)) {
+    const parts = [
+      `${row.id} / ${row.profile} / rule ${row.metric ?? "unknown"}`,
+      `${row.complete} complete pairs, ${row.unresolved} unresolved attempts`,
+    ];
+    if (row.complete) {
+      parts.push(
+        `${row.bothPassed + row.bothFailed} ties (${row.bothPassed} both passed, ${row.bothFailed} both failed), ${row.skillOnly} skill-only passes, ${row.vanillaOnly} vanilla-only passes`,
+        `skill access confirmed in ${row.confirmedAccess}/${row.complete} complete pairs`,
+      );
+      if (row.unresolved) parts.push("Some attempts lack usable evidence.");
+      else if (row.bothPassed === row.complete)
+        parts.push("Both arms passed every recorded pair. This check could not show an improvement.");
+      else if (row.bothFailed === row.complete)
+        parts.push("Both arms failed every recorded pair. Check the task and its rule.");
+      else if (!row.skillOnly && !row.vanillaOnly)
+        parts.push("The arms tied in every recorded pair. Ties do not establish equivalence.");
+      else parts.push("A difference on one rule can reflect formatting alone.");
+      if (!row.confirmedAccess) parts.push("No comparison after confirmed access is available.");
+    } else parts.push("Insufficient evidence for a comparison.");
+    lines.push(parts.join(" · "));
+  }
+  return lines;
+}
+
 function renderConsole(result: Result): string {
+  const evidence = evidenceSummary(result);
   const table = result.rows.map((row) =>
     [
       SYMBOL[row.status],
@@ -354,6 +409,7 @@ function renderConsole(result: Result): string {
   return [
     `Basset  /  ${plain(result.runId)}  /  ${result.rows.length} findings`,
     "",
+    ...(evidence.length ? ["Session and comparison evidence", ...evidence.map(plain), ""] : []),
     ...lines,
     "",
     `${tally(result)} · gate ${result.exit}`,
@@ -526,6 +582,7 @@ const FACETS: { name: string; label: string; value: (row: ResultRow) => string |
 ];
 
 function renderHtml(result: Result): string {
+  const evidence = evidenceSummary(result);
   const hash = (text: string): string => `'sha256-${createHash("sha256").update(text).digest("base64")}'`;
   const policy = [
     "default-src 'none'",
@@ -607,6 +664,7 @@ function renderHtml(result: Result): string {
 <dl>
 ${facts.map(([term, values]) => `<dt>${term}</dt>${values.map((value) => `<dd>${markup(value)}</dd>`).join("")}`).join("\n")}
 </dl>
+${evidence.length ? `<section><h2>Session and comparison evidence</h2><ul>${evidence.map((line) => `<li>${markup(line)}</li>`).join("")}</ul></section>` : ""}
 <h2 id="findings">Findings</h2>
 <form id="filters" aria-label="Filter findings" autocomplete="off" hidden>
 ${filters.join("\n")}

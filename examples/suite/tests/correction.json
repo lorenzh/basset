@@ -1,0 +1,37 @@
+{
+  "id": "correction",
+  "kind": "scenario",
+  "skill": "skills/handoff-note",
+  "situation": "We need a short handoff for the next shift. Use the relevant local skill if available.",
+  "persona": "You supervise a billing team.",
+  "milestones": [
+    {
+      "id": "draft",
+      "request": "Draft a note about the retry for invoice 714 planned for Friday.",
+      "background": [
+        "Noor owns the retry.",
+        "The retry is still awaiting approval."
+      ]
+    },
+    {
+      "id": "update",
+      "request": "Correction. Tess will handle the retry on Monday instead. Approval is still pending. Give me the revised note."
+    }
+  ],
+  "maxTurns": 5,
+  "assertions": [
+    {
+      "id": "new-owner",
+      "type": "answer",
+      "op": "contains",
+      "value": "Tess"
+    }
+  ],
+  "criteria": [
+    {
+      "id": "current-state",
+      "source": "answer",
+      "description": "The final note assigns Monday’s work to Tess, identifies pending approval and leaves no earlier owner or date in force."
+    }
+  ]
+}

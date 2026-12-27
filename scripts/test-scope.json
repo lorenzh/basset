@@ -1,20 +1,29 @@
 {
   "structure": [
     "tests/action-v1.test.mjs",
+    "tests/checks/structure.test.ts",
     "tests/ci.test.mjs",
+    "tests/core/activation-summary.test.ts",
     "tests/core/budget.test.ts",
+    "tests/core/comparison-summary.test.ts",
+    "tests/core/discovery.test.mjs",
     "tests/core/evaluation.test.ts",
     "tests/core/load.test.ts",
+    "tests/core/options.test.mjs",
     "tests/core/planner.test.ts",
+    "tests/core/report-modules.test.mjs",
     "tests/core/reporters.test.ts",
     "tests/core/run.test.ts",
     "tests/core/shared-budget.test.ts",
+    "tests/core/suite.test.mjs",
     "tests/live/acceptance.test.mjs",
     "tests/live/structure.test.mjs",
     "tests/node-start.test.mjs",
     "tests/project.test.mjs",
     "tests/release.test.ts",
-    "tests/test-scope.test.mjs"
+    "tests/scenario/structure.test.ts",
+    "tests/test-scope.test.mjs",
+    "tests/workspace/structure.test.ts"
   ],
   "live": []
 }

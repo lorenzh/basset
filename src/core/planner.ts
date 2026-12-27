@@ -86,7 +86,7 @@ function outsideGit(root: string) {
   }
 }
 
-function revisions(suite: Suite, options: PlanOptions) {
+export function revisions(suite: Pick<Suite, "root" | "files"> & { config: { baseline: string } }, options: PlanOptions) {
   const { root } = suite;
   let commit = "tree-" + hash(suite.files);
   let base: string | null = null;

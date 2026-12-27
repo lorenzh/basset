@@ -4,7 +4,7 @@ Keep the previous suite and its results. Start a new project alongside it and de
 
 ## Use the right program
 
-Install `@losoft/basset@1.0.0-rc.1` with Node.js 22.11.0 or later. Follow [Set up the command](projects.md#set-up-the-command) and verify `basset --version` before continuing. During the candidate phase, npm `latest` still selects 0.8.0 and its earlier commands. Keep your previous installation available for reading older results.
+Install the [local candidate archive](release-candidate.md) or, after publication, `@losoft/basset@1.0.0-rc.2` with Node.js 22.11.0 or later. Follow [Set up the command](projects.md#set-up-the-command) and verify `basset --version` before continuing. During the candidate phase, npm `latest` still selects 0.8.0 and its earlier commands. Keep your previous installation available for reading older results.
 
 ## Create a fresh project
 

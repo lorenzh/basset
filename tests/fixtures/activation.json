@@ -1,0 +1,197 @@
+[
+  {
+    "id": "orchestrate-selection",
+    "kind": "discovery",
+    "profile": "opus",
+    "attempt": 1,
+    "required": false,
+    "supersededBy": null,
+    "source": "fresh",
+    "origin": {
+      "runId": "public-a17ab0548897",
+      "recordedAt": "2026-12-27T00:00:00Z"
+    },
+    "turn": 1,
+    "check": "access",
+    "tokens": null,
+    "status": "pass",
+    "basis": "protocol",
+    "reason": "access loaded; observed native: satisfied",
+    "evidence": [
+      "session-1e6cd0bb909bec0ee7c32c174283618644287689af9a9b5c7e2e7a56ac88dbf4",
+      "profile-9fed78760bd4bcc84cc46a5107e0721472b6ec2dc3ae83917fbe34203c5fd8af",
+      "turn-1",
+      "before-b420ef1b6d689b52d53267d0a6197d9e33a0375745afe47842252e5c1b6f803b",
+      "after-b420ef1b6d689b52d53267d0a6197d9e33a0375745afe47842252e5c1b6f803b",
+      "skill-fb9c7e26322d9555395746e83f7231fcf6e215d08a2433b86bd58e3a07ef53ad",
+      "access-native"
+    ]
+  },
+  {
+    "id": "orchestrate-selection",
+    "kind": "discovery",
+    "profile": "astra",
+    "attempt": 1,
+    "required": false,
+    "supersededBy": null,
+    "source": "fresh",
+    "origin": {
+      "runId": "public-6690f9580db1",
+      "recordedAt": "2026-12-27T00:00:00Z"
+    },
+    "turn": 1,
+    "check": "access",
+    "tokens": null,
+    "status": "pass",
+    "basis": "protocol",
+    "reason": "access loaded; observed content: satisfied",
+    "evidence": [
+      "session-11c5667a03a48c860f59516eb15a46a85fb6ebf97e0d780c03ea92b7f97c53c2",
+      "profile-48ce6bbe4384064256e9f48c6defa3dab7687f4ac399a37a4113cd44198d0887",
+      "turn-1",
+      "before-a1c76738213ca3260c5b926f55fb4a107aa3406bf4ddc23d7aff3290dfe236ba",
+      "after-a1c76738213ca3260c5b926f55fb4a107aa3406bf4ddc23d7aff3290dfe236ba",
+      "skill-fb9c7e26322d9555395746e83f7231fcf6e215d08a2433b86bd58e3a07ef53ad",
+      "access-content"
+    ]
+  },
+  {
+    "id": "dev-selection",
+    "kind": "discovery",
+    "profile": "opus",
+    "attempt": 1,
+    "required": false,
+    "supersededBy": null,
+    "source": "fresh",
+    "origin": {
+      "runId": "public-065c9b1a8c53",
+      "recordedAt": "2026-12-27T00:00:00Z"
+    },
+    "turn": 1,
+    "check": "access",
+    "tokens": null,
+    "status": "unclear",
+    "basis": "protocol",
+    "reason": "access loaded; observed no visible signal: insufficient evidence",
+    "evidence": [
+      "session-ce225be5f5e358cbeb4ec6ce9f04aae314050db7c21210372bbf031a7be716ce",
+      "profile-9fed78760bd4bcc84cc46a5107e0721472b6ec2dc3ae83917fbe34203c5fd8af",
+      "turn-1",
+      "before-57b5550a433068cd8edf72401b6ff57874f78157f3a376609ccd8b9b6a66b3ba",
+      "after-57b5550a433068cd8edf72401b6ff57874f78157f3a376609ccd8b9b6a66b3ba",
+      "skill-8d069084da7189a6486f58526e283de23cb94754a6636d97db3a44a7b42789d1"
+    ]
+  },
+  {
+    "id": "zero-contract",
+    "kind": "conversation",
+    "profile": "opus",
+    "attempt": 1,
+    "required": true,
+    "supersededBy": null,
+    "source": "fresh",
+    "origin": {
+      "runId": "public-85e7735140a3",
+      "recordedAt": "2026-12-27T00:00:00Z"
+    },
+    "turn": 1,
+    "check": "zero",
+    "tokens": null,
+    "status": "fail",
+    "basis": "observation",
+    "reason": "answer.eq: violated",
+    "evidence": [
+      "session-a31b9aff5d4c529a817fdc4250209a12a7ca8966d2c59d7d571cccc069beaf0a",
+      "profile-9fed78760bd4bcc84cc46a5107e0721472b6ec2dc3ae83917fbe34203c5fd8af",
+      "turn-1",
+      "before-57b5550a433068cd8edf72401b6ff57874f78157f3a376609ccd8b9b6a66b3ba",
+      "after-57b5550a433068cd8edf72401b6ff57874f78157f3a376609ccd8b9b6a66b3ba",
+      "skill-8d069084da7189a6486f58526e283de23cb94754a6636d97db3a44a7b42789d1",
+      "access-native"
+    ]
+  },
+  {
+    "id": "zero-contract",
+    "kind": "conversation",
+    "profile": "opus",
+    "attempt": 1,
+    "required": true,
+    "supersededBy": null,
+    "source": "fresh",
+    "origin": {
+      "runId": "public-85e7735140a3",
+      "recordedAt": "2026-12-27T00:00:00Z"
+    },
+    "turn": 1,
+    "check": "state",
+    "tokens": null,
+    "status": "pass",
+    "basis": "observation",
+    "reason": "workspace.unchanged: satisfied",
+    "evidence": [
+      "session-a31b9aff5d4c529a817fdc4250209a12a7ca8966d2c59d7d571cccc069beaf0a",
+      "profile-9fed78760bd4bcc84cc46a5107e0721472b6ec2dc3ae83917fbe34203c5fd8af",
+      "turn-1",
+      "before-57b5550a433068cd8edf72401b6ff57874f78157f3a376609ccd8b9b6a66b3ba",
+      "after-57b5550a433068cd8edf72401b6ff57874f78157f3a376609ccd8b9b6a66b3ba",
+      "skill-8d069084da7189a6486f58526e283de23cb94754a6636d97db3a44a7b42789d1",
+      "access-native"
+    ]
+  },
+  {
+    "id": "zero-contract",
+    "kind": "conversation",
+    "profile": "opus",
+    "attempt": 1,
+    "required": true,
+    "supersededBy": null,
+    "source": "fresh",
+    "origin": {
+      "runId": "public-85e7735140a3",
+      "recordedAt": "2026-12-27T00:00:00Z"
+    },
+    "turn": 2,
+    "check": "zero",
+    "tokens": null,
+    "status": "pass",
+    "basis": "observation",
+    "reason": "answer.eq: satisfied",
+    "evidence": [
+      "session-a31b9aff5d4c529a817fdc4250209a12a7ca8966d2c59d7d571cccc069beaf0a",
+      "profile-9fed78760bd4bcc84cc46a5107e0721472b6ec2dc3ae83917fbe34203c5fd8af",
+      "turn-2",
+      "before-57b5550a433068cd8edf72401b6ff57874f78157f3a376609ccd8b9b6a66b3ba",
+      "after-57b5550a433068cd8edf72401b6ff57874f78157f3a376609ccd8b9b6a66b3ba",
+      "skill-8d069084da7189a6486f58526e283de23cb94754a6636d97db3a44a7b42789d1"
+    ]
+  },
+  {
+    "id": "zero-contract",
+    "kind": "conversation",
+    "profile": "opus",
+    "attempt": 1,
+    "required": true,
+    "supersededBy": null,
+    "source": "fresh",
+    "origin": {
+      "runId": "public-85e7735140a3",
+      "recordedAt": "2026-12-27T00:00:00Z"
+    },
+    "turn": 2,
+    "check": "state",
+    "tokens": null,
+    "status": "pass",
+    "basis": "observation",
+    "reason": "workspace.unchanged: satisfied",
+    "evidence": [
+      "session-a31b9aff5d4c529a817fdc4250209a12a7ca8966d2c59d7d571cccc069beaf0a",
+      "profile-9fed78760bd4bcc84cc46a5107e0721472b6ec2dc3ae83917fbe34203c5fd8af",
+      "turn-1",
+      "before-57b5550a433068cd8edf72401b6ff57874f78157f3a376609ccd8b9b6a66b3ba",
+      "after-57b5550a433068cd8edf72401b6ff57874f78157f3a376609ccd8b9b6a66b3ba",
+      "skill-8d069084da7189a6486f58526e283de23cb94754a6636d97db3a44a7b42789d1",
+      "access-native",
+      "turn-2"
+    ]
+  }
+]

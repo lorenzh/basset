@@ -12,7 +12,7 @@ Before sharing a preview, check the plan selectors and copy buttons with a keybo
 
 ## Release checks
 
-`site/release.json` records the package name, candidate version, npm tag, previous stable version and license. The build copies it verbatim to `site/dist/release.json` and embeds the version and tag in each page. The source manifest stays at 0.8.0 for the RC build. Check `@losoft/basset@1.0.0-rc.1` and `@losoft/basset@rc` in fresh installations before enabling Pages. Expect `latest` to stay at 0.8.0.
+`site/release.json` records the package name, candidate version, npm tag, previous stable version and license. The build copies it verbatim to `site/dist/release.json` and embeds the version and tag in each page. The source manifest stays at 0.8.0 for the RC build. Check `@losoft/basset@1.0.0-rc.2` and `@losoft/basset@rc` in fresh installations before enabling Pages. Expect `latest` to stay at 0.8.0.
 
 Building a preview never deploys it. Follow the [release procedure](../docs/releasing.md#website) for publication. Supply the approved main SHA and archive SHA-512 to Pages. Before another candidate or a stable release, update the metadata, installation commands, README, migration advice and release notes together. Update the checks and Pages verification to match the intended npm tags. Remove candidate labels for a stable release.
 

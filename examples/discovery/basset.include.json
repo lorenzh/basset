@@ -1,0 +1,13 @@
+{
+  "format": "v1",
+  "version": 1,
+  "reporters": [
+    "console"
+  ],
+  "include": [
+    "evals/**/*.json"
+  ],
+  "exclude": [
+    "evals/archive/**"
+  ]
+}

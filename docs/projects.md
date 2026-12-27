@@ -1,20 +1,22 @@
 # Test a skill with a Basset project
 
+> RC2 also supports [four-module JSON suites](suite.md) and [reporter packages](suite-reporters.md). This guide describes the existing RC1 project commands.
+
 A Basset project keeps test cases for an agent skill next to the skill itself. Planning needs no login and starts no agent. Paid live sessions are a separate step near the end. If you have an older suite, read [Move to project format 1](guide.md) first.
 
 ## Set up the command
 
-Use Node.js 22.11.0 or later, npm and Bash. Install the exact [release candidate](release-candidate.md) for this guide. The npm tag `latest` still selects 0.8.0, which uses different commands.
+Use Node.js 22.11.0 or later, npm and Bash. Install the exact [release candidate](release-candidate.md) for this guide. Before the exact version is available, replace the package specifier in the installation command with the absolute path to the reviewed local tarball. The npm tag `latest` still selects 0.8.0, which uses different commands.
 
 ```sh
 tools=$(mktemp -d)
-npm install --prefix "$tools" --ignore-scripts --no-audit --no-fund --save-exact @losoft/basset@1.0.0-rc.1
+npm install --prefix "$tools" --ignore-scripts --no-audit --no-fund --save-exact @losoft/basset@1.0.0-rc.2
 basset() { "$tools/node_modules/.bin/basset" "$@"; }
 basset --version
 basset --help
 ```
 
-Check for version `1.0.0-rc.1`. The shell function lasts for this session. Keep the shell open and copy out any files you want to keep before the temporary directory is removed.
+Check for version `1.0.0-rc.2`. The shell function lasts for this session. Keep the shell open and copy out any files you want to keep before the temporary directory is removed.
 
 ## Create a project
 
@@ -92,6 +94,8 @@ basset report results/RUN_ID/result.json --gate
 ```
 
 Re-export uses a fresh target and never overwrites existing files. NDJSON needs the original event stream and is available only during a run. The second command prints the result and returns its stored exit code. Without `--gate`, a successful export returns 0 even if the tests failed.
+
+**Added in RC2.** Console and HTML reports separate [recorded model turns, skill access and paired outcomes](core/reporters.md#read-session-and-comparison-evidence). An early note during an interactive comparison leaves the run and its gate unchanged.
 
 ## Set limits in a policy file
 

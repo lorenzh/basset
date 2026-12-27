@@ -57,6 +57,7 @@ export type Turn = {
   models: string[];
   denied: number;
   usage?: unknown;
+  cumulativeUsd?: number | null;
   /** Can still grow after the turn. Final once close() has settled. */
   gaps: string[];
 };
@@ -182,7 +183,11 @@ export async function openSession(o: SessionOptions): Promise<LiveSession> {
     .onNotification("session/update", ({ params }) => {
       if (!ours(params.sessionId)) return;
       const u = params.update;
-      if (u.sessionUpdate === "agent_message_chunk") {
+      if (u.sessionUpdate === "usage_update" && u.cost && live) {
+        const {amount,currency}=u.cost;
+        const earlier=live.turn.cumulativeUsd;
+        live.turn.cumulativeUsd = currency==="USD" && Number.isFinite(amount) && earlier!==null && amount >= (earlier??0) ? amount : null;
+      } else if (u.sessionUpdate === "agent_message_chunk") {
         const current = claim(u.messageId ? "message:" + u.messageId : "");
         if (!current) return;
         if (u.content.type === "text")

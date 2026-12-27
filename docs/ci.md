@@ -1,5 +1,7 @@
 # CI for versioned projects
 
+> For the unreleased four-module runner, see [offline action planning](suite.md#github-planning) and [manually approved jobs](suite.md#trusted-github-run). Ordinary PRs remain offline.
+
 The Basset source repository includes a local coordinator for its Node.js matrix. All five lanes exercise a built package. The minimum uses Node.js 22.11.0, followed by the latest 22.x, 24.x, 26.x and stable Node. The two profiles in the starter project give ten structural cells. A profile identifies the planned session settings. It does not grant model access.
 
 ## What runs

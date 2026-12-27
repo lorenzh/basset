@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
-# Stable publication requires a release PR. RC1 uses a separate, explicit main dispatch.
+# Stable publication requires a release PR. RC2 uses a separate, explicit main dispatch.
 route=${MODE:-prepare}
 bump=${BUMP:-auto}
 version=$(node -p "require('./package.json').version")

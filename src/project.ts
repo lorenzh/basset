@@ -1,3 +1,4 @@
+import { comparisonProgress } from "./core/comparison-summary.ts";
 import { resolve, sep } from "node:path";
 import { preflightOutputs } from "./project-files.ts";
 import { parseArgs } from "node:util";
@@ -49,6 +50,8 @@ export async function projectReport(args: string[]) {
     throw Error(
       "Usage: basset report result.json [--reporter NAME] [--out DIR] [--gate]",
     );
+  const { replay } = await import("./core/suite/replay.ts");
+  if (await replay(positionals[0], v.reporter, v.out, v.gate, v.policy)) return;
   const policy = readPolicy(v.policy);
   const selected: Format[] = formats(v.reporter) ?? ["console"];
   const result = await loadResult(positionals[0]);
@@ -111,8 +114,8 @@ export async function project(
   args: string[],
 ) {
   if (command === "init") {
-    const { values } = parseArgs({ args, options: { root: input } });
-    const added = initProject(checkDirectory(values.root ?? "."));
+    const { values } = parseArgs({ args, options: { root: input, suite: flag } });
+    const added = initProject(checkDirectory(values.root ?? "."), values.suite);
     console.log(
       "Created " + added.length + " files. Existing files are unchanged.",
     );
@@ -304,8 +307,19 @@ export async function project(
       signal: controller.signal,
     });
     const events: RunEvent[] = [];
+    const progress =
+      selected.live &&
+      selected.reporters.includes("console") &&
+      process.stderr.isTTY &&
+      !process.env.CI
+        ? comparisonProgress(selected)
+        : undefined;
     const collect = (async () => {
-      for await (const event of started.events) events.push(event);
+      for await (const event of started.events) {
+        events.push(event);
+        const notice = progress?.(event);
+        if (notice) console.error(notice);
+      }
     })();
     const [result] = await Promise.all([started.result, collect]);
     const summary = await exportReports(result, {

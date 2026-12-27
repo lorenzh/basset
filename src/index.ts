@@ -29,3 +29,5 @@ export {
   type ReviewTarget,
 } from "./core/review-link.ts";
 export { SharedSessionBudget } from "./core/shared-budget.ts";
+export { comparisonSummaries, type ComparisonSummary } from "./core/comparison-summary.ts";
+export { activationSummary, type ActivationSummary } from "./core/activation-summary.ts";
