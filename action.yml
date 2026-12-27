@@ -4,17 +4,32 @@ inputs:
   repo:
     description: Project path relative to the workspace
     default: "."
+  config:
+    description: Optional v1 configuration path relative to the project root
+    default: ""
+  module:
+    description: Optional v1 module, structure, activation, behavior or scenario
+    default: ""
+  skill:
+    description: Optional v1 target skill directory
+    default: ""
+  scenario:
+    description: Optional v1 scenario ID
+    default: ""
+  variant:
+    description: Optional v1 variant ID
+    default: ""
   profile:
     description: Optional profile ID
     default: ""
   mode:
-    description: incremental or full
+    description: incremental or full, also affected for v1 suites
     default: incremental
   scope:
-    description: affected or all
+    description: Legacy scope, affected or all. V1 suites use mode.
     default: affected
   case:
-    description: Optional case ID for incremental plans on main
+    description: Optional v1 test ID or legacy incremental case on main
     default: ""
   dry-run:
     description: Must be true. Model sessions are unavailable in this Action.
@@ -73,6 +88,11 @@ runs:
       working-directory: ${{ github.action_path }}
       env:
         REPO: ${{ inputs.repo }}
+        SUITE_CONFIG: ${{ inputs.config }}
+        MODULE: ${{ inputs.module }}
+        SKILL: ${{ inputs.skill }}
+        SCENARIO: ${{ inputs.scenario }}
+        VARIANT: ${{ inputs.variant }}
         PLAN_ONLY: ${{ inputs.dry-run }}
         MODE: ${{ inputs.mode }}
         SCOPE: ${{ inputs.scope }}

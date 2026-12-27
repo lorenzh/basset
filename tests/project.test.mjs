@@ -113,7 +113,7 @@ function selected(plan) {
 
 const readJson = (...path) => JSON.parse(readFileSync(join(...path), "utf8"));
 
-test("package ships the CLI, the typed API and three schemas", () => {
+test("package ships the CLI, the typed APIs and every public schema", () => {
   assert.equal(pkg.bin.basset, "dist/cli.js");
   assert.equal(pkg.engines.node, ">=22.11.0");
   for (const file of ["dist/cli.js", "dist/index.js", "dist/index.d.ts"])
@@ -121,7 +121,14 @@ test("package ships the CLI, the typed API and three schemas", () => {
   const schemas = readdirSync(join(root, "schema")).filter((name) =>
     name.endsWith(".json"),
   );
-  assert.equal(schemas.length, 3, schemas.join());
+  assert.deepEqual(schemas.sort(), [
+    "case.schema.json", "config.schema.json", "module.schema.json",
+    "result.schema.json", "suite-plan.schema.json", "suite-reporters.schema.json", "suite-row.schema.json", "suite.schema.json",
+  ]);
+  for (const name of ["./suite", "./reporter"]) {
+    for (const target of Object.values(pkg.exports[name]))
+      assert.ok(readFileSync(join(root, target), "utf8").trim(), target);
+  }
   for (const name of schemas) {
     const schema = readJson(root, "schema", name);
     assert.ok(schema && typeof schema === "object", name);
@@ -569,4 +576,20 @@ test("only project operations are reachable from the shipped entry", (t) => {
   const plan = planOf(basset("run", "--dry-run", "--changed-from", "main"));
   assert.equal(plan.live, false);
   assert.equal(plan.sessions, 40);
+});
+
+test("suite starter includes all four modules and a separate, inactive npm reporter", t=>{
+ const {cwd,basset}=workspace(t);
+ assert.match(ok(basset("init","--suite")).stdout,/Created 11 files/);
+ const source=fileURLToPath(new URL("../examples/suite/",import.meta.url));
+ assert.deepEqual(tree(cwd),tree(source));
+ assert.match(ok(basset("init","--suite")).stdout,/Created 0 files/);
+ ok(basset("run","--full","--dry-run","--reporter","json","--out","preview"));
+ const result=readJson(cwd,"preview","result.json");
+ assert.deepEqual(new Set(result.tests.map(t=>t.module)),new Set(["structure","activation","behavior","scenario"]));
+ assert.equal(result.plan.live,false);
+ assert.equal(result.plan.estimate.sessions,84);
+ assert.equal(result.tests.filter(t=>t.status==="pass").length,1);
+ assert.equal(result.tests.filter(t=>t.status==="skipped").length,36);
+ assert.equal(basset("run","--config","with-reporter.json").status,2);
 });

@@ -1,26 +1,26 @@
 # Releasing Basset
 
-## Release candidate 1.0.0-rc.1
+## Release candidate 1.0.0-rc.2
 
-Keep the source version at `0.8.0` and the stable changelog entry first. The [candidate notes](release-candidate.md) describe the breaking changes and installation. The merges from `integration/v1-bootstrap` and `integration/v1-bootstrap-cleanup` skip automatic preparation of 0.8.1. Remove the temporary verifier selection before preparing the final candidate.
+Before a new upload verify that npm still has `rc=1.0.0-rc.1` with the exact predecessor integrity recorded in the workflow, that `latest=0.8.0` and that the target version is absent. This is a separate check from the local preview. Keep the source version at `0.8.0` and the stable changelog entry first. The [candidate notes](release-candidate.md) describe the breaking changes and installation. An ordinary main merge may update the stable release PR. Keep that PR separate and do not merge it for an RC.
 
 1. Choose the exact protected `main` commit in `lorenzh/basset` after integration. Check that the latest push run of `evaluate.yml` at that SHA passed all five Node jobs and the `checks` collector. Keep `main` unchanged through verification.
 2. Run **Release Basset** on `main` with `mode=preview-rc`, `bump=auto` and both SHA inputs empty. The workflow sets the candidate version and `publishConfig.tag=rc` in the build workspace before compiling. It tests and installs the package, checks the license and notes and performs a publish dry run.
-3. Extract the `basset-package` artifact. Review the contained `losoft-basset-1.0.0-rc.1.tgz`, run the installation and API examples against that file, and record its SHA-512 using `sha512sum losoft-basset-1.0.0-rc.1.tgz`. Use the digest of the tarball itself. Verify the source revision, site preview and [trusted publishing](#trusted-publishing) configuration before authorizing a publish.
+3. Extract the `basset-package` artifact. Review the contained `losoft-basset-1.0.0-rc.2.tgz`, run the installation and API examples against that file, and record its SHA-512 using `sha512sum losoft-basset-1.0.0-rc.2.tgz`. Use the digest of the tarball itself. Verify the source revision, site preview and [trusted publishing](#trusted-publishing) configuration before authorizing a publish.
 4. For an approved release, run **Release Basset** on the same protected `main` with `mode=publish-rc`, `bump=auto`, `expected_sha` set to the full 40-character commit and `expected_sha512` set to the reviewed 128 lowercase hex digits. The workflow rebuilds, compares bytes by digest and requires the successful push checks before publishing that archive via OIDC with `--tag rc --provenance`. This creates no Git tag, GitHub release or Pages deployment.
 5. Check the registry and test a fresh installation with `@losoft/basset@rc` using the [README](../README.md#try-it-without-an-agent). Verify the [website](#website) separately.
 
 ```sh
 npm view @losoft/basset dist-tags --prefer-online
-npm view @losoft/basset@1.0.0-rc.1 dist.integrity dist.attestations --prefer-online
-openssl dgst -sha512 -binary losoft-basset-1.0.0-rc.1.tgz | openssl base64 -A
+npm view @losoft/basset@1.0.0-rc.2 dist.integrity dist.attestations --prefer-online
+openssl dgst -sha512 -binary losoft-basset-1.0.0-rc.2.tgz | openssl base64 -A
 ```
 
-Expect `latest=0.8.0`, `rc=1.0.0-rc.1`, a provenance entry and `dist.integrity` equal to `sha512-` followed by the Base64 output. The registry metadata check establishes presence. Inspect the provenance link and source revision independently.
+Expect `latest=0.8.0`, `rc=1.0.0-rc.2`, a provenance entry and `dist.integrity` equal to `sha512-` followed by the Base64 output. The registry metadata check establishes presence. Inspect the provenance link and source revision independently.
 
 ### Recover a candidate run
 
-After any interruption, inspect npm first. If the archive is present and the digest and tags match, the publish job skips the upload. Repeat only verification and installation. Never republish an accepted version. If a tag, digest or provenance differs, stop and investigate. Retry an upload only with a confirmed absent version, unused `rc` tag and fresh approval for the same SHA and archive. Use the same `publish-rc` inputs. Stable `finish` cannot recover a candidate.
+After any interruption, inspect npm first. If the archive is present and the digest and tags match, the publish job skips the upload. Repeat only verification and installation. Never republish an accepted version. If a tag, digest or provenance differs, stop and investigate. Retry an upload only with a confirmed absent target version, the matching RC1 predecessor and fresh approval for the same SHA and archive. A failed registry read never establishes absence. Registry reads and publication are separate operations. Check for intervening changes and concurrent maintainers before dispatch. Use the same `publish-rc` inputs. Stable `finish` cannot recover a candidate.
 
 ## Stable releases
 

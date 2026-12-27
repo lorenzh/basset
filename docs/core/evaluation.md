@@ -2,6 +2,8 @@
 
 Both experimental analyses add optional information. They leave the source result, its gate and its recorded evidence intact.
 
+RC2 adds a [descriptive comparison summary](reporters.md#read-session-and-comparison-evidence) for live runs and saved v1 results. It separates the selected rule from [skill access](activation.md). The summary does not require or replace a registered study.
+
 ## Compare matched sessions
 
 A comparison case names a behavior subject, an objective rule, an even pair count, a margin and balanced first-arm order. For `order: "balanced"`, `pairs` must be an even integer from 2 through 4,503,599,627,370,494. The upper bound keeps two sessions per pair within JavaScript's safe integer range for one profile. The planner also checks the profile count and overall sessions and turns before a run. These arithmetic limits give no permission to spend. The first pair starts with the skill, the second with the vanilla condition. Each arm uses a fresh session. The runner reserves both places together and assigns the same token target to both arms. Without a coordinator, the target is half the remaining local balance, rounded down. With a coordinator, each arm also needs its own share of the shared budget. If the remaining balance cannot cover that target, the second arm is blocked. Known usage is charged after each session, and any unmeasured remainder of a reserved share stays bound. See [shared budgets](shared-budget.md) for what the provider can actually enforce.

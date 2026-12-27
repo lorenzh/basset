@@ -18,6 +18,7 @@
     "@agentclientprotocol/codex-acp": "2.17.0",
     "@agentclientprotocol/sdk": "2.16.0",
     "ajv": "8.20.0",
+    "parse5": "7.3.0",
     "yaml": "^2.9.1"
   },
   "devDependencies": {
@@ -56,7 +57,22 @@
     "docs/guide.md",
     "docs/projects.md",
     "docs/release-candidate.md",
-    "docs/live"
+    "docs/live",
+    "dist/checks",
+    "dist/workspace",
+    "dist/scenario",
+    "examples/suite",
+    "examples/capture",
+    "examples/discovery",
+    "examples/practice",
+    "examples/workflows",
+    "docs/suite.md",
+    "docs/practice.md",
+    "docs/project-export.md",
+    "docs/tutorial.md",
+    "docs/scenario.md",
+    "docs/checks.md",
+    "docs/suite-reporters.md"
   ],
   "publishConfig": {
     "access": "public"
@@ -80,6 +96,14 @@
     "./ci": {
       "types": "./dist/ci/collect.d.ts",
       "import": "./dist/ci/collect.js"
+    },
+    "./reporter": {
+      "types": "./dist/core/suite/api.d.ts",
+      "import": "./dist/core/suite/api.js"
+    },
+    "./suite": {
+      "types": "./dist/core/suite/index.d.ts",
+      "import": "./dist/core/suite/index.js"
     }
   }
 }

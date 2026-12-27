@@ -1,0 +1,25 @@
+{
+  "format": "v1",
+  "version": 1,
+  "roles": {
+    "subject": "opus",
+    "coordinator": "astra",
+    "judge": "astra"
+  },
+  "variants": [
+    {
+      "id": "a",
+      "skills": []
+    },
+    {
+      "id": "b",
+      "skillsFrom": "skills"
+    }
+  ],
+  "budget": {
+    "sessions": 2,
+    "secondsPerSession": 600,
+    "tokens": 1000000,
+    "unknown": "warn"
+  }
+}

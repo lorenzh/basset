@@ -32,6 +32,37 @@ process.exitCode = summary.requiredFailed ? 2 : result.exit;
 
 One failing reporter does not stop the others. Validate saved files with `loadResult` before exporting. A reporter expects a valid `Result`.
 
+## Read session and comparison evidence
+
+**Added in RC2.** The console and HTML reports now summarize a trusted result above the findings. The summary describes the whole run even when you filter the HTML findings. It leaves the JSON, NDJSON, JUnit, budget and gate unchanged. Re-export a saved v1 result with `basset report result.json`. This starts no agent.
+
+For a regular attempt, look for a recorded model turn, [skill access](activation.md) and the individual rule counts. A `reused evidence` label identifies an earlier observation. A successful answer check cannot establish which information the model used. An interrupted attempt can still have an observed turn. Check the original findings for interruptions.
+
+For a comparison, read the selected rule and the two arms separately.
+
+- **Both arms pass every recorded pair.** The rule has no room to show a higher pass rate here. Choose a representative boundary case for a separate follow-up. Keep the original result.
+- **Both fail.** Check the task and the rule against an independently known answer. A tie does not establish equivalence.
+- **Only one arm passes.** Inspect the rule before interpreting a difference. For instance, an answer that includes a correct code plus an explanation can fail `answer.eq`. A substring check can pass even when the explanation contradicts the code.
+- **Unresolved attempts.** Missing evidence, mixed metrics, contaminated arms and interrupted sessions cannot support a complete pair. The summary counts recorded attempts. It cannot infer unrecorded attempts at the end of a truncated file.
+- **Access.** The confirmed count belongs to complete pairs only. A missing signal leaves access open. A confirmed read does not prove that the model followed the instruction.
+
+In an interactive live run with the console reporter, Basset writes one early note to standard error when both arms pass or both fail in the first two scheduled pairs and more pairs remain. The first pair starts with the skill, the second without it. A missing or ambiguous pair suppresses the note. Short runs still get the final summary. The note never cancels work, changes the budget or affects the gate. CI and redirected standard error get no progress note.
+
+You can also inspect the counts in JavaScript. Supply a trusted result and use the findings to investigate missing evidence. The summary groups recorded pairs by case and profile and keeps the selected metric separate from the access signal.
+
+```js
+import { comparisonSummaries, loadResult } from "@losoft/basset";
+
+const result = await loadResult("result.json");
+for (const pair of comparisonSummaries(result)) {
+  console.log(pair.id, pair.profile, pair.metric, pair.complete, pair.unresolved);
+  console.log(pair.bothPassed, pair.bothFailed, pair.skillOnly, pair.vanillaOnly);
+  console.log(pair.confirmedAccess);
+}
+```
+
+This view describes the recorded checks. Use [the comparison study API](evaluation.md) for a prespecified design across independent tasks.
+
 ## Formats
 
 | Format | File | Content |

@@ -4,7 +4,7 @@ import { forecasts, projectCommands, projectScript, release, setup } from "./pro
 
 const root = new URL("dist/", import.meta.url);
 assert.deepEqual(release, {
-  name: "@losoft/basset", version: "1.0.0-rc.1", distTag: "rc", stable: "0.8.0", license: "MIT",
+  name: "@losoft/basset", version: "1.0.0-rc.2", distTag: "rc", stable: "0.8.0", license: "MIT",
 });
 const licenses = new Map([
   ["LICENSE.txt", "../LICENSE"],

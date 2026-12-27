@@ -1,0 +1,879 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$defs": {
+    "Command": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "argv": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 8192,
+            "pattern": "^[^\\u0000]*$"
+          },
+          "minItems": 1,
+          "maxItems": 64
+        },
+        "timeoutSeconds": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 120
+        }
+      },
+      "required": [
+        "argv"
+      ]
+    },
+    "Project": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "empty"
+            },
+            "setup": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/Command"
+              },
+              "minItems": 1,
+              "maxItems": 16,
+              "uniqueItems": true
+            }
+          },
+          "required": [
+            "type"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "fixture"
+            },
+            "path": {
+              "type": "string",
+              "maxLength": 1024,
+              "pattern": "^[A-Za-z0-9_-]+(?:[./][A-Za-z0-9_-]+)*$"
+            },
+            "setup": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/Command"
+              },
+              "minItems": 1,
+              "maxItems": 16,
+              "uniqueItems": true
+            }
+          },
+          "required": [
+            "type",
+            "path"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "repo"
+            },
+            "path": {
+              "type": "string",
+              "maxLength": 1024,
+              "pattern": "^[A-Za-z0-9_-]+(?:[./][A-Za-z0-9_-]+)*$"
+            },
+            "commit": {
+              "type": "string",
+              "pattern": "^(?:[a-f0-9]{40}|[a-f0-9]{64})$"
+            },
+            "setup": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/Command"
+              },
+              "minItems": 1,
+              "maxItems": 16,
+              "uniqueItems": true
+            },
+            "files": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "maxLength": 1024,
+                "pattern": "^[A-Za-z0-9_-]+(?:[./][A-Za-z0-9_-]+)*$"
+              },
+              "minItems": 1,
+              "maxItems": 512,
+              "uniqueItems": true
+            }
+          },
+          "required": [
+            "type",
+            "path",
+            "commit"
+          ]
+        }
+      ]
+    },
+    "Assertion": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,62}$"
+            },
+            "type": {
+              "const": "answer"
+            },
+            "op": {
+              "enum": [
+                "equals",
+                "contains",
+                "absent"
+              ]
+            },
+            "value": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 65536,
+              "pattern": "\\S"
+            }
+          },
+          "required": [
+            "id",
+            "type",
+            "op",
+            "value"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,62}$"
+            },
+            "type": {
+              "const": "file"
+            },
+            "path": {
+              "type": "string",
+              "maxLength": 1024,
+              "pattern": "^[A-Za-z0-9_-]+(?:[./][A-Za-z0-9_-]+)*$"
+            },
+            "op": {
+              "enum": [
+                "exists",
+                "missing",
+                "created",
+                "changed",
+                "unchanged"
+              ]
+            }
+          },
+          "required": [
+            "id",
+            "type",
+            "path",
+            "op"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,62}$"
+            },
+            "type": {
+              "const": "file"
+            },
+            "path": {
+              "type": "string",
+              "maxLength": 1024,
+              "pattern": "^[A-Za-z0-9_-]+(?:[./][A-Za-z0-9_-]+)*$"
+            },
+            "op": {
+              "enum": [
+                "equals",
+                "contains",
+                "absent"
+              ]
+            },
+            "value": {
+              "type": "string",
+              "maxLength": 65536
+            }
+          },
+          "required": [
+            "id",
+            "type",
+            "path",
+            "op",
+            "value"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,62}$"
+            },
+            "type": {
+              "const": "directory"
+            },
+            "path": {
+              "type": "string",
+              "maxLength": 1024,
+              "pattern": "^[A-Za-z0-9_-]+(?:[./][A-Za-z0-9_-]+)*$"
+            },
+            "op": {
+              "enum": [
+                "exists",
+                "missing",
+                "created"
+              ]
+            }
+          },
+          "required": [
+            "id",
+            "type",
+            "path",
+            "op"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,62}$"
+            },
+            "type": {
+              "const": "command"
+            },
+            "argv": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "maxLength": 8192,
+                "pattern": "^[^\\u0000]*$"
+              },
+              "minItems": 1,
+              "maxItems": 64
+            },
+            "timeoutSeconds": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 120
+            }
+          },
+          "required": [
+            "id",
+            "type",
+            "argv"
+          ]
+        }
+      ]
+    },
+    "Activation": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "load": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+            "maxLength": 64
+          },
+          "minItems": 1,
+          "maxItems": 64,
+          "uniqueItems": true
+        },
+        "avoid": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+            "maxLength": 64
+          },
+          "minItems": 1,
+          "maxItems": 64,
+          "uniqueItems": true
+        }
+      },
+      "required": [],
+      "minProperties": 1
+    },
+    "Structure": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,62}$"
+        },
+        "skill": {
+          "type": "string",
+          "maxLength": 1024,
+          "pattern": "^[A-Za-z0-9_-]+(?:[./][A-Za-z0-9_-]+)*$"
+        },
+        "dependsOn": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 1024,
+            "pattern": "^[A-Za-z0-9_-]+(?:[./][A-Za-z0-9_-]+)*$"
+          },
+          "minItems": 1,
+          "maxItems": 512,
+          "uniqueItems": true
+        },
+        "kind": {
+          "const": "structure"
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "skill"
+      ]
+    },
+    "ActivationCase": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,62}$"
+        },
+        "skill": {
+          "type": "string",
+          "maxLength": 1024,
+          "pattern": "^[A-Za-z0-9_-]+(?:[./][A-Za-z0-9_-]+)*$"
+        },
+        "dependsOn": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 1024,
+            "pattern": "^[A-Za-z0-9_-]+(?:[./][A-Za-z0-9_-]+)*$"
+          },
+          "minItems": 1,
+          "maxItems": 512,
+          "uniqueItems": true
+        },
+        "kind": {
+          "const": "activation"
+        },
+        "prompt": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 65536,
+          "pattern": "\\S"
+        },
+        "available": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 1024,
+            "pattern": "^[A-Za-z0-9_-]+(?:[./][A-Za-z0-9_-]+)*$"
+          },
+          "minItems": 1,
+          "maxItems": 64,
+          "uniqueItems": true
+        },
+        "expect": {
+          "$ref": "#/$defs/Activation"
+        },
+        "project": {
+          "$ref": "#/$defs/Project"
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "skill",
+        "prompt",
+        "expect"
+      ]
+    },
+    "Behavior": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,62}$"
+        },
+        "skill": {
+          "type": "string",
+          "maxLength": 1024,
+          "pattern": "^[A-Za-z0-9_-]+(?:[./][A-Za-z0-9_-]+)*$"
+        },
+        "dependsOn": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 1024,
+            "pattern": "^[A-Za-z0-9_-]+(?:[./][A-Za-z0-9_-]+)*$"
+          },
+          "minItems": 1,
+          "maxItems": 512,
+          "uniqueItems": true
+        },
+        "kind": {
+          "const": "behavior"
+        },
+        "prompt": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 65536,
+          "pattern": "\\S"
+        },
+        "assertions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Assertion"
+          },
+          "minItems": 1,
+          "maxItems": 64,
+          "uniqueItems": true
+        },
+        "criteria": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Criterion"
+          },
+          "minItems": 1,
+          "maxItems": 12,
+          "uniqueItems": true
+        },
+        "project": {
+          "$ref": "#/$defs/Project"
+        },
+        "reviewFiles": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 1024,
+            "pattern": "^[A-Za-z0-9_-]+(?:[./][A-Za-z0-9_-]+)*$"
+          },
+          "minItems": 1,
+          "maxItems": 8,
+          "uniqueItems": true
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "skill",
+        "prompt"
+      ],
+      "anyOf": [
+        {
+          "required": [
+            "assertions"
+          ]
+        },
+        {
+          "required": [
+            "criteria"
+          ]
+        }
+      ],
+      "dependentRequired": {
+        "reviewFiles": [
+          "criteria"
+        ]
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "criteria": {
+                "type": "array",
+                "contains": {
+                  "type": "object",
+                  "properties": {
+                    "source": {
+                      "const": "file"
+                    }
+                  },
+                  "required": [
+                    "source"
+                  ]
+                }
+              }
+            },
+            "required": [
+              "criteria"
+            ]
+          },
+          "then": {
+            "required": [
+              "reviewFiles"
+            ]
+          }
+        }
+      ]
+    },
+    "Criterion": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,62}$"
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1200,
+          "pattern": "\\S"
+        },
+        "source": {
+          "enum": [
+            "answer",
+            "file"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "description"
+      ]
+    },
+    "Scenario": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,62}$"
+        },
+        "skill": {
+          "type": "string",
+          "maxLength": 1024,
+          "pattern": "^[A-Za-z0-9_-]+(?:[./][A-Za-z0-9_-]+)*$"
+        },
+        "dependsOn": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 1024,
+            "pattern": "^[A-Za-z0-9_-]+(?:[./][A-Za-z0-9_-]+)*$"
+          },
+          "minItems": 1,
+          "maxItems": 512,
+          "uniqueItems": true
+        },
+        "project": {
+          "$ref": "#/$defs/Project"
+        },
+        "assertions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Assertion"
+          },
+          "minItems": 1,
+          "maxItems": 64,
+          "uniqueItems": true
+        },
+        "kind": {
+          "const": "scenario"
+        },
+        "situation": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 8000,
+          "pattern": "\\S"
+        },
+        "persona": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000,
+          "pattern": "\\S"
+        },
+        "milestones": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,62}$"
+              },
+              "request": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 8000,
+                "pattern": "\\S"
+              },
+              "background": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 2000,
+                  "pattern": "\\S"
+                },
+                "minItems": 1,
+                "maxItems": 12,
+                "uniqueItems": true
+              },
+              "perturbation": {
+                "type": "object",
+                "properties": {
+                  "selector": {
+                    "enum": [
+                      "html",
+                      "body",
+                      "main",
+                      "header",
+                      "footer",
+                      "nav",
+                      "section",
+                      "form"
+                    ]
+                  },
+                  "property": {
+                    "enum": [
+                      "width",
+                      "height",
+                      "min-width",
+                      "min-height",
+                      "max-width",
+                      "max-height",
+                      "padding",
+                      "margin",
+                      "gap"
+                    ]
+                  },
+                  "value": {
+                    "type": "string",
+                    "pattern": "^[1-9][0-9]{0,3}(?:px|rem|em|%)$"
+                  },
+                  "important": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "selector",
+                  "property",
+                  "value",
+                  "important"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "id",
+              "request"
+            ]
+          },
+          "minItems": 1,
+          "maxItems": 12,
+          "uniqueItems": true,
+          "contains": {
+            "type": "object",
+            "required": [
+              "perturbation"
+            ]
+          },
+          "minContains": 0,
+          "maxContains": 1
+        },
+        "maxTurns": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 24
+        },
+        "criteria": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Criterion"
+          },
+          "minItems": 1,
+          "maxItems": 12,
+          "uniqueItems": true
+        },
+        "reviewFiles": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 1024,
+            "pattern": "^[A-Za-z0-9_-]+(?:[./][A-Za-z0-9_-]+)*$"
+          },
+          "minItems": 1,
+          "maxItems": 8,
+          "uniqueItems": true
+        },
+        "captureProject": {
+          "const": true
+        },
+        "projectCriteria": {
+          "type": "array",
+          "items": {
+            "allOf": [
+              {
+                "$ref": "#/$defs/Criterion"
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "source": {
+                    "const": "file"
+                  }
+                },
+                "required": [
+                  "source"
+                ]
+              }
+            ]
+          },
+          "minItems": 1,
+          "maxItems": 12,
+          "uniqueItems": true
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "skill",
+        "persona",
+        "milestones",
+        "maxTurns"
+      ],
+      "anyOf": [
+        {
+          "required": [
+            "assertions"
+          ]
+        },
+        {
+          "required": [
+            "criteria"
+          ]
+        },
+        {
+          "required": [
+            "captureProject"
+          ]
+        }
+      ],
+      "dependentRequired": {
+        "reviewFiles": [
+          "criteria"
+        ],
+        "projectCriteria": [
+          "captureProject"
+        ]
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "criteria": {
+                "type": "array",
+                "contains": {
+                  "type": "object",
+                  "properties": {
+                    "source": {
+                      "const": "file"
+                    }
+                  },
+                  "required": [
+                    "source"
+                  ]
+                }
+              }
+            },
+            "required": [
+              "criteria"
+            ]
+          },
+          "then": {
+            "required": [
+              "reviewFiles"
+            ]
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "captureProject"
+            ]
+          },
+          "then": {
+            "properties": {
+              "criteria": false,
+              "reviewFiles": false,
+              "project": {
+                "const": {
+                  "type": "empty"
+                }
+              }
+            }
+          },
+          "else": {
+            "required": [
+              "situation"
+            ]
+          }
+        },
+        {
+          "if": {
+            "not": {
+              "required": [
+                "captureProject"
+              ]
+            }
+          },
+          "then": {
+            "properties": {
+              "milestones": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "perturbation": false
+                  }
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  "oneOf": [
+    {
+      "$ref": "#/$defs/Structure"
+    },
+    {
+      "$ref": "#/$defs/ActivationCase"
+    },
+    {
+      "$ref": "#/$defs/Behavior"
+    },
+    {
+      "$ref": "#/$defs/Scenario"
+    }
+  ]
+}

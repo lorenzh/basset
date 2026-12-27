@@ -1,0 +1,17 @@
+{
+  "id": "routing",
+  "kind": "activation",
+  "skill": "skills/handoff-note",
+  "prompt": "Prepare a handoff for the next shift. Noor will check invoice 714 tomorrow.",
+  "available": [
+    "skills/date-check"
+  ],
+  "expect": {
+    "load": [
+      "handoff-note"
+    ],
+    "avoid": [
+      "date-check"
+    ]
+  }
+}

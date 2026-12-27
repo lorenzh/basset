@@ -547,7 +547,7 @@ test("pagesTarget accepts only approved stable and RC targets", () => {
   const integrity =
     "sha512-z4PhNX7vuL3xVChQ1m2AB9Yg5AULVxXcg/SpIdNs6c5H0NE8XYXysP+DGNKHfuwvY7kxvUdBeoGlODJ6+SfaPg==";
   const stable = "0.8.0";
-  const candidate = "1.0.0-rc.1";
+  const candidate = "1.0.0-rc.2";
 
   // Fixed values only: the checkout may itself be a release candidate.
   const run = (tag, { meta, pkg, env } = {}) => {
@@ -625,7 +625,7 @@ test("pagesTarget accepts only approved stable and RC targets", () => {
 });
 
 test("checkPage requires exactly one matching version and dist-tag", () => {
-  const meta = { version: "1.0.0-rc.1", distTag: "rc" };
+  const meta = { version: "1.0.0-rc.2", distTag: "rc" };
   const tag = (name, value) =>
     `<meta name="basset-${name}" content="${value}">`;
   const version = tag("version", meta.version);
@@ -636,7 +636,7 @@ test("checkPage requires exactly one matching version and dist-tag", () => {
   for (const html of [
     distTag,
     version,
-    tag("version", "1.0.0-rc.10") + distTag,
+    tag("version", "1.0.0-rc.20") + distTag,
     version + tag("dist-tag", "latest"),
     version + tag("version", "0.8.0") + distTag,
     version + distTag + distTag,

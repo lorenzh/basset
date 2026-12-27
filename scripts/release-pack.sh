@@ -7,7 +7,7 @@ case "$MODE:$BUMP" in
   preview-rc:current|publish-rc:current)
     [[ "$(node -p "require('./package.json').version")" == 0.8.0 ]]
     [[ "$(npm --version)" == 11.21.3 ]]
-    npm version 1.0.0-rc.1 --no-git-tag-version --ignore-scripts
+    npm version 1.0.0-rc.2 --no-git-tag-version --ignore-scripts
     npm pkg set publishConfig.tag=rc --ignore-scripts
     rc=true ;;
   preview:patch|preview:minor|preview:major)
@@ -16,7 +16,7 @@ case "$MODE:$BUMP" in
 esac
 version=$(node -p "require('./package.json').version")
 if [[ "$rc" == true ]]; then
-  [[ "$version" == 1.0.0-rc.1 ]]
+  [[ "$version" == 1.0.0-rc.2 ]]
 else
   [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
 fi

@@ -123,7 +123,7 @@ interface TaskSummary {
   outcomes: PairOutcome[];
 }
 type Side = "skill" | "vanilla";
-function usable(row: ResultRow, runId: string) {
+export function comparisonSession(row: ResultRow, runId: string) {
   if (
     row.source !== "fresh" ||
     row.origin.runId !== runId ||
@@ -177,7 +177,7 @@ export function evaluateComparison(study: ComparisonStudy, result: Result) {
       if (arms.length !== 2) continue;
       const order: Side[] = attempt % 2 ? ["skill", "vanilla"] : ["vanilla", "skill"];
       if (!arms.every((r, i) => r.check === order[i] + "-" + item.metric)) continue;
-      const keys = arms.map((r) => usable(r, result.runId));
+      const keys = arms.map((r) => comparisonSession(r, result.runId));
       if (!keys[0] || !keys[1]) continue;
       for (const key of keys) {
         if (!key || used.has(key)) throw new Error("Comparison sessions are not distinct");

@@ -30,15 +30,22 @@ export function checkDirectory(path: string) {
   return full;
 }
 
-export function initProject(root: string) {
+const suiteFiles = [
+  "basset.json", "with-reporter.json", "tests/document.json",
+  "tests/routing.json", "tests/note.json", "tests/correction.json",
+  "skills/handoff-note/SKILL.md", "previous/handoff-note/SKILL.md",
+  "skills/date-check/SKILL.md", "reporter/index.js", "reporter/package.json",
+];
+export function initProject(root: string, suite = false) {
+  const directory = suite ? fileURLToPath(new URL("../examples/suite/", import.meta.url)) : assets;
   const missing = [];
-  for (const name of starter) {
+  for (const name of suite ? suiteFiles : starter) {
     const path = resolve(root, name);
     checkDirectory(dirname(path));
     const stat = lstatSync(path, { throwIfNoEntry: false });
     if (stat && !stat.isFile()) throw Error("Unsafe project file: " + name);
     if (!stat)
-      missing.push({ name, path, body: readFileSync(join(assets, name)) });
+      missing.push({ name, path, body: readFileSync(join(directory, name)) });
   }
   for (const { path, body } of missing) {
     mkdirSync(dirname(path), { recursive: true, mode: 0o700 });

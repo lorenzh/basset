@@ -1,3 +1,4 @@
+import type {PreparedWorkspace, SkillActivation, CommandResult} from "../checks/types.ts";
 /** Portable version 1 input. The public schemas live in schema/. */
 export type Format = "console" | "html" | "json" | "junit" | "ndjson";
 export type Access = "loaded" | "native" | "content" | "none";
@@ -111,6 +112,9 @@ export interface LiveRequest {
   attempt: number;
   condition: "skill" | "vanilla";
   skill: string;
+  skills?: string[];
+  workspace?: PreparedWorkspace;
+  instructions?: { path: string; sha256: string };
   inputs?: { path: string; sha256: string }[];
   turns: { prompt: string; files: string[] }[];
   budget: Budget;
@@ -125,6 +129,12 @@ export interface TurnUsage {
   usd: number | null;
 }
 export interface TurnObservation {
+  /** Private, explicitly requested source snapshots. Not supplied to reporters. */
+  project?: import("../live/source-policy.ts").SourceCapture;
+  activation?: SkillActivation[];
+  directories?: string[];
+  beforeFiles?: Record<string, string | null | undefined>;
+  beforeDirectories?: string[];
   /** Non-overlapping per-turn deltas. Components may be subsets of total. */
   usage?: TurnUsage;
   /** Monotonic time since the start of this session. */
@@ -140,6 +150,7 @@ export interface TurnObservation {
   tokens?: number | null;
 }
 export interface LiveObservation {
+  commandResults?: CommandResult[];
   turns: TurnObservation[];
   blocked?: { code: 2 | 4; reason: string };
   /** Reliable session total. Null when any part is unknown. */

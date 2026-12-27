@@ -94,7 +94,8 @@ test("stable release routing rejects candidates in every mode", (t) => {
   }
 
   for (const mode of ["", "preview", "prepare", "finish", "preview-rc", "publish-rc"])
-    assert.deepEqual(route("1.0.0-rc.1", mode), { status: 1, output: "" }, mode || "push");
+    for (const candidate of ["1.0.0-rc.1","1.0.0-rc.2"])
+      assert.deepEqual(route(candidate, mode), { status: 1, output: "" }, mode || "push");
 
   assert.deepEqual(route("0.8.0", "preview", "minor"), {
     status: 0,
@@ -159,7 +160,7 @@ test("the release route defers both English integration PRs without changing ord
   assert.equal(ordinary(proposed("feature/a")), true);
 });
 
-test("RC1 publication uses only a reviewed archive and the rc tag", () => {
+test("RC2 publication uses only a reviewed archive and the rc tag", () => {
   const { jobs } = parse(readFileSync(".github/workflows/release.yml", "utf8"));
   const publish = jobs["publish-rc"];
   assert.equal(jobs.publish.if, "needs.classify.outputs.mode == 'publish'");
@@ -176,7 +177,12 @@ test("RC1 publication uses only a reviewed archive and the rc tag", () => {
   assert.match(checks.run, /evaluate\.yml\/runs\?event=push&branch=main&head_sha=/);
   assert.match(checks.run, /\.protected == true and \.commit.sha == \$sha/);
   assert.equal(send.if, checks.if);
-  assert.equal(send.run, "npm publish ./losoft-basset-1.0.0-rc.1.tgz --access public --tag rc --provenance --ignore-scripts --registry=https://registry.npmjs.org");
+  for (const step of [candidate, send]) {
+    assert.match(step.run, /jq -ser --arg expected "\$expected" "\$RC_POLICY"/);
+    assert.match(step.run, /sha512sum -c -/);
+  }
+  assert.ok(send.run.indexOf('[[ "$decision" == "publish=true" ]]') > send.run.indexOf("jq -ser"));
+  assert.equal(send.run.trim().split("\n").at(-1), "npm publish ./losoft-basset-1.0.0-rc.2.tgz --access public --tag rc --provenance --ignore-scripts --registry=https://registry.npmjs.org");
   assert.deepEqual(jobs["verify-rc"].permissions, { contents: "read" });
   assert.deepEqual(jobs["verify-rc"].needs, ["pack", "publish-rc"]);
   assert.equal(jobs.pages.needs, "release");
@@ -186,12 +192,13 @@ test("registry checks reject conflicting tags or bytes and recognize accepted up
   if (process.platform !== "linux" || !existsSync("/usr/bin/jq"))
     return t.skip("The GitHub runner uses jq on Linux");
   const { jobs } = parse(readFileSync(".github/workflows/release.yml", "utf8"));
-  const script = jobs["publish-rc"].steps.at(-3).run;
-  const filter = script.split('jq -er --arg expected "$expected" ')[1].split("'")[1];
-  function decide(latest: string, rc?: string, integrity?: string) {
+  const filter = jobs["publish-rc"].env.RC_POLICY;
+  const previous = "sha512-Xs1KK0maUItDCjlGQQIxPePvUWGem1YBfMXPLWZWLTjx03d2VNHenrhhdFyGh8qQjG0EZEBB6oTCQaRwviutXg==";
+  function decide(latest: string, rc?: string, integrity?: string, prior: string | null = previous) {
     const versions: Record<string, unknown> = { "0.8.0": {} };
-    if (integrity) versions["1.0.0-rc.1"] = { dist: { integrity } };
-    const result = spawnSync("/usr/bin/jq", ["-er", "--arg", "expected", "sha512-match", filter], {
+    if (prior) versions["1.0.0-rc.1"] = { dist: { integrity:prior } };
+    if (integrity) versions["1.0.0-rc.2"] = { dist: { integrity } };
+    const result = spawnSync("/usr/bin/jq", ["-ser", "--arg", "expected", "sha512-match", filter], {
       encoding: "utf8",
       input: JSON.stringify({ name: "@losoft/basset", versions, "dist-tags": { latest, rc } }),
     });
@@ -199,10 +206,16 @@ test("registry checks reject conflicting tags or bytes and recognize accepted up
     assert.equal(result.stderr, "");
     return result.status === 0 ? result.stdout.trim() : "blocked";
   }
-  assert.equal(decide("0.8.0"), "publish=true");
-  assert.equal(decide("0.8.0", "1.0.0-rc.1", "sha512-match"), "publish=false");
-  assert.equal(decide("0.8.1"), "blocked");
-  assert.equal(decide("0.8.0", "1.0.0-rc.1"), "blocked");
-  assert.equal(decide("0.8.0", undefined, "sha512-match"), "blocked");
-  assert.equal(decide("0.8.0", "1.0.0-rc.1", "sha512-other"), "blocked");
+  assert.equal(decide("0.8.0", "1.0.0-rc.1"), "publish=true");
+  assert.equal(decide("0.8.0", "1.0.0-rc.2", "sha512-match"), "publish=false");
+  for (const tag of [undefined, "1.0.0-rc.2", "1.0.0-rc.3"])
+    assert.equal(decide("0.8.0", tag), "blocked");
+  for (const prior of [null, "sha512-other"]) {
+    assert.equal(decide("0.8.0", "1.0.0-rc.1",undefined,prior), "blocked");
+    assert.equal(decide("0.8.0", "1.0.0-rc.2","sha512-match",prior), "blocked");
+  }
+  assert.equal(decide("0.8.1", "1.0.0-rc.1"), "blocked");
+  assert.equal(decide("0.8.1", "1.0.0-rc.2","sha512-match"), "blocked");
+  assert.equal(decide("0.8.0", "1.0.0-rc.1","sha512-match"), "blocked");
+  assert.equal(decide("0.8.0", "1.0.0-rc.2","sha512-other"), "blocked");
 });

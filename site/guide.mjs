@@ -16,6 +16,16 @@ export function reports(code) {
     <div><dt><code>skipped</code></dt><dd>Not tested in this run.</dd></div>
   </dl>
   </section>
+  <section class="section"><h2>Read a paired comparison</h2>
+  <p>For a live comparison, match the <code>skill-</code> and <code>vanilla-</code> findings by case, profile, attempt and rule. If both pass every pair, the rule has no room to show a higher pass rate. A difference on an exact text check can reflect formatting alone.</p>
+  <p>Look for <code>access-native</code> or <code>access-content</code> in the skill session’s evidence. Without a confirmed signal, access remains unknown. Even a confirmed read leaves open whether the model followed the instructions.</p></section>
+  <section class="section"><h2>Try a JSON suite</h2>
+  <p>RC2 adds four JSON modules. Structure inspects the skill, Activation grades recorded loads and non-loads, Behavior checks one request and Scenario follows a changing request. The earlier project commands remain available.</p>
+  <p>In an empty directory, run <code>basset init --suite</code> and <code>basset run --dry-run</code> using RC2. The examples below use a built source checkout. Compare named versions or a stack with an empty skill list. Read the session estimate and set limits for measurements and missing evidence before spending model quota.</p>
+  <p>To discover tests, omit <code>tests</code> and <code>include</code> from your suite. Basset finds <code>*.test.json</code> and <code>*.spec.json</code> directly under <code>evals/</code> and in its subdirectories. Try <code>node dist/cli.js run --root examples/discovery</code>. Use <code>include</code> and <code>exclude</code> to customize the search.</p>
+  <p>Use <code>roles.subject</code> for one developer and <code>skillsFrom</code> for a reviewed skill folder. Plan a single variant with <code>node dist/cli.js run --root examples/practice --variant b --dry-run</code>. See <code>docs/practice.md</code> for a consent-based layout change in a disposable local exercise.</p>
+  <p>For a local exercise, save completed milestones privately. Inspect and copy a stage with <code>materialize-project</code>. Approve the final sources separately with <code>review-project</code>. See <code>docs/project-export.md</code> for the file checks and review limits.</p>
+  <p>Use one or several reporters. Console, HTML, JSON, JUnit, NDJSON and GitHub read the same decision. The guide in <code>docs/suite-reporters.md</code> also covers the versioned npm interface.</p></section>
   <section id="gate" class="section"><h2>Did it pass?</h2>
   <p>For a script or your CI, the exit code says it. Only required cases count, so a run can end with 0 even though an optional case failed.</p>
   <dl>

@@ -1,38 +1,47 @@
 # Basset
 
+> **New in RC2.** [Build your first suite](docs/tutorial.md), [discover JSON tests automatically](docs/suite.md#discover-test-files), [try four JSON modules](docs/suite.md), compare skill versions, set gates and [choose reporters](docs/suite-reporters.md). Use [binary activation checks](docs/checks.md#activation) or [save private project milestones and approve local copies or a separate source review](docs/project-export.md). The existing RC1 project commands remain available.
+
 Test an agent skill in a small project. Basset checks the files, shows which sessions a live run would need and turns the result into an offline report.
 
-> **Release candidate.** This README covers Basset 1.0.0-rc.1. Candidates use the npm tag `rc`. During the candidate phase, `latest` stays on 0.8.0, which has different commands.
+> **Release candidate.** This README covers Basset 1.0.0-rc.2. Candidates use the npm tag `rc`. During the candidate phase, `latest` stays on 0.8.0, which has different commands.
 
 ## Try it without an agent
 
-Use Node.js 22.11.0 or later, npm and a Bash shell. Check that the candidate is available.
+Use Node.js 22.11.0 or later, npm and a Bash shell. For a local preview, install the downloaded archive from its directory. For a registry installation, check the exact version first.
 
 ```sh
 npm view @losoft/basset dist-tags
 ```
 
-If `rc` is missing, check the exact version before installing or [build a checkout](#work-from-a-checkout) instead. See the [candidate notes](docs/release-candidate.md) for breaking changes.
+The registry tag may still point to RC1. Use it for this guide only if it resolves to `1.0.0-rc.2`. See the [candidate notes](docs/release-candidate.md) for breaking changes.
 
 Choose one installation. Each uses a temporary directory and leaves global packages untouched.
 
-**Current candidate.** The `rc` tag can move to a later candidate.
+**Local archive.**
+
+```sh
+tools=$(mktemp -d)
+npm install --prefix "$tools" --ignore-scripts --no-audit --no-fund ./losoft-basset-1.0.0-rc.2.tgz
+```
+
+**Current candidate after publication.** The `rc` tag can move to a later candidate.
 
 ```sh
 tools=$(mktemp -d)
 npm install --prefix "$tools" --ignore-scripts --no-audit --no-fund @losoft/basset@rc
 ```
 
-**Exact version.** This pins Basset. npm still resolves its dependencies during installation.
+**Exact registry version after publication.** This pins Basset. npm still resolves its dependencies during installation.
 
 ```sh
 tools=$(mktemp -d)
-npm install --prefix "$tools" --ignore-scripts --no-audit --no-fund --save-exact @losoft/basset@1.0.0-rc.1
+npm install --prefix "$tools" --ignore-scripts --no-audit --no-fund --save-exact @losoft/basset@1.0.0-rc.2
 ```
 
 ## Run the starter project
 
-Continue in the same Bash shell. Check that the CLI reports `1.0.0-rc.1`.
+Continue in the same Bash shell. Check that the CLI reports `1.0.0-rc.2`.
 
 ```sh
 basset() { "$tools/node_modules/.bin/basset" "$@"; }
@@ -78,6 +87,7 @@ During the candidate phase, a checkout reports version `0.8.0` but contains the 
 - [Use the JavaScript API](docs/core/README.md) and [export reports](docs/core/reporters.md). Keep prompts and private answers out of shared findings.
 - [Run in CI](docs/ci.md). Collect trusted results from multiple jobs.
 - [Prepare live sessions](docs/live/README.md). Live sessions require explicit permission and a supported Linux x64 host. They can transmit project material and consume a paid model allowance. [Shared budgets](docs/core/shared-budget.md) coordinate local processes. A running turn can exceed a token target.
+- [Read skill access and paired outcomes](docs/core/reporters.md#read-session-and-comparison-evidence) in RC2.
 - [Compare paired sessions and review evidence](docs/core/evaluation.md). Both analyses are experimental.
 
 For a local structural check of this checkout, return to its root and run `npm test`. Build the English website with `npm run site` and open `site/dist/index.html`. Run `node site/test-docs.mjs` after building the CLI to verify the website examples.

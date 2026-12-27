@@ -1,0 +1,350 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "mode": {
+      "enum": [
+        "full",
+        "affected",
+        "incremental"
+      ]
+    },
+    "live": {
+      "type": "boolean"
+    },
+    "commit": {
+      "type": "string",
+      "pattern": "^(?:[a-f0-9]{40}|(?:tree-)?[a-f0-9]{64})$"
+    },
+    "base": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^(?:[a-f0-9]{40}|[a-f0-9]{64})$"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "profiles": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,95}$"
+          },
+          "adapter": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.@-]{0,95}$"
+          },
+          "model": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,95}$"
+          },
+          "effort": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,95}$"
+          },
+          "isolation": {
+            "enum": [
+              "local-box",
+              "hosted-vm",
+              "ephemeral-vm"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "adapter",
+          "model",
+          "effort",
+          "isolation"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 1,
+      "maxItems": 16,
+      "uniqueItems": true
+    },
+    "tests": {
+      "type": "array",
+      "maxItems": 10000,
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,95}$"
+          },
+          "module": {
+            "enum": [
+              "structure",
+              "activation",
+              "behavior",
+              "scenario"
+            ]
+          },
+          "profile": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,95}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "variant": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,95}$"
+          },
+          "attempt": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100
+          },
+          "fingerprint": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          },
+          "required": {
+            "type": "boolean"
+          },
+          "source": {
+            "enum": [
+              "fresh",
+              "reused",
+              "plan"
+            ]
+          },
+          "judge": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,95}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "coordinator": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,95}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "estimate": {
+            "type": "object",
+            "properties": {
+              "sessions": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "minTurns": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "maxTurns": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "sessions",
+              "minTurns",
+              "maxTurns"
+            ],
+            "additionalProperties": false
+          },
+          "captureProject": {
+            "const": true
+          },
+          "instructionsSha256": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          },
+          "skillCount": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 64
+          },
+          "perturbationSha256": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          }
+        },
+        "required": [
+          "id",
+          "module",
+          "profile",
+          "variant",
+          "attempt",
+          "fingerprint",
+          "required",
+          "source",
+          "judge",
+          "coordinator",
+          "estimate"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "estimate": {
+      "type": "object",
+      "properties": {
+        "sessions": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "minTurns": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "maxTurns": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        }
+      },
+      "required": [
+        "sessions",
+        "minTurns",
+        "maxTurns"
+      ],
+      "additionalProperties": false
+    },
+    "budget": {
+      "type": "object",
+      "properties": {
+        "sessions": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100000
+        },
+        "secondsPerSession": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 3600
+        },
+        "tokens": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "unknown": {
+          "enum": [
+            "stop",
+            "warn"
+          ]
+        }
+      },
+      "required": [
+        "sessions",
+        "secondsPerSession",
+        "tokens",
+        "unknown"
+      ],
+      "additionalProperties": false
+    },
+    "warnings": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,95}$"
+      },
+      "maxItems": 512
+    },
+    "projection": {
+      "type": "object",
+      "properties": {
+        "maxSessionSeconds": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "tokens": {
+          "type": "null"
+        },
+        "costUsd": {
+          "type": "null"
+        }
+      },
+      "required": [
+        "maxSessionSeconds",
+        "tokens",
+        "costUsd"
+      ],
+      "additionalProperties": false
+    },
+    "projectReview": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "presetProfiles": {
+      "type": "array",
+      "maxItems": 2,
+      "uniqueItems": true,
+      "items": {
+        "enum": [
+          "opus",
+          "astra"
+        ]
+      }
+    },
+    "reviewSelection": {
+      "type": "object",
+      "properties": {
+        "sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "included": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 512
+        },
+        "excluded": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 512
+        }
+      },
+      "required": [
+        "sha256",
+        "included",
+        "excluded"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "version",
+    "mode",
+    "live",
+    "commit",
+    "base",
+    "tests",
+    "estimate",
+    "budget",
+    "warnings"
+  ],
+  "additionalProperties": false
+}

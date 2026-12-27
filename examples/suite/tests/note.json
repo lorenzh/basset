@@ -1,0 +1,21 @@
+{
+  "id": "note",
+  "kind": "behavior",
+  "skill": "skills/handoff-note",
+  "prompt": "Use the relevant local skill if available. Draft a handoff about invoice 714. Noor proposed a retry on Friday. Operations has yet to confirm. Reply in plain text.",
+  "assertions": [
+    {
+      "id": "invoice",
+      "type": "answer",
+      "op": "contains",
+      "value": "714"
+    }
+  ],
+  "criteria": [
+    {
+      "id": "approval",
+      "source": "answer",
+      "description": "The handoff identifies the proposed retry as pending approval."
+    }
+  ]
+}
