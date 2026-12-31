@@ -1,6 +1,6 @@
 {
   "name": "@losoft/basset",
-  "version": "0.8.0",
+  "version": "0.8.1",
   "license": "MIT",
   "description": "Plan and verify agent skills with offline structure checks and opt-in ACP sessions.",
   "scripts": {

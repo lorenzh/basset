@@ -1,3 +1,22 @@
+## v0.8.1
+<!-- base: 99dc4a60f8e44517786a1f08759226e848e3792b -->
+<!-- bump: patch -->
+
+npm package @losoft/basset@0.8.1
+
+- docs: describe Seal as an app on its card (#55)
+- docs: pack the share image smaller (#54)
+- docs: add a sitemap and show Seal on the site (#53)
+- docs: add the searchable Basset RC2 manual and reference checks (#52)
+- feat: add JSON skill suites and prepare Basset 1.0.0-rc.2 (#51)
+- docs: say that the run on the home page used an earlier version (#50)
+- feat: new site with the shared design for the project sites (#49)
+- docs: use English throughout the CLI, starter project, tests and site (#48)
+- ci: pin the English example migration before changing the starter (#47)
+- ci: remove the temporary v1 verifier binding (#46)
+- feat: integrate Basset v1 and prepare the MIT-licensed release candidate (#45)
+- fix: link the imprint and the privacy policy in the site footer (#43)
+
 ## v0.8.0
 <!-- base: 372938ceecc171e35eabb1832de35c0f1cafd3cd -->
 <!-- bump: minor -->
