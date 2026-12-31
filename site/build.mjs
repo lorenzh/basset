@@ -6,6 +6,7 @@ import {
   readFileSync as read,
   writeFileSync as write,
   mkdirSync,
+  readdirSync,
   cpSync,
   rmSync,
 } from "node:fs";
@@ -99,9 +100,16 @@ const others = [
     329,
     400,
   ],
+  [
+    "seal",
+    "Seal",
+    "An MCP server that lets your AI agent slice, print and calibrate on your 3D printer.",
+    664,
+    820,
+  ],
 ];
 const family = (base) => `<nav class="p-family" aria-label="Projects by Lorenz Hilpert"><a href="https://losoft.dev/">losoft.dev</a><ul>
-${["Collie", "Basset", "Taube"]
+${["Collie", "Basset", "Taube", "Seal"]
   .map((name) => {
     const id = name.toLowerCase();
     const own = name === "Basset";
@@ -219,3 +227,26 @@ for (const font of ["onest", "jetbrains-mono"])
 write("dist/.nojekyll", "");
 
 buildManual(developers(code), reports(code));
+
+// Some pages have two paths, so the sitemap takes the canonical links.
+const addresses = new Set(
+  readdirSync("dist", { recursive: true })
+    .filter((file) => file.endsWith("index.html"))
+    .sort()
+    .map(
+      (file) =>
+        read("dist/" + file, "utf8").match(/rel="canonical" href="([^"]+)"/)[1],
+    ),
+);
+write(
+  "dist/sitemap.xml",
+  `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+${[...addresses].map((address) => `<url><loc>${address}</loc></url>`).join("\n")}
+</urlset>
+`,
+);
+write(
+  "dist/robots.txt",
+  `User-agent: *\nAllow: /\n\nSitemap: ${site}sitemap.xml\n`,
+);

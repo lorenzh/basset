@@ -23,7 +23,7 @@ Run `npm run build` and `node scripts/check-doc-reference.mjs` to check the refe
 
 ## Site assets
 
-The look is shared with the sites of Collie and Taube. `base.css` is a copy of `.vitepress/theme/base/base.css` in `lorenzh/taube-site`, so change both together. The colors of this site and everything that only Basset needs are in `style.css`. The animals and logos are in `brand/`. `social-preview.png` is a screenshot of `social-preview.html` at 1280 × 640.
+The look is shared with the sites of Collie, Taube and Seal. `base.css` is a copy of `.vitepress/theme/base/base.css` in `lorenzh/taube-site`, so change both together. The colors of this site and everything that only Basset needs are in `style.css`. The animals and logos are in `brand/`. `social-preview.png` is a screenshot of `social-preview.html` at 1280 × 640.
 
 The run on the home page and the table below it come from tests with Basset 0.x. Keep the note about the earlier version until both are repeated with the current one.
 
