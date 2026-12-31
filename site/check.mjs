@@ -67,6 +67,7 @@ const outside = [
   "https://losoft.dev/",
   "https://collie.losoft.dev/",
   "https://taube.losoft.dev/",
+  "https://seal.losoft.dev/",
   "https://github.com/lorenzh/basset",
   "https://www.npmjs.com/package/@losoft/basset",
   "https://www.npmjs.com/package/@losoft/basset/v/1.0.0-rc.2",

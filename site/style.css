@@ -42,6 +42,12 @@
   --p-text: #2b2352;
   --p-soft: #5a5380;
 }
+.p-project.seal {
+  --p-bg-1: #fae6cd;
+  --p-bg-2: #e6f1f5;
+  --p-text: #24344a;
+  --p-soft: #56616f;
+}
 @media (prefers-color-scheme: dark) {
   :root {
     --p-bg-1: #101f3d;
@@ -68,6 +74,12 @@
     --p-bg-2: #142a30;
     --p-text: #f4f1ff;
     --p-soft: #c3bbe2;
+  }
+  .p-project.seal {
+    --p-bg-1: #33231f;
+    --p-bg-2: #182833;
+    --p-text: #faf2e8;
+    --p-soft: #d2c4b6;
   }
 }
 
@@ -548,4 +560,20 @@ details .answer {
 }
 #status:empty {
   visibility: hidden;
+}
+
+/* Four projects need more room than three. */
+@media (max-width: 520px) {
+  .p-family img {
+    display: none;
+  }
+}
+@media (min-width: 1080px) {
+  .p-more-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .p-more-grid .p-project {
+    grid-template-columns: 92px 1fr;
+    gap: 18px;
+  }
 }

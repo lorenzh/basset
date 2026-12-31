@@ -103,7 +103,7 @@ const others = [
   [
     "seal",
     "Seal",
-    "Lets your AI agent slice, print and calibrate on your 3D printer.",
+    "An MCP server that lets your AI agent slice, print and calibrate on your 3D printer.",
     664,
     820,
   ],
